@@ -1,6 +1,6 @@
 # Codex skills adapter
 
-Verified 2026-11-13 against <https://learn.chatgpt.com/docs/build-skills>.
+Verified 2026-12-14 against <https://learn.chatgpt.com/docs/build-skills>.
 
 Codex's differences from the portable baseline in [agent-integration: Skills](../../programming/agent-integration/skills.md).
 
@@ -15,7 +15,7 @@ Codex's differences from the portable baseline in [agent-integration: Skills](..
 
 The documentation states no precedence between these scopes. Two skills that share a name are not merged, and "both can appear in skill selectors". A name collision here surfaces as two entries, not as one entry that a precedence picks. Codex detects a change to a skill, and the documentation says to restart Codex when an update does not appear.
 
-Codex reads the standard `.agents/skills` root and no root of its own, so a package placed there is reachable from any runtime that also reads it.
+Codex reads the standard `.agents/skills` root and no root of its own, so a package placed there is reachable from any runtime that also reads it. Codex follows a symlinked skill folder to its target.
 
 ## Fields beyond the specification
 
@@ -31,15 +31,17 @@ The `name` field identifies the skill. The directory holding `SKILL.md` is an or
 
 At session start Codex injects each discovered skill's name, description, and file path. The body is read from disk when the skill is selected.
 
-The skill list takes "at most 2% of the model's context window, or 8,000 characters when the context window is unknown". A description can therefore be shortened, so the vendor says to "Front-load the key use case and trigger words so a host can still match the skill if descriptions are shortened." Read 2026-10-08 at <https://learn.chatgpt.com/docs/build-skills>.
+By default the skill list takes "at most 2% of the model's context window, or 8,000 characters when the context window is unknown". `skills.max_context_tokens` sets another budget, up to 10,000 tokens. Over the budget, Codex shortens descriptions first, and for a large set it omits skills from the list with a warning. So the vendor says to "Front-load the key use case and trigger words so a host can still match the skill if descriptions are shortened." Read 2026-12-14 at <https://learn.chatgpt.com/docs/build-skills>.
 
-A person selects a skill explicitly with `$<name>` in the CLI and the editor extension, or `@<name>` in ChatGPT. The model selects one implicitly when the request matches a description. `policy.allow_implicit_invocation: false` in `agents/openai.yaml` turns implicit selection off, which leaves the skill reachable by name alone.
+A person selects a skill explicitly with `$<name>` or the `/skills` command in the CLI and the editor extension, or `@<name>` in ChatGPT. The model selects one implicitly when the request matches a description. `policy.allow_implicit_invocation: false` in `agents/openai.yaml` turns implicit selection off, which leaves the skill reachable by name alone.
 
 Codex detects a changed skill without a restart. A change to `~/.codex/config.toml` needs one.
 
+A `[[skills.config]]` entry in `~/.codex/config.toml` with `enabled = false` turns a skill off without deleting it. The entry names one selector: an absolute `path` to one `SKILL.md`, or a `name` that matches every skill of that name. Where several entries match, the last one wins. `[skills.bundled] enabled = false` in a trusted project's `.codex/config.toml` turns off the bundled system skills for that project.
+
 ## Authoring guidance
 
-The skills guide, read 2026-10-08 at <https://learn.chatgpt.com/docs/build-skills>:
+The skills guide, read 2026-12-14 at <https://learn.chatgpt.com/docs/build-skills>:
 
 - "Keep each skill focused on one job."
 - "Prefer instructions over scripts unless you need deterministic behavior or external tooling."
