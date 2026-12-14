@@ -26,7 +26,7 @@ A package carries what it needs to run. It reads its own references by a path re
 
 ## The frontmatter contract
 
-Two fields are required, and four are optional. The Agent Skills specification defines them, and it is the source of every rule in this section: <https://agentskills.io/specification>, read 2026-09-14.
+Two fields are required, and four are optional. The Agent Skills specification defines them, and it is the source of every rule in this section: <https://agentskills.io/specification>, read 2026-12-14.
 
 | Field           | Required | What it must satisfy                                                                                                                |
 | --------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -37,7 +37,7 @@ Two fields are required, and four are optional. The Agent Skills specification d
 | `metadata`      | No       | A map of string keys to string values, for a reader's own tooling                                                                   |
 | `allowed-tools` | No       | Pre-approved tools, and marked experimental                                                                                         |
 
-An unrecognized field is ignored rather than rejected, and that rule is what keeps a package portable. The baseline is the set above, never the intersection of what runtimes do today, because an intersection shrinks every time one of them drops a field. Angle brackets belong nowhere in the frontmatter, because the text goes into a system prompt and a bracketed string reads there as something other than data.
+The specification states no rule for a field outside this set. Its client guide, <https://agentskills.io/client-implementation/adding-skills-support>, read 2026-12-14, asks a client to warn on a problem and still load the skill, and to skip it only when the description is missing or the YAML does not parse. A package therefore keeps its own data in `metadata`, the one field that the specification opens to other keys. The baseline is the set above, never the intersection of what runtimes do today, because an intersection shrinks every time one of them drops a field. Angle brackets belong nowhere in the frontmatter, because the text goes into a system prompt and a bracketed string reads there as something other than data.
 
 ## The description is the whole trigger surface
 

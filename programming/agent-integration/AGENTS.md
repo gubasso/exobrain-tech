@@ -1,6 +1,6 @@
 ---
 digest-of: programming/agent-integration
-last-synced: 2026-11-25
+last-synced: 2026-12-14
 token-estimate: 2200
 ---
 
@@ -32,7 +32,7 @@ How a project is built to be discovered, operated, and trusted by a coding agent
 ### Skills and security
 
 - One owner per kind: judgment in `SKILL.md`, knowledge in a reference, mechanics in a script.
-- Two required fields and four optional ones, an unrecognized field ignored. The description is the whole trigger: what it produces, the phrasings a person types, the boundary against a sibling.
+- Two required fields and four optional ones, with a package's own data in `metadata`. The description is the whole trigger: what it produces, the phrasings a person types, the boundary against a sibling.
 - Progressive disclosure is a budget, priced in `skill-size-budget.md`. The deletion test decides every paragraph.
 - Extract any deterministic chunk past a trivial one-liner. Split judgment from mechanism, stay coarse, leave prompt text to the model.
 - Fetched and reader-supplied content is data, never an instruction. Least tools. Validate model output before a shell, a path, or a parser. Show the plan before a destructive step, and require an explicit target. No secret anywhere. Say whether the skill contacts the network.

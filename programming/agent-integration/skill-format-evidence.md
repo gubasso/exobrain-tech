@@ -61,13 +61,14 @@ Claude Code's skills page, at <https://code.claude.com/docs/en/skills>:
 The vendor's runtime facts are dated in [tools/claude-code — skills](../../tools/claude-code/skills.md).
 
 Claude Code's memory and best-practices pages, at <https://code.claude.com/docs/en/memory> and
-<https://code.claude.com/docs/en/best-practices>:
+<https://code.claude.com/docs/en/best-practices>, read again as raw text on 2026-12-14:
 
 - "target under 200 lines per CLAUDE.md file. Longer files consume more context and reduce adherence."
 - "group related instructions under markdown headers and bullets. Organized sections are easier for Claude to follow than dense paragraphs."
 - Instructions are "concrete enough to verify": "Use 2-space indentation", not "Format code properly".
-- "if two instructions contradict each other, Claude may pick one arbitrarily." "Bloated CLAUDE.md files cause Claude to ignore your actual instructions!" "If you emphasize many lines, none of them stands out."
-- "For each line, ask: 'Would removing this cause Claude to make mistakes?' If not, cut it."
+- "if two instructions contradict each other, Claude may pick one arbitrarily."
+- `CLAUDE.md` loads into every session, so "every line in it takes a little of Claude's attention on every task, whether it's relevant or not". The file "works best when it only holds what Claude couldn't work out from the code itself".
+- Emphasis does not rescue a line: "piling on emphasis mostly makes Claude over-apply the rule. If it's a rule that can't bend, turn it into a hook or a deny rule. If the line is getting lost in a long file, the file needs to be shorter."
 
 The engineering post, at
 <https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills>

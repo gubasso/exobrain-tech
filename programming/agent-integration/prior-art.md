@@ -40,7 +40,7 @@ Two of those are the receipt's own shape. A record of what this tool created ans
 
 Four runtimes state their own discovery roots, precedence, frontmatter, activation, and permission models, and the differences are real enough that no portable rule covers them. Those facts are dated in each runtime's adapter under `tools/`, and the portable baseline they deviate from is [Skills](./skills.md).
 
-The specification that defines the portable package is at <https://agentskills.io/specification>, read 2026-09-14, and the rule that makes portability work is that an unrecognized frontmatter field is ignored rather than rejected.
+The specification that defines the portable package is at <https://agentskills.io/specification>, read 2026-12-14. It names six frontmatter fields and opens `metadata` to other keys, and its client guide asks a client to load a skill despite a problem that does not stop it from working.
 
 ## Shipping skills with the version of the tool
 
