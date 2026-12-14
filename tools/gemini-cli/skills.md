@@ -1,6 +1,6 @@
 # Gemini CLI skills adapter
 
-Verified 2026-09-14 against <https://geminicli.com/docs/cli/skills/> and
+Verified 2026-12-14 against <https://geminicli.com/docs/cli/skills/> and
 <https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/creating-skills.md>.
 
 Gemini CLI's differences from the portable baseline in [agent-integration — Skills](../../programming/agent-integration/skills.md).
@@ -20,9 +20,8 @@ Inside one tier the `.agents/skills/` form wins, which is the standard root othe
 
 ## The description and size
 
-The description "is how Gemini decides when to use the skill", so it carries the whole trigger surface here as it does in the baseline. Neither page states a size limit. Read 2026-10-08 at
-<https://geminicli.com/docs/cli/skills/> and <https://geminicli.com/docs/cli/creating-skills/>,
-through a summarizing fetch, so the quote is close but possibly not exact.
+The description "is how Gemini decides when to use the skill", so it carries the whole trigger surface here as it does in the baseline. Neither page states a size limit. Read 2026-12-14 as raw text at
+<https://geminicli.com/docs/cli/skills/> and <https://geminicli.com/docs/cli/creating-skills/>.
 
 ## The depth limit
 
@@ -32,7 +31,7 @@ through a summarizing fetch, so the quote is close but possibly not exact.
 
 None. Gemini CLI reads `name` and `description`.
 
-Both are required in practice rather than by warning: a `SKILL.md` missing either field, missing the `---` delimiters, or carrying any text at all before the opening `---` is skipped in silence. A heading, a comment, and a blank line each count as text.
+Both are required in practice rather than by warning: a `SKILL.md` missing either field, missing the `---` delimiters, or carrying any text at all before the opening `---` is skipped in silence. A heading, a comment, and a blank line each count as text. A byte-order mark does not, and a UTF-16 file with one is decoded. Read 2026-12-14 in `packages/core/src/skills/skillLoader.ts` of <https://github.com/google-gemini/gemini-cli>.
 
 ## Identity is derived from the frontmatter
 
