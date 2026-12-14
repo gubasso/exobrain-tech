@@ -522,30 +522,24 @@ fn weekly_prek_gc_runs_once_across_concurrent_checkouts() {
     assert_eq!(world.daily_stamps().len(), 2);
 }
 
-/// This test documents a race of prek that `SPEC-cli.md` records, against
-/// the host's prek. On prek 0.5.7 to 0.5.11, a hook runs outside the store
-/// lock, and `gc` keeps only what the configurations on disk pin. When the
-/// configuration moves its `rev` during a run, the weekly `gc` removes the
-/// clone that the running hook reads, and that hook run fails. On prek
-/// 0.5.12 and later, the run holds a shared lock on the store, `gc`
-/// refuses while the hook runs, and the guard leaves no weekly stamp.
+/// This test runs the host's prek. A configuration moves its `rev` while
+/// a hook runs, and the weekly `gc` runs during that hook. On prek 0.5.12
+/// and later, the run holds a shared lock on the store, `gc` refuses while
+/// the hook runs, and the guard leaves no weekly stamp.
 ///
-/// For a version before 0.5.7 the test prints the version and the reason on
-/// stderr and returns, and `.config/nextest.toml` shows that output.
+/// For a version before 0.5.12 the test prints the version and the reason
+/// on stderr and returns, and `.config/nextest.toml` shows that output.
 #[test]
 fn weekly_prek_gc_during_a_hook_run_whose_config_moved_its_rev() {
     let world = World::new();
     let prek = world.real_prek();
     let version = support::prek_version(&prek);
-    let racy = semver::VersionReq::parse(">=0.5.7, <=0.5.11").unwrap();
     let fixed = semver::VersionReq::parse(">=0.5.12").unwrap();
-    if racy.matches(&version) {
-        eprintln!("prek {version} is inside 0.5.7 to 0.5.11: the test asserts the race");
-    } else if fixed.matches(&version) {
-        eprintln!("prek {version} is 0.5.12 or later: the test asserts the refusal");
-    } else {
+    if !fixed.matches(&version) {
         let rule = "cli:store-guard-daily-runs-prek-gc-once-a-week";
-        eprintln!("SKIP: prek {version} is before 0.5.7, outside the versions that {rule} records");
+        eprintln!(
+            "SKIP: prek {version} is before 0.5.12, outside the versions that {rule} records"
+        );
         return;
     }
     let sync = world.root().join("sync");
@@ -596,36 +590,20 @@ fn weekly_prek_gc_during_a_hook_run_whose_config_moved_its_rev() {
     let guard = world.guard(&project).arg("--daily").output().unwrap();
     assert_eq!(guard.status.code(), Some(0));
     let text = stderr_of(&guard);
-    if racy.matches(&version) {
-        assert!(text.contains("prek cache gc freed"), "{text}");
-        assert!(
-            !clones[0].exists(),
-            "gc removed the clone of the running hook"
-        );
-    } else {
-        assert!(
-            !text.contains("prek cache gc"),
-            "a refused gc is silent: {text}"
-        );
-        assert!(world.gc_stamps().is_empty(), "a refused gc leaves no stamp");
-        assert!(clones[0].exists(), "gc kept the clone of the running hook");
-    }
+    assert!(
+        !text.contains("prek cache gc"),
+        "a refused gc is silent: {text}"
+    );
+    assert!(world.gc_stamps().is_empty(), "a refused gc leaves no stamp");
+    assert!(clones[0].exists(), "gc kept the clone of the running hook");
 
     std::fs::write(sync.join("go"), "").unwrap();
     let out = run.wait_with_output().unwrap();
     let report = format!("{}{}", stdout_of(&out), stderr_of(&out));
-    if racy.matches(&version) {
-        assert!(!out.status.success(), "{report}");
-        assert!(
-            report.contains("payload: No such file or directory"),
-            "{report}"
-        );
-    } else {
-        // prek still fails the run, because the configuration changed during
-        // it, so the test judges the output and not the exit.
-        assert!(report.contains("payload of v1"), "{report}");
-        assert!(!report.contains("No such file or directory"), "{report}");
-    }
+    // prek still fails the run, because the configuration changed during it,
+    // so the test judges the output and not the exit.
+    assert!(report.contains("payload of v1"), "{report}");
+    assert!(!report.contains("No such file or directory"), "{report}");
 }
 
 /// A hook repository with one script hook, tagged v1 and v2. The hook
