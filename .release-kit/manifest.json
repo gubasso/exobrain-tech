@@ -1,6 +1,6 @@
 {
   "schema_version": 12,
-  "rk_version": "0.12.1",
+  "rk_version": "0.12.5",
   "origin": "init",
   "landed_at": "2026-11-10T03:24:48Z",
   "profile": {
@@ -228,12 +228,12 @@
     {
       "destination": ".github/workflows/pr-commits.yml",
       "kind": "rendered",
-      "sha256": "84b06f68ce8f26eaf5e7c6dbed3ea68f6d2644c146efce8b78b5cf7187e4f48e"
+      "sha256": "bc67330e81d1e592c283aedfcc8a43201874ead28c03b8eecc665c1544bec67c"
     },
     {
       "destination": ".github/workflows/release-plz.yml",
       "kind": "rendered",
-      "sha256": "eed4a6c66f5c1d6b40053ae068fd6f0ed7625430c1f89883787fc0d47ee62dc7"
+      "sha256": "11b2098d0add0f4ae8bbaae6b5fe7b5d5395c157bf7495537a0e58635c804506"
     },
     {
       "destination": ".pre-commit-config.yaml",

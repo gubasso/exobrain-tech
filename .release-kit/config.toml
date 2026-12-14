@@ -60,7 +60,7 @@ merge_method = "ff" # F: invariant, linear history
 squash_option = "never" # F: invariant, the squash git.merge_form names: always under squash, never under rebase
 squash_commit_template = "%{title}" # F: invariant, references title and description
 push_access_level = 40 # F: invariant, the level git.integration names
-merge_access_level = 40 # F: floor forty
+merge_access_level = 40 # F: floor thirty, Developer, under forge integration and forty under local integration
 
 [security]
 contact = "" # P: one line naming who receives a report when the forge channel is unavailable; empty keeps the forge's own wording
