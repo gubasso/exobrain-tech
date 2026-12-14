@@ -7,7 +7,7 @@ schema_version: 1
 tracked:
   - id: agent-skills-specification
     path: programming/agent-integration/skills.md
-    last_checked: 2026-09-14
+    last_checked: 2026-12-14
     cadence_days: 90
     why: >-
       The frontmatter contract, the optional fields, and the experimental
@@ -31,7 +31,7 @@ tracked:
 
   - id: claude-code-skills
     path: tools/claude-code/skills.md
-    last_checked: 2026-09-14
+    last_checked: 2026-12-14
     cadence_days: 90
     why: >-
       The discovery roots, the extra frontmatter fields, the listing cap, and
@@ -45,7 +45,7 @@ tracked:
 
   - id: claude-code-memory-files
     path: tools/claude-code/memory-file-loading.md
-    last_checked: 2026-09-14
+    last_checked: 2026-12-14
     cadence_days: 90
     why: >-
       The memory locations, the import depth, the rules directory, and the size
@@ -60,7 +60,7 @@ tracked:
 
   - id: codex-skills
     path: tools/codex/skills.md
-    last_checked: 2026-09-14
+    last_checked: 2026-12-14
     cadence_days: 90
     why: >-
       The scopes, the collision behavior, the invocation forms, and the
@@ -74,7 +74,7 @@ tracked:
 
   - id: codex-instruction-files
     path: tools/codex/instruction-files.md
-    last_checked: 2026-09-14
+    last_checked: 2026-12-14
     cadence_days: 90
     why: >-
       The file names, the chain the launch builds, and the byte limit are one
@@ -89,7 +89,7 @@ tracked:
 
   - id: gemini-cli-skills
     path: tools/gemini-cli/skills.md
-    last_checked: 2026-09-14
+    last_checked: 2026-12-14
     cadence_days: 90
     why: >-
       The tiers, the depth limit, the malformed-file behavior, and the consent
@@ -106,7 +106,7 @@ tracked:
 
   - id: opencode-skills
     path: tools/opencode/skills.md
-    last_checked: 2026-09-14
+    last_checked: 2026-12-14
     cadence_days: 90
     why: >-
       The roots, the enforced name rule, and the permission patterns are one
@@ -269,7 +269,7 @@ tracked:
 
   - id: prek-cache-gc-running-hook-race
     path: _docs/reference/known-issues/KI-prek-cache-gc-removes-a-running-hook-environment.md
-    last_checked: 2026-11-26
+    last_checked: 2026-12-14
     cadence_days: 14
     why: >-
       prek 0.5.12 fixes the race, and the host runs prek 0.5.10 from nixpkgs
