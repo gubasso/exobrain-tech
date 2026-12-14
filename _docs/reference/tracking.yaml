@@ -109,8 +109,8 @@ tracked:
     last_checked: 2026-12-14
     cadence_days: 90
     why: >-
-      The roots, the enforced name rule, and the permission patterns are one
-      vendor's behavior.
+      The roots, the identity that the path sets, the unenforced name rule,
+      and the permission rules are one vendor's behavior.
     revalidate:
       - re-read https://opencode.ai/docs/skills/
       - correct the roots, the field set, and the permission patterns

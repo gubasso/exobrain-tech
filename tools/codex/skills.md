@@ -19,7 +19,7 @@ Codex reads the standard `.agents/skills` root and no root of its own, so a pack
 
 ## Fields beyond the specification
 
-None. Codex reads `name` and `description`, which the specification requires, and the frontmatter is the whole discovery contract. A field another vendor adds is ignored rather than rejected, which is the portability rule the specification states.
+None. Codex reads `name` and `description`, which the specification requires, and the frontmatter is the whole discovery contract. The documentation does not say what Codex does with a field that another vendor adds, and the specification states no rule for one.
 
 Model and effort are session settings, chosen through the profile Codex launches with. A package that sets them in frontmatter carries a field Codex does not read, and the choice is not the package's to make here.
 
