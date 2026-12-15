@@ -33,6 +33,7 @@ The rule is in [project-bootstrap/04 — Generated files](../project-bootstrap/0
 | dprint                          | `excludes` in `dprint.json`                       |
 | markdownlint-cli2               | `ignores` in `.markdownlint-cli2.jsonc`           |
 | typos                           | `extend-exclude` under `[files]` in `_typos.toml` |
+| cspell                          | `ignorePaths` in `cspell.config.yaml`             |
 | editorconfig-checker            | `Exclude` in `.editorconfig-checker.json`         |
 | prettier                        | `.prettierignore`                                 |
 | pre-commit fixers, pygrep rules | the hook's own `exclude:`                         |

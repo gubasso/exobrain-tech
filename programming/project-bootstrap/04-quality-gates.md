@@ -85,7 +85,7 @@ The job of `ci.yml` runs the three stages:
 
 ### Reference hook sets
 
-exobrain-tech holds one reference set for each stack in [`hook-sets/`](./hook-sets/): `common`, `rust`, `python`, `bash`, and `nix`. Each set is a complete prek configuration. It gives each hook its `stages`, `args`, `files`, and `exclude`, and a comment above each hook records the mistakes and adjustments that shaped it. The sets are an offer. A project adopts a set in whole, in part, or not at all, and keeps its own hooks and values beside it. It owes no reason for a value that differs from a set, or for a hook or a set that it leaves out.
+exobrain-tech holds one reference set for each stack in [`hook-sets/`](./hook-sets/): `common`, `rust`, `python`, `bash`, and `nix`. The set `cspell` replaces the typos hook of `common` in a repository with pt-BR prose ([spell check by repository language](../best-practices/spell-check.md)). Each set is a complete prek configuration. It gives each hook its `stages`, `args`, `files`, and `exclude`, and a comment above each hook records the mistakes and adjustments that shaped it. The sets are an offer. A project adopts a set in whole, in part, or not at all, and keeps its own hooks and values beside it. It owes no reason for a value that differs from a set, or for a hook or a set that it leaves out.
 
 What the sets guarantee is one shared `rev` for each adopted hook. `hook-revisions` and `exobrain hooks sync` touch only the `rev` of a repository that the project shares with a set. No part of the canon judges another field of a project hook.
 
