@@ -630,6 +630,17 @@ hs_tree unknown-id
 yq -i '(.repos[] | select(.repo == "https://github.com/astro/deadnix") | .hooks[0].id) = "deadnix-gone"' "$hs/nix.yaml"
 reject "hook-sets (a hook id the manifest does not publish)" "$t/.hooks/hook-sets.sh"
 
+# A configuration template beside the sets is no set, even when it is no
+# prek configuration.
+hs_tree template
+printf 'version: "0.2"\nlanguage: en\n' > "$hs/demo.config.yaml"
+accept "hook-sets (a configuration template beside the sets)" "$t/.hooks/hook-sets.sh"
+
+# The cspell set takes a hook id that its manifest does not publish.
+hs_tree cspell-id
+yq -i '(.repos[] | select(.repo == "https://github.com/streetsidesoftware/cspell-cli") | .hooks[0].id) = "cspell-gone"' "$hs/cspell.yaml"
+reject "hook-sets (the cspell set takes an unpublished id)" "$t/.hooks/hook-sets.sh"
+
 # --- skill-sources ----------------------------------------------------------
 #
 # The gate takes the root to check as its argument, so each case builds a

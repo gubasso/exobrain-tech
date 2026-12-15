@@ -16,6 +16,10 @@
 #    less than its upstream hook, so this proves that the set arguments keep
 #    the upstream behavior.
 #
+# A set file is <name>.yaml. A <tool>.config.yaml beside the sets is a
+# template that a project copies to its root, such as cspell.config.yaml, so
+# the gate does not read it as a set.
+#
 # The hook-sets hook and `just test-hook-sets` run this script.
 set -u
 
@@ -39,6 +43,7 @@ fail() {
 sets=
 for f in "$dir"/*.yaml; do
   [ -f "$f" ] || continue
+  case $f in *.config.yaml) continue ;; esac
   n=${f##*/}
   sets="$sets ${n%.yaml}"
 done

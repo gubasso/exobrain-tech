@@ -8,7 +8,9 @@
 # programming/project-bootstrap/hook-sets/evidence/<set>.yaml. The offline gate
 # .hooks/hook-sets.sh then holds each set to that file, so no test clones.
 #
-# With set names as arguments it refreshes only those sets.
+# With set names as arguments it refreshes only those sets. A
+# <tool>.config.yaml beside the sets is a template, not a set, so it has no
+# evidence.
 set -eu
 
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_OBJECT_DIRECTORY \
@@ -21,6 +23,7 @@ trap 'rm -rf "$work"' EXIT
 
 if [ "$#" -eq 0 ]; then
   for f in "$dir"/*.yaml; do
+    case $f in *.config.yaml) continue ;; esac
     n=${f##*/}
     set -- "$@" "${n%.yaml}"
   done
