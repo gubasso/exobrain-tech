@@ -1,0 +1,64 @@
+# The spell check of the repository, for the cspell hook of the cspell
+# reference set. Copy this file to the root of the project.
+# best-practices/spell-check.md of exobrain-tech states the convention.
+# https://cspell.org/docs/Configuration
+version: "0.2"
+# English and Brazilian Portuguese in the same files: both dictionaries check
+# every file together. A repository whose prose is pt-BR only sets
+# `language: pt-BR`. `en` is American English, and en-GB stays off.
+language: en,pt-BR
+# The tool files of every project carry English comments, such as the hook
+# configuration that the reference sets give, so they keep both languages
+# when the prose takes `language: pt-BR`. Add each tool file of the project.
+overrides:
+  - filename:
+      - "**/.pre-commit-config.yaml"
+      - "**/*.{nix,toml,sh,bash}"
+      - "**/{justfile,.envrc,.editorconfig}"
+    language: en,pt-BR
+# The hook installs this dictionary through its additional_dependencies.
+import:
+  - "@cspell/dict-pt-br/cspell-ext.json"
+# Bundled dictionaries of cspell for the shell, the task runner, the flake,
+# the hook configuration, and the software terms of the prose.
+dictionaries:
+  - bash
+  - softwareTerms
+# Generated files follow their generator, so the spell check skips them: the
+# locks, the changelog of the release tool, the manifests of rk and sdd, and
+# the skills that rk and sdd land whole. Trim the list to the files that the
+# project holds, and add each file that another tool renders whole.
+ignorePaths:
+  # This file names the misspellings that it forbids.
+  - cspell.config.yaml
+  - flake.lock
+  - Cargo.lock
+  - uv.lock
+  - package-lock.json
+  - CHANGELOG.md
+  - .release-kit/manifest.json
+  - .spec-driven-docs/manifest.json
+  - .claude/skills/rk-setup/**
+  - .claude/skills/rk-release/**
+  - .claude/skills/sdd-setup/**
+  - .claude/skills/sdd-write-docs/**
+  - .agents/skills/rk-setup/**
+  - .agents/skills/rk-release/**
+  - .agents/skills/sdd-setup/**
+  - .agents/skills/sdd-write-docs/**
+# Exact names that the sources write without accents, such as a file name. A
+# pattern matches each whole name, so the same words stay misspellings in
+# prose.
+ignoreRegExpList: []
+# The words that the dictionaries lack and that are right here: names and
+# acronyms, one group per kind, each group under a comment. An entry in
+# lowercase matches the word in any case, as in a name and its slug.
+words:
+  # The tools that the canon of exobrain-tech names in the hook configuration.
+  - devshell
+  - exobrain
+  - prek
+# The misspellings that a dictionary accepts. The pt-BR dictionary accepts
+# `nao`, "não" without its accent.
+flagWords:
+  - nao

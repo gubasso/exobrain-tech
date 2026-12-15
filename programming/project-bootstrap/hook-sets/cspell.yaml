@@ -1,0 +1,36 @@
+# The cspell reference set: the spell check of a repository whose prose is
+# Brazilian Portuguese, alone or beside English in the same files. Use it
+# beside the common set, and leave out the typos hook of the common set,
+# which checks English only. best-practices/spell-check.md states the
+# convention, and chapter 04, "Reference hook sets", states how a project
+# adopts a set.
+#
+# The project copies cspell.config.yaml from this folder to its root, and
+# sets `language` there.
+
+minimum_prek_version: "0.5.7"
+default_install_hook_types: [pre-commit, commit-msg, pre-push, pre-merge-commit]
+default_stages: [pre-commit, pre-merge-commit]
+
+repos:
+  # --- Spelling, English and pt-BR, no automatic fix ---
+  #
+  # The upstream `language: node` hook, which prek builds with the nodejs of
+  # the devshell. cspell has no fix mode, so the hook fails the commit on each
+  # unknown word. Fix a real typo by hand, and add a right word to `words` of
+  # cspell.config.yaml.
+  #
+  # The manifest declares no `stages:`, so `default_stages` applies. Its
+  # `args` end with `--files`, which takes the file names that prek passes. A
+  # project that sets `args` replaces them all, and keeps `--files` last.
+  # The exclusions live in `ignorePaths` of cspell.config.yaml, so a direct
+  # `cspell` run skips the same files, and the hook takes no `exclude:`.
+  #
+  # The pt-BR dictionary comes from npm. `hook-revisions` and
+  # `exobrain hooks sync` move only the `rev`, so the project copies this
+  # pin from the set of its exobrain-tech tag.
+  - repo: https://github.com/streetsidesoftware/cspell-cli
+    rev: v10.7.0
+    hooks:
+      - id: cspell
+        additional_dependencies: ["@cspell/dict-pt-br@2.4.4"]

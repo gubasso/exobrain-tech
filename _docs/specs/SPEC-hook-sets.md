@@ -6,6 +6,7 @@
 - [Requirements](#requirements)
   - [`hook-sets:reference-hook-sets-hold-their-evidence` — The reference hook sets hold their evidence](#hook-setsreference-hook-sets-hold-their-evidence--the-reference-hook-sets-hold-their-evidence)
     - [Scenario: A built-in judges less than its upstream hook](#scenario-a-built-in-judges-less-than-its-upstream-hook)
+    - [Scenario: A configuration template sits beside the sets](#scenario-a-configuration-template-sits-beside-the-sets)
   - [`hook-sets:hook-revisions-follow-the-exobrain-tech-tag` — A project pins the hook revisions of its exobrain-tech tag](#hook-setshook-revisions-follow-the-exobrain-tech-tag--a-project-pins-the-hook-revisions-of-its-exobrain-tech-tag)
     - [Scenario: A project moves one revision alone](#scenario-a-project-moves-one-revision-alone)
   - [`hook-sets:a-hook-setup-starts-with-research` — A hook setup starts with research](#hook-setsa-hook-setup-starts-with-research--a-hook-setup-starts-with-research)
@@ -22,12 +23,13 @@ These rules govern the reference hook sets of exobrain-tech, how a project that 
 
 ### `hook-sets:reference-hook-sets-hold-their-evidence` — The reference hook sets hold their evidence
 
-The repository MUST hold one reference prek configuration for each stack in `programming/project-bootstrap/hook-sets/`: `common`, `rust`, `python`, `bash`, and `nix`. Each set MUST be a complete configuration that `prek validate-config` accepts. It gives each hook its `stages`, `args`, `files`, and `exclude`, and a comment above each hook records the mistakes that shaped it. The sets MUST hold these properties:
+The repository MUST hold one reference prek configuration for each stack in `programming/project-bootstrap/hook-sets/`: `common`, `rust`, `python`, `bash`, and `nix`, and the set `cspell`, which a repository with Brazilian Portuguese prose takes in place of the typos hook of `common`. Each set MUST be a complete configuration that `prek validate-config` accepts. It gives each hook its `stages`, `args`, `files`, and `exclude`, and a comment above each hook records the mistakes that shaped it. The sets MUST hold these properties:
 
 - A repository with a `rev` appears in one set only, so two sets never expect two revisions of it.
 - A set leaves out each repository that a block of release-kit or sdd renders, and the exobrain-tech entry, whose `rev` selects the sets.
 - `evidence/<set>.yaml` records, for each repository of the set, the hook ids that its upstream manifest publishes at the pinned `rev`, and the set takes only those ids.
 - `common` takes prek's built-in hooks in place of `pre-commit/pre-commit-hooks` and the check-json5 repositories, with the arguments that keep the upstream behavior.
+- A set file is `<name>.yaml`. A `<tool>.config.yaml` beside the sets, such as `cspell.config.yaml`, is a configuration template that a project copies to its root, and the gate does not read it as a set.
 
 The maintenance runs `prek update -c <set>.yaml`, keeps each `rev` at a released version, and refreshes the evidence with `.hooks/hook-sets-evidence.sh`, the one step that reads the network. The gate reads only the files of the checkout. The chapter that states the convention is `programming/project-bootstrap/04-quality-gates.md`, "Reference hook sets".
 
@@ -38,6 +40,12 @@ The maintenance runs `prek update -c <set>.yaml`, keeps each `rev` at a released
 - THEN the built-in passes a file that the upstream hook refuses, so the gate fails until the set gives it `--disallow-unknown-tags`
 
 Verify: `prek run hook-sets --all-files`
+
+#### Scenario: A configuration template sits beside the sets
+
+- GIVEN `cspell.config.yaml` beside `cspell.yaml` in the set folder
+- WHEN the gate runs
+- THEN it validates `cspell.yaml` against `evidence/cspell.yaml`, and does not read the template as a set
 
 ### `hook-sets:hook-revisions-follow-the-exobrain-tech-tag` — A project pins the hook revisions of its exobrain-tech tag
 

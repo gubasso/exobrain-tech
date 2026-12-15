@@ -145,7 +145,11 @@ repos:
       - id: md-toc
         args: [-p, -c, --skip-lines, '1', github]
 
-  # --- Spelling, report only ---
+  # --- Spelling, English only, no automatic fix ---
+  #
+  # typos checks English words only. A repository with Brazilian Portuguese
+  # prose leaves this hook out and adopts the cspell set
+  # (best-practices/spell-check.md).
   #
   # The upstream `language: python` hook. Its wheel holds a prebuilt binary
   # that links the standard ELF loader, which the host supplies (nix-ld on a
