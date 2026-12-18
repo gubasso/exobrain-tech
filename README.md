@@ -9,11 +9,12 @@ This index is the one page that states what belongs in each top-level knowledge 
 - [programming/](./programming/) - language-agnostic software craft: architecture, CLI design, testing, specs, project bootstrap, and agent integration.
 - [languages/](./languages/) - guidance for one programming language each, such as Bash, Python, Rust, and Nix.
 - [platforms/](./platforms/) - application platforms and their ecosystems, such as blockchains and the web.
-- [infra/](./infra/) - cloud, containers, devops, networking, servers, and operations.
+- [infra/](./infra/) - cloud, containers, Kubernetes, devops, networking, identity, secrets, storage, servers, and operations.
 - [systems/](./systems/) - operating systems, shells, desktop, email, security, and local system notes.
 - [tools/](./tools/) - individual developer tools, such as Git, Nix, editors, and AI tooling.
 - [data/](./data/) - databases and data engineering.
 - [workflows/](./workflows/) - repeatable work patterns and operating procedures that cross tools and subjects.
+- [company-tech-stack/](./company-tech-stack/README.md) - named, reusable company technology stacks that compose the knowledge folders into deployable reference architectures.
 
 ## Uncategorized Notes
 
