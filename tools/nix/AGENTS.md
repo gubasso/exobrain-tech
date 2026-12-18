@@ -1,14 +1,14 @@
 ---
 digest-of: tools/nix
-last-synced: 2026-11-11
-token-estimate: 600
+last-synced: 2026-12-18
+token-estimate: 700
 ---
 
 # AGENTS
 
 ## Scope
 
-Nix as a tool: the host install, the per-project flake devShell that direnv enters on `cd`, the Rust toolchain, the migration of one repo onto a flake, and copy-paste templates. The Nix language and flake syntax live in `languages/nix/`. Who owns each dependency of a project lives in `programming/project-bootstrap/`, and this shelf links it.
+Nix as a tool: the host install, the per-project flake devShell that direnv enters on `cd`, the Rust toolchain, the migration of one repo onto a flake, binary caches, and copy-paste templates. The Nix language and flake syntax live in `languages/nix/`. Who owns each dependency of a project lives in `programming/project-bootstrap/`, and this shelf links it.
 
 ## Key Points
 
@@ -22,6 +22,7 @@ Nix as a tool: the host install, the per-project flake devShell that direnv ente
 - Binary manylinux wheels need `libstdc++.so.6` and `libz.so.1` on `LD_LIBRARY_PATH` (`02-per-project-devshell.md`, "Binary wheels").
 - Rust uses the hybrid `rust-toolchain.toml` plus oxalica overlay (`03-rust-toolchain.md`).
 - Migration is per project and incremental: pick a template, tune, lock, trust, `uv sync` or the stack's install, drop mise/rustup (`04-migrate-a-project.md`).
+- A binary cache is an optimization, never a source or a release catalog. A trusted builder signs, clients trust its public key, reader credentials never publish, and each company has its own cache (`binary-cache.md`).
 - Never fabricate a `flake.lock`. Generate it with `nix flake lock` on a host with Nix and network.
 
 ## Maintenance Notes

@@ -5,6 +5,7 @@
 <!--TOC-->
 
 - [Related](#related)
+- [Operations design](#operations-design)
 - [Proxy / Reverse Proxy](#proxy--reverse-proxy)
 - [Network / DNS](#network--dns)
 - [Organization](#organization)
@@ -20,6 +21,17 @@
 - [home server](../server-vps/server-vps-home_server.md)
 - [dns](../networking/dns.md)
 - [backups](./backups.md)
+
+## Operations design
+
+- [Concourse CI](./concourse.md): the web node, PostgreSQL, and workers, what the UI and `fly` give, the maintenance load, and the acceptance tests.
+- [CI execution models](./ci-execution-models.md): permanent, elastic, delegated, and fully managed execution compared, with a cost model and the pattern for a delegated heavy build.
+- [OpenTofu](./opentofu.md): provisioning through provider APIs, protected state, plan review, and the points to compare between cloud and VPS providers.
+- [NixOS deployment models](./nixos-deployment.md): `nixos-rebuild`, deploy-rs, Colmena, and Kubernetes compared, and what host activation alone does not provide.
+- [Backup and recovery design](./backup-and-recovery-design.md): the authoritative state of each service, restic with independent storage, recovery objectives, and restore tests.
+- [Cost management](./cost-management.md): cost categories, attribution per company, and spending controls beyond budget alerts.
+- [Observability](./observability.md): managed or self-managed telemetry, what to monitor, alert routing that survives the tracker, and audit fields.
+- [Supply chain assurance](./supply-chain-assurance.md): lock files and scans, SBOMs, signatures and provenance, and claims of SLSA levels.
 
 ## Proxy / Reverse Proxy
 

@@ -791,6 +791,8 @@ Keep in mind that this image will not be portable, but for the purpose of the Ut
 
 ### Kubernetes
 
+Kubernetes runs container images at scale across the nodes of a cluster. The [Kubernetes](../kubernetes/README.md) domain documents it.
+
 ## Resources
 
 - [Docker Playground](https://labs.play-with-docker.com/)

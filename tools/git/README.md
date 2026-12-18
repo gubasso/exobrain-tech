@@ -177,35 +177,26 @@ This README keeps the git command mechanics. The day-to-day loop that feeds the 
 
 ## Related
 
-- [Gitolite](./gitolite.md)
-  - manage git users and repositories
+- [Gitolite](./gitolite.md): manage git users and repositories
+- [Git hosting models](./git-hosting-models.md): Gitolite with ordinary Git against an integrated forge, capability by capability, and when a REST or gRPC API adds value
+- [cgit](./cgit.md): the private read-only web browser, per-repository visibility, and the routes to test
+- [Large-file storage](./large-file-storage.md): git-annex, Git LFS, DVC, and plain Git compared, with the annex gateway for agents
+- [Git-native review](../../workflows/git-native-review.md): protected landing on Gitolite with no pull request, the approval held in a ticket
 
 ## Development Docs
 
-- [feature-lifecycle.md](./feature-lifecycle.md)
-  - feature-branch lifecycle from creation to merge
-- [feature-lifecycle-git-commands.md](./feature-lifecycle-git-commands.md)
-  - companion git commands for each lifecycle phase
-- [rebase-workflow.md](./rebase-workflow.md)
-  - rebasing feature branches onto upstream
-- [glab-auth.md](./glab-auth.md)
-  - checking, fixing, and setting up `glab` authentication (keyring + HTTPS credential helper)
-- [gh-auth.md](./gh-auth.md)
-  - checking, fixing, and setting up `gh` authentication (keyring + HTTPS credential helper)
-- [git-annex-through-a-gateway.md](./git-annex-through-a-gateway.md)
-  - git-annex against an encrypted storage remote through an rclone gateway that holds the credential and the key
-- [workflows/](./workflows/)
-  - end-to-end git workflow guides
-- [cmds-examples.md](./cmds-examples.md)
-  - assorted git command examples
-- [diffs.md](./diffs.md)
-  - diffing recipes
-- [github.md](./github.md)
-  - GitHub-specific notes
-- [git-qa.md](./git-qa.md)
-  - git questions and answers
-- [git-commit-signing-with-ssh-git-commit-s-cheatsheet.md](./git-commit-signing-with-ssh-git-commit-s-cheatsheet.md)
-  - SSH commit-signing cheatsheet
+- [feature-lifecycle.md](./feature-lifecycle.md): feature-branch lifecycle from creation to merge
+- [feature-lifecycle-git-commands.md](./feature-lifecycle-git-commands.md): companion git commands for each lifecycle phase
+- [rebase-workflow.md](./rebase-workflow.md): rebasing feature branches onto upstream
+- [glab-auth.md](./glab-auth.md): checking, fixing, and setting up `glab` authentication (keyring + HTTPS credential helper)
+- [gh-auth.md](./gh-auth.md): checking, fixing, and setting up `gh` authentication (keyring + HTTPS credential helper)
+- [git-annex-through-a-gateway.md](./git-annex-through-a-gateway.md): git-annex against an encrypted storage remote through an rclone gateway that holds the credential and the key
+- [workflows/](./workflows/): end-to-end git workflow guides
+- [cmds-examples.md](./cmds-examples.md): assorted git command examples
+- [diffs.md](./diffs.md): diffing recipes
+- [github.md](./github.md): GitHub-specific notes
+- [git-qa.md](./git-qa.md): git questions and answers
+- [git-commit-signing-with-ssh-git-commit-s-cheatsheet.md](./git-commit-signing-with-ssh-git-commit-s-cheatsheet.md): SSH commit-signing cheatsheet
 
 ## Resources
 
