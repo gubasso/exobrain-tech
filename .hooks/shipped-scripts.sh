@@ -11,9 +11,10 @@
 # adds the sixth script. Reading the index also keeps the gate judging what the
 # repository carries rather than what the working tree happens to hold.
 #
-# The eight content buckets are the product. `_docs/` is metadata, and `.hooks/`
-# holds this repository's own gates -- neither ships anything a reader copies,
-# so neither is judged here.
+# The pathspecs name no folder, so a new knowledge folder is judged the day it
+# lands. They skip every top-level path that starts with `_` or `.`: `_docs/` is
+# metadata, and `.hooks/` holds this repository's own gates -- neither ships
+# anything a reader copies.
 #
 # The style is not spelled in the flags. `.editorconfig` carries it, `shfmt`
 # reads that file when it is called with no formatting flags, and
@@ -43,9 +44,8 @@ case ${1:-} in
     ;;
 esac
 
-# The pathspecs stay quoted so the shell hands them to git untouched. Git reads
-# them with its own wildmatch, where `*` crosses a `/`, so one pattern per
-# bucket covers the whole subtree.
+# The pathspecs stay quoted so the shell hands them to git untouched. The
+# `glob` magic makes `**/` match any depth, the root included.
 #
 # A named `.envrc` example, such as `rust.envrc`, is a shell file too, and the
 # `glob` pathspecs take it. Their magic keeps `*` inside one path part, so
@@ -53,12 +53,8 @@ esac
 # holds that file, and it carries no shell directive for shellcheck.
 shipped() {
   git ls-files -z -- \
-    'data/*.sh' 'infra/*.sh' 'languages/*.sh' 'platforms/*.sh' \
-    'programming/*.sh' 'systems/*.sh' 'tools/*.sh' 'workflows/*.sh' \
-    ':(glob)data/**/[!.]*.envrc' ':(glob)infra/**/[!.]*.envrc' \
-    ':(glob)languages/**/[!.]*.envrc' ':(glob)platforms/**/[!.]*.envrc' \
-    ':(glob)programming/**/[!.]*.envrc' ':(glob)systems/**/[!.]*.envrc' \
-    ':(glob)tools/**/[!.]*.envrc' ':(glob)workflows/**/[!.]*.envrc'
+    ':(glob)**/*.sh' ':(glob)**/[!.]*.envrc' \
+    ':(exclude,glob)_*/**' ':(exclude,glob).*/**'
 }
 
 if [ -n "$fix" ]; then

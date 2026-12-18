@@ -817,8 +817,9 @@ repos:
         name: 'prose lines stay unwrapped'
         entry: sdd gate prose-stays-unwrapped
         language: system
-        files: '^(?:[^/]*\.md|_docs/(?:.*/)?[^/]*\.md|programming/(?:.*/)?[^/]*\.md|languages/(?:.*/)?[^/]*\.md|systems/(?:.*/)?[^/]*\.md|infra/(?:.*/)?[^/]*\.md|tools/(?:.*/)?[^/]*\.md|platforms/(?:.*/)?[^/]*\.md|workflows/(?:.*/)?[^/]*\.md|data/(?:.*/)?[^/]*\.md)$'
+        files: '^(?:.*/)?[^/]*\.md$'
         types: [markdown]
+        exclude: '^(?:CHANGELOG\.md|target/.*|\.agents/skills/.*|\.claude/skills/.*|\.spec-driven-docs/.*)$'
       - id: spec-requirement-parts
         name: 'spec requirement parts'
         entry: sdd gate spec-requirement-parts

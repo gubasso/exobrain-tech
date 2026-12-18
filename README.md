@@ -1,21 +1,23 @@
 # Exobrain Tech
 
-This repository is a public technical knowledge base. The KB is the library, the content itself. It is the knowledge product, and it lives in the top-level topic buckets. `crates/` holds the programs that the repository ships to the projects that follow its rules, starting with the `exobrain` CLI. `_docs/` holds the repository governance and the metadata about both. It is not the product itself.
+This repository is a public technical knowledge base. The KB is the library, the content itself. It is the knowledge product, and it lives in the top-level knowledge folders. `crates/` holds the programs that the repository ships to the projects that follow its rules, starting with the `exobrain` CLI. `_docs/` holds the repository governance and the metadata about both. It is not the product itself.
 
 ## KB Index
 
-- [programming/](programming/) - software engineering practices, specs, design, and implementation notes.
-- [languages/](languages/) - language-specific references and recipes.
-- [platforms/](platforms/) - platform-specific notes for chains, web platforms, and ecosystems.
-- [infra/](infra/) - cloud, containers, networking, servers, and operations.
-- [systems/](systems/) - operating systems, desktop, security, and local system notes.
-- [tools/](tools/) - developer tools, AI tooling, editors, and workflow utilities.
-- [data/](data/) - databases, data engineering, and storage notes.
-- [workflows/](workflows/) - repeatable work patterns and operating procedures.
+This index is the one page that states what belongs in each top-level knowledge folder. The filesystem owns which folders exist. A new top-level folder gets its entry here in the change that adds it.
+
+- [programming/](./programming/) - language-agnostic software craft: architecture, CLI design, testing, specs, project bootstrap, and agent integration.
+- [languages/](./languages/) - guidance for one programming language each, such as Bash, Python, Rust, and Nix.
+- [platforms/](./platforms/) - application platforms and their ecosystems, such as blockchains and the web.
+- [infra/](./infra/) - cloud, containers, devops, networking, servers, and operations.
+- [systems/](./systems/) - operating systems, shells, desktop, email, security, and local system notes.
+- [tools/](./tools/) - individual developer tools, such as Git, Nix, editors, and AI tooling.
+- [data/](./data/) - databases and data engineering.
+- [workflows/](./workflows/) - repeatable work patterns and operating procedures that cross tools and subjects.
 
 ## Uncategorized Notes
 
-- [workflows/general-notes.md](workflows/general-notes.md) - staging area for uncategorized general notes and link collections from the original main index of the KB. Promote each entry into the right bucket when it matures.
+- [workflows/general-notes.md](workflows/general-notes.md) - staging area for uncategorized general notes and link collections from the original main index of the KB. Promote each entry into the knowledge folder that owns its subject when it matures.
 
 ## Host requirements
 

@@ -19,18 +19,9 @@ So `_docs/` here is not where the knowledge lives. The knowledge lives in the co
 
 The content tree is owned by the filesystem. Organize it by subject, with directories that group related knowledge and semantic filenames that expose a file's topic before it is opened. Avoid `notes.md`, `misc.md`, and `final-v2.md`; prefer durable nouns.
 
-The knowledge is organized into subject buckets at the top of the repository:
+The knowledge lives in top-level knowledge folders. The filesystem owns which folders exist, and the [root README](../../README.md) is the one page that states what belongs in each. No other document lists them, and no gate filter names them: a gate for a general rule judges every file of its kind and excludes only generated files ([ADR-company-technology-stacks](../decisions/ADR-company-technology-stacks.md)).
 
-| Bucket         | What it holds                                                      |
-| -------------- | ------------------------------------------------------------------ |
-| `programming/` | Language-agnostic craft: architecture, CLI design, testing, specs. |
-| `languages/`   | Per-language guidance (`bash`, `python`, `rust`, `nix`, …).        |
-| `systems/`     | Operating systems, shells, email, security.                        |
-| `infra/`       | Cloud, containers, devops, networking, servers.                    |
-| `tools/`       | Individual tools (`git`, `claude-code`, `nix`, `suckless`, …).     |
-| `platforms/`   | Application platforms (`icp`, `solana`, `webdev`).                 |
-| `workflows/`   | Cross-cutting personal and dev workflows.                          |
-| `data/`        | Data engineering and databases.                                    |
+Most folders own one subject. `company-tech-stack/` is the exception: each stack there composes technologies from many subjects into one reference architecture. The stack owns the selection, its status, its reasoning, and its integration contracts. The research of each technology stays in the folder that owns its subject, and the stack links to it.
 
 Keep the private/public boundary: private equipment identity, security posture, recovery material, credentials, and personal workflows belong in `exobrain-tech-vault`, not here.
 

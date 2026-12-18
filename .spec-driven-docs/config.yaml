@@ -26,21 +26,19 @@ reserved: []
 
 # Per-gate filters. A gate not named here takes its registry default.
 gates:
-  # One paragraph takes one line in every document a person writes here: the
-  # whole documentation root, the eight library buckets, and the markdown at
-  # the repository root. The registry default skips a generated CHANGELOG.md.
+  # One paragraph takes one line in every markdown document a person writes
+  # here. Only generated files are left out: the CHANGELOG.md a release tool
+  # writes, the agent skills and templates that rk and sdd render, and build
+  # output.
   prose-stays-unwrapped:
     include:
-      - '*.md'
-      - '_docs/**/*.md'
-      - 'programming/**/*.md'
-      - 'languages/**/*.md'
-      - 'systems/**/*.md'
-      - 'infra/**/*.md'
-      - 'tools/**/*.md'
-      - 'platforms/**/*.md'
-      - 'workflows/**/*.md'
-      - 'data/**/*.md'
+      - '**/*.md'
+    exclude:
+      - 'CHANGELOG.md'
+      - 'target/**'
+      - '.agents/skills/**'
+      - '.claude/skills/**'
+      - '.spec-driven-docs/**'
 
   # Five library pages name the home directory of a service account, a
   # container user, or a placeholder the reader substitutes. None of them is
@@ -54,21 +52,13 @@ gates:
       - 'infra/containers/docker-mongodb.md'
       - 'tools/git/gitolite.md'
 
-  # The eight library buckets are the product, and a page there may document
-  # another project's defect under a heading of its own. Such a heading names
-  # knowledge this library serves, never a suppression in this repository, and
-  # the records this gate resolves against govern this checkout instead. The
-  # suppressions it exists to catch all sit under the documentation root.
+  # A suppression lives in code or configuration, where a tool reads it. A
+  # markdown page that names a `KI-` case names knowledge: the library documents
+  # the defects of other projects, and the records this gate resolves against
+  # govern this checkout only. So the gate judges every file but markdown.
   suppression-names-its-case:
     exclude:
-      - 'programming/**'
-      - 'languages/**'
-      - 'systems/**'
-      - 'infra/**'
-      - 'tools/**'
-      - 'platforms/**'
-      - 'workflows/**'
-      - 'data/**'
+      - '**/*.md'
 
 # Where the writing style comes from: `builtin` routes authors to
 # `sdd method writing-style`, `project` routes them to the document

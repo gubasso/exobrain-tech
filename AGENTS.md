@@ -9,9 +9,9 @@ Single source of truth for how `exobrain-tech` works. `README.md` indexes the co
 
 ## What the product is
 
-Non-negotiable: the knowledge product is the library — the knowledge itself. It lives in the eight top-level buckets (`programming/`, `languages/`, `systems/`, `infra/`, `tools/`, `platforms/`, `workflows/`, `data/`), and may use whatever structure serves the knowledge within a bucket. `crates/` holds the programs the repository ships to the projects that follow the canon, starting with the `exobrain` CLI (ADR-the-repository-also-ships-a-cli).
+Non-negotiable: the knowledge product is the library — the knowledge itself. It lives in the top-level knowledge folders. The filesystem owns which folders exist, and the root `README.md` is the one page that states what belongs in each (ADR-company-technology-stacks). Inside a folder, any structure that serves the knowledge is allowed. `crates/` holds the programs the repository ships to the projects that follow the canon, starting with the `exobrain` CLI (ADR-the-repository-also-ships-a-cli).
 
-`_docs/` is not the product. `specs/` states what binds; the Diátaxis zones (`decisions/`, `guides/`, `reference/`, `explanation/`) hold the rest. Never place a knowledge article there. Placement test: "Is this about how the KB works?" → `_docs/`; "Is this knowledge the library serves?" → the owning bucket (ADR-docs-vs-library-boundary); "Is this a program the repository ships?" → `crates/`.
+`_docs/` is not the product. `specs/` states what binds; the Diátaxis zones (`decisions/`, `guides/`, `reference/`, `explanation/`) hold the rest. Never place a knowledge article there. Placement test: "Is this about how the KB works?" → `_docs/`; "Is this knowledge the library serves?" → the knowledge folder that owns its subject (ADR-docs-vs-library-boundary); "Is this a program the repository ships?" → `crates/`.
 
 Two boundaries bind what lives here. Private equipment identity, security posture, recovery material, credentials, and personal workflows belong in `exobrain-tech-vault`. And this repository names no planning, project-management, or workflow method (ADR-the-repository-names-no-planning-method).
 
@@ -40,7 +40,7 @@ Non-negotiable: a stated rule is applied, not re-raised. Where this file, the me
 
 ## Executable artifacts and tools
 
-A bucket may ship a working artifact a reader is expected to copy and run. It lives beside the chapter that explains it and carries three obligations in the same change (ADR-executable-artifacts-in-the-library): a gate, a `just test` case, and its tools in the devShell. A program in `crates/` carries its contract in `_docs/specs/SPEC-cli.md` and the Rust gates of the hooks. The repository's own tools and hooks follow `project-platform:the-most-specific-native-owner-holds-each-dependency`, `project-platform:the-hooks-are-the-only-gate`, and `project-platform:hooks-exclude-generated-files`.
+A knowledge folder can ship a working artifact a reader is expected to copy and run. It lives beside the chapter that explains it and carries three obligations in the same change (ADR-executable-artifacts-in-the-library): a gate, a `just test` case, and its tools in the devShell. A program in `crates/` carries its contract in `_docs/specs/SPEC-cli.md` and the Rust gates of the hooks. The repository's own tools and hooks follow `project-platform:the-most-specific-native-owner-holds-each-dependency`, `project-platform:the-hooks-are-the-only-gate`, and `project-platform:hooks-exclude-generated-files`.
 
 ## No document narrates its own history
 

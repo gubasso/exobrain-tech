@@ -1,283 +1,283 @@
 {
-  "schema_version": 3,
-  "canon_version": "0.20.1",
-  "canon_source": "https://github.com/gubasso/spec-driven-docs",
-  "profile": "knowledge-base",
-  "docs_root": "_docs",
-  "installed_at": "2026-08-24T00:00:00Z",
-  "managed_files": [
-    {
-      "source": "instance/payload/_docs/.markdownlint-cli2.jsonc",
-      "destination": "_docs/.markdownlint-cli2.jsonc",
-      "sha256": "d835868ad95d66620162b5b82e98ba4d64963e1f2c10a57c53c9546d306eab11"
-    },
-    {
-      "source": "skills/sdd-setup/SKILL.md",
-      "destination": ".claude/skills/sdd-setup/SKILL.md",
-      "sha256": "c03295fbf3d3c387ecbfc6101c0b5badc260e13561b5bd76025bbf31154ff3c3"
-    },
-    {
-      "source": "skills/sdd-setup/references/land.md",
-      "destination": ".claude/skills/sdd-setup/references/land.md",
-      "sha256": "5966b24ffdd06a03df73a3adef75a16328a26bb2d6d41ea0265eab05110957a5"
-    },
-    {
-      "source": "skills/sdd-setup/references/landing.md",
-      "destination": ".claude/skills/sdd-setup/references/landing.md",
-      "sha256": "d82f9c0baeb3c3962e5cc8bbfb311b22b7aa1657ba67f20ad9c74e35267915db"
-    },
-    {
-      "source": "skills/sdd-setup/references/migrate.md",
-      "destination": ".claude/skills/sdd-setup/references/migrate.md",
-      "sha256": "6d704ff64f7436e11385eeabb1beaa9c8a8d471ba3eb2308d8185ef1f5f75af2"
-    },
-    {
-      "source": "skill-shared/plan-gate.md",
-      "destination": ".claude/skills/sdd-setup/references/plan-gate.md",
-      "sha256": "0c2c27e08b5e254e58d9a289893c53dd48d9a3c3cb29124961d71a931ee08318"
-    },
-    {
-      "source": "skill-shared/pre-flight-gate.md",
-      "destination": ".claude/skills/sdd-setup/references/pre-flight-gate.md",
-      "sha256": "5a8f69431b2b0c965a0e147ca8ea0b5b8b4abbe453d288c1e30dd9fd8193ee22"
-    },
-    {
-      "source": "skills/sdd-setup/references/provision.md",
-      "destination": ".claude/skills/sdd-setup/references/provision.md",
-      "sha256": "015ab7b975502fce86fbb7e87584c94639abf252d9dcf32775e9ba09dd23b2da"
-    },
-    {
-      "source": "skills/sdd-setup/references/repair.md",
-      "destination": ".claude/skills/sdd-setup/references/repair.md",
-      "sha256": "247c2c73b58bcfb06f630889a0086dbca65cc0c85bbc43209ea29c22257cd280"
-    },
-    {
-      "source": "skills/sdd-setup/references/tune-gates.md",
-      "destination": ".claude/skills/sdd-setup/references/tune-gates.md",
-      "sha256": "501fda9be0a0b60eb67a175342a5003d0bc717fe2f40c38fe80cfd55a0afd327"
-    },
-    {
-      "source": "skills/sdd-setup/references/upgrade.md",
-      "destination": ".claude/skills/sdd-setup/references/upgrade.md",
-      "sha256": "699e65432da54b91bfae7f386fac27c1296c86c56c2ae71524e2dd400f149aec"
-    },
-    {
-      "source": "skills/sdd-write-docs/SKILL.md",
-      "destination": ".claude/skills/sdd-write-docs/SKILL.md",
-      "sha256": "eb39b394dc553e3e2a74036d1e6c36a78fa8fdcfffbbea5cc96ac5e434282844"
-    },
-    {
-      "source": "skill-shared/plan-gate.md",
-      "destination": ".claude/skills/sdd-write-docs/references/plan-gate.md",
-      "sha256": "0c2c27e08b5e254e58d9a289893c53dd48d9a3c3cb29124961d71a931ee08318"
-    },
-    {
-      "source": "skill-shared/pre-flight-gate.md",
-      "destination": ".claude/skills/sdd-write-docs/references/pre-flight-gate.md",
-      "sha256": "5a8f69431b2b0c965a0e147ca8ea0b5b8b4abbe453d288c1e30dd9fd8193ee22"
-    },
-    {
-      "source": "skills/sdd-setup/SKILL.md",
-      "destination": ".agents/skills/sdd-setup/SKILL.md",
-      "sha256": "c03295fbf3d3c387ecbfc6101c0b5badc260e13561b5bd76025bbf31154ff3c3"
-    },
-    {
-      "source": "skills/sdd-setup/references/land.md",
-      "destination": ".agents/skills/sdd-setup/references/land.md",
-      "sha256": "5966b24ffdd06a03df73a3adef75a16328a26bb2d6d41ea0265eab05110957a5"
-    },
-    {
-      "source": "skills/sdd-setup/references/landing.md",
-      "destination": ".agents/skills/sdd-setup/references/landing.md",
-      "sha256": "d82f9c0baeb3c3962e5cc8bbfb311b22b7aa1657ba67f20ad9c74e35267915db"
-    },
-    {
-      "source": "skills/sdd-setup/references/migrate.md",
-      "destination": ".agents/skills/sdd-setup/references/migrate.md",
-      "sha256": "6d704ff64f7436e11385eeabb1beaa9c8a8d471ba3eb2308d8185ef1f5f75af2"
-    },
-    {
-      "source": "skill-shared/plan-gate.md",
-      "destination": ".agents/skills/sdd-setup/references/plan-gate.md",
-      "sha256": "0c2c27e08b5e254e58d9a289893c53dd48d9a3c3cb29124961d71a931ee08318"
-    },
-    {
-      "source": "skill-shared/pre-flight-gate.md",
-      "destination": ".agents/skills/sdd-setup/references/pre-flight-gate.md",
-      "sha256": "5a8f69431b2b0c965a0e147ca8ea0b5b8b4abbe453d288c1e30dd9fd8193ee22"
-    },
-    {
-      "source": "skills/sdd-setup/references/provision.md",
-      "destination": ".agents/skills/sdd-setup/references/provision.md",
-      "sha256": "015ab7b975502fce86fbb7e87584c94639abf252d9dcf32775e9ba09dd23b2da"
-    },
-    {
-      "source": "skills/sdd-setup/references/repair.md",
-      "destination": ".agents/skills/sdd-setup/references/repair.md",
-      "sha256": "247c2c73b58bcfb06f630889a0086dbca65cc0c85bbc43209ea29c22257cd280"
-    },
-    {
-      "source": "skills/sdd-setup/references/tune-gates.md",
-      "destination": ".agents/skills/sdd-setup/references/tune-gates.md",
-      "sha256": "501fda9be0a0b60eb67a175342a5003d0bc717fe2f40c38fe80cfd55a0afd327"
-    },
-    {
-      "source": "skills/sdd-setup/references/upgrade.md",
-      "destination": ".agents/skills/sdd-setup/references/upgrade.md",
-      "sha256": "699e65432da54b91bfae7f386fac27c1296c86c56c2ae71524e2dd400f149aec"
-    },
-    {
-      "source": "skills/sdd-write-docs/SKILL.md",
-      "destination": ".agents/skills/sdd-write-docs/SKILL.md",
-      "sha256": "eb39b394dc553e3e2a74036d1e6c36a78fa8fdcfffbbea5cc96ac5e434282844"
-    },
-    {
-      "source": "skill-shared/plan-gate.md",
-      "destination": ".agents/skills/sdd-write-docs/references/plan-gate.md",
-      "sha256": "0c2c27e08b5e254e58d9a289893c53dd48d9a3c3cb29124961d71a931ee08318"
-    },
-    {
-      "source": "skill-shared/pre-flight-gate.md",
-      "destination": ".agents/skills/sdd-write-docs/references/pre-flight-gate.md",
-      "sha256": "5a8f69431b2b0c965a0e147ca8ea0b5b8b4abbe453d288c1e30dd9fd8193ee22"
-    }
-  ],
   "adopted_files": [
     {
-      "source": "instance/seeds/config.yaml",
+      "baseline_sha256": "5a597a0ea63ff26e23bf013a1e0e23e58ae1ede0b30d5e54805f23e5e1ff2680",
       "destination": ".spec-driven-docs/config.yaml",
       "sha256": "6d1598de9c5bb5af2f8b0a66e204b9bd4340269cdb4b699caeba2abf2ac0b4ff",
-      "baseline_sha256": "5a597a0ea63ff26e23bf013a1e0e23e58ae1ede0b30d5e54805f23e5e1ff2680"
+      "source": "instance/seeds/config.yaml"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-budget-debt.md",
+      "baseline_sha256": "9457b1b3a2645b92e34549cc6a28e62c10981b12813c8d1022cc9e519a817e0a",
       "destination": "_docs/specs/SPEC-budget-debt.md",
       "sha256": "9457b1b3a2645b92e34549cc6a28e62c10981b12813c8d1022cc9e519a817e0a",
-      "baseline_sha256": "9457b1b3a2645b92e34549cc6a28e62c10981b12813c8d1022cc9e519a817e0a"
+      "source": "instance/payload/_docs/specs/SPEC-budget-debt.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-writing-policy.md",
+      "baseline_sha256": "e48af91d103a6a680191f30c6e0e43c7d3610edb4d4ba4ee6a783509670865bf",
       "destination": "_docs/specs/SPEC-writing-policy.md",
       "sha256": "e48af91d103a6a680191f30c6e0e43c7d3610edb4d4ba4ee6a783509670865bf",
-      "baseline_sha256": "e48af91d103a6a680191f30c6e0e43c7d3610edb4d4ba4ee6a783509670865bf"
+      "source": "instance/payload/_docs/specs/SPEC-writing-policy.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-decision-records.md",
+      "baseline_sha256": "7b9662969afb3eca079022e2fdaedf22936128ef3f4d363ef223920a27fb5363",
       "destination": "_docs/specs/SPEC-decision-records.md",
       "sha256": "dfdc6b4459bc3479c21ef22133befa6070d273c21de475e4c98ae9b183fc2597",
-      "baseline_sha256": "7b9662969afb3eca079022e2fdaedf22936128ef3f4d363ef223920a27fb5363"
+      "source": "instance/payload/_docs/specs/SPEC-decision-records.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-instance.md",
+      "baseline_sha256": "7b692ab8986dd47978a1138bd18039e06832e5e91610bc678da984903c98a765",
       "destination": "_docs/specs/SPEC-instance.md",
       "sha256": "7b692ab8986dd47978a1138bd18039e06832e5e91610bc678da984903c98a765",
-      "baseline_sha256": "7b692ab8986dd47978a1138bd18039e06832e5e91610bc678da984903c98a765"
+      "source": "instance/payload/_docs/specs/SPEC-instance.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-docs-format.md",
+      "baseline_sha256": "373f20948dd642b98c4e10992cafd4952f9edd4ea72300b783ae63c044ed8f75",
       "destination": "_docs/specs/SPEC-docs-format.md",
       "sha256": "373f20948dd642b98c4e10992cafd4952f9edd4ea72300b783ae63c044ed8f75",
-      "baseline_sha256": "373f20948dd642b98c4e10992cafd4952f9edd4ea72300b783ae63c044ed8f75"
+      "source": "instance/payload/_docs/specs/SPEC-docs-format.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-docs-foundations.md",
+      "baseline_sha256": "9c09ba73d9db06c9a271250a701ec9a1d578383e7464ad3a533e8f9cee5bab06",
       "destination": "_docs/specs/SPEC-docs-foundations.md",
       "sha256": "9c09ba73d9db06c9a271250a701ec9a1d578383e7464ad3a533e8f9cee5bab06",
-      "baseline_sha256": "9c09ba73d9db06c9a271250a701ec9a1d578383e7464ad3a533e8f9cee5bab06"
+      "source": "instance/payload/_docs/specs/SPEC-docs-foundations.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-docs-specs.md",
+      "baseline_sha256": "68c02c4f3e7453432771926189fd13b8a4cb38aa7488e1063e672e22e544012c",
       "destination": "_docs/specs/SPEC-docs-specs.md",
       "sha256": "68c02c4f3e7453432771926189fd13b8a4cb38aa7488e1063e672e22e544012c",
-      "baseline_sha256": "68c02c4f3e7453432771926189fd13b8a4cb38aa7488e1063e672e22e544012c"
+      "source": "instance/payload/_docs/specs/SPEC-docs-specs.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-comparison-docs.md",
+      "baseline_sha256": "5384c808bacf353dbdbd329ccafe090adeb77ed834ba12950572acc89c17fc36",
       "destination": "_docs/specs/SPEC-comparison-docs.md",
       "sha256": "5384c808bacf353dbdbd329ccafe090adeb77ed834ba12950572acc89c17fc36",
-      "baseline_sha256": "5384c808bacf353dbdbd329ccafe090adeb77ed834ba12950572acc89c17fc36"
+      "source": "instance/payload/_docs/specs/SPEC-comparison-docs.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-known-issues.md",
+      "baseline_sha256": "1c30fcc5ba9bc4386e421abba12f69414ff93296d37950a12e25036919b5f92a",
       "destination": "_docs/specs/SPEC-known-issues.md",
       "sha256": "1c30fcc5ba9bc4386e421abba12f69414ff93296d37950a12e25036919b5f92a",
-      "baseline_sha256": "1c30fcc5ba9bc4386e421abba12f69414ff93296d37950a12e25036919b5f92a"
+      "source": "instance/payload/_docs/specs/SPEC-known-issues.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-spec-to-code.md",
+      "baseline_sha256": "bce4a01bbf5c65b661c8b7e413ff6d101f7457470db0aac2b25e8039d31bf8b4",
       "destination": "_docs/specs/SPEC-spec-to-code.md",
       "sha256": "bce4a01bbf5c65b661c8b7e413ff6d101f7457470db0aac2b25e8039d31bf8b4",
-      "baseline_sha256": "bce4a01bbf5c65b661c8b7e413ff6d101f7457470db0aac2b25e8039d31bf8b4"
+      "source": "instance/payload/_docs/specs/SPEC-spec-to-code.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-guides.md",
+      "baseline_sha256": "9c1b2fd00fd54d91a087cfd0db49ca6df6e563367b368afffc124deced4e3ecf",
       "destination": "_docs/specs/SPEC-guides.md",
       "sha256": "9c1b2fd00fd54d91a087cfd0db49ca6df6e563367b368afffc124deced4e3ecf",
-      "baseline_sha256": "9c1b2fd00fd54d91a087cfd0db49ca6df6e563367b368afffc124deced4e3ecf"
+      "source": "instance/payload/_docs/specs/SPEC-guides.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-writing-style.md",
+      "baseline_sha256": "1d5555c5ba405294e2e7bac79f7b5796520e11a63a25ef15975abe14faa4e4a1",
       "destination": "_docs/specs/SPEC-writing-style.md",
       "sha256": "1d5555c5ba405294e2e7bac79f7b5796520e11a63a25ef15975abe14faa4e4a1",
-      "baseline_sha256": "1d5555c5ba405294e2e7bac79f7b5796520e11a63a25ef15975abe14faa4e4a1"
+      "source": "instance/payload/_docs/specs/SPEC-writing-style.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-tracking.md",
+      "baseline_sha256": "7460d4d509a81d91dd8c798b5a401e99f14d31293066760b586487229fab6cd3",
       "destination": "_docs/specs/SPEC-tracking.md",
       "sha256": "7460d4d509a81d91dd8c798b5a401e99f14d31293066760b586487229fab6cd3",
-      "baseline_sha256": "7460d4d509a81d91dd8c798b5a401e99f14d31293066760b586487229fab6cd3"
+      "source": "instance/payload/_docs/specs/SPEC-tracking.md"
     },
     {
-      "source": "instance/payload/_docs/specs/SPEC-tracking/tracking.schema.json",
+      "baseline_sha256": "5d07af8f6191b7039ec02d5d5ac674e2dfff0cdcce362c0ba5f81e08e9c43ded",
       "destination": "_docs/specs/SPEC-tracking/tracking.schema.json",
       "sha256": "5d07af8f6191b7039ec02d5d5ac674e2dfff0cdcce362c0ba5f81e08e9c43ded",
-      "baseline_sha256": "5d07af8f6191b7039ec02d5d5ac674e2dfff0cdcce362c0ba5f81e08e9c43ded"
+      "source": "instance/payload/_docs/specs/SPEC-tracking/tracking.schema.json"
     },
     {
-      "source": "templates/TEMPLATE-tracking.yaml",
+      "baseline_sha256": "6ac1da85ec63b1baedc927ba181cba6747da3afbf25899c971247a1a9f5931c3",
       "destination": "_docs/reference/tracking.yaml",
       "sha256": "d14dbd7acdae65593a3ee027a333782a6f538729f79746b13b3bd7a3c0b10135",
-      "baseline_sha256": "6ac1da85ec63b1baedc927ba181cba6747da3afbf25899c971247a1a9f5931c3"
+      "source": "templates/TEMPLATE-tracking.yaml"
     },
     {
-      "source": "templates/TEMPLATE-spec.md",
+      "baseline_sha256": "7f8b603b25c3892c9a094ce8811490ca9ee3dea05d442af44d9079713310f5d0",
       "destination": "_docs/specs/TEMPLATE-spec.md",
       "sha256": "7f8b603b25c3892c9a094ce8811490ca9ee3dea05d442af44d9079713310f5d0",
-      "baseline_sha256": "7f8b603b25c3892c9a094ce8811490ca9ee3dea05d442af44d9079713310f5d0"
+      "source": "templates/TEMPLATE-spec.md"
     },
     {
-      "source": "templates/TEMPLATE-adr.md",
+      "baseline_sha256": "0e3e1ff2e7260344f9b8bf86c2ad2966c4515c7e9c035b8062defd7f76858f52",
       "destination": "_docs/decisions/TEMPLATE-adr.md",
       "sha256": "0e3e1ff2e7260344f9b8bf86c2ad2966c4515c7e9c035b8062defd7f76858f52",
-      "baseline_sha256": "0e3e1ff2e7260344f9b8bf86c2ad2966c4515c7e9c035b8062defd7f76858f52"
+      "source": "templates/TEMPLATE-adr.md"
     },
     {
-      "source": "templates/TEMPLATE-agents-digest.md",
+      "baseline_sha256": "67e9a9c16ce636643e686259657c3a968143a0b2cba95c9191f652c736a00cfd",
       "destination": "_docs/reference/TEMPLATE-agents-digest.md",
       "sha256": "48c4ac615b3840008126876a527c184860ea086c3d6322b4ca94251369fcfe02",
-      "baseline_sha256": "67e9a9c16ce636643e686259657c3a968143a0b2cba95c9191f652c736a00cfd"
+      "source": "templates/TEMPLATE-agents-digest.md"
     },
     {
-      "source": "templates/TEMPLATE-guide.md",
+      "baseline_sha256": "1175bdb5e3c877fb7cf624b63c7dc52a6f987993232676e9a89eb7bf4c26a05f",
       "destination": "_docs/guides/TEMPLATE-guide.md",
       "sha256": "1175bdb5e3c877fb7cf624b63c7dc52a6f987993232676e9a89eb7bf4c26a05f",
-      "baseline_sha256": "1175bdb5e3c877fb7cf624b63c7dc52a6f987993232676e9a89eb7bf4c26a05f"
+      "source": "templates/TEMPLATE-guide.md"
     },
     {
-      "source": "templates/TEMPLATE-known-issue.md",
+      "baseline_sha256": "a524c36b4ef0a106dba251d1ceee719233761724b33bb070b8eb8d6e481001a2",
       "destination": "_docs/reference/TEMPLATE-known-issue.md",
       "sha256": "a524c36b4ef0a106dba251d1ceee719233761724b33bb070b8eb8d6e481001a2",
-      "baseline_sha256": "a524c36b4ef0a106dba251d1ceee719233761724b33bb070b8eb8d6e481001a2"
+      "source": "templates/TEMPLATE-known-issue.md"
     }
   ],
+  "canon_source": "https://github.com/gubasso/spec-driven-docs",
+  "canon_version": "0.20.1",
+  "docs_root": "_docs",
+  "installed_at": "2026-08-24T00:00:00Z",
   "integration_blocks": [
     {
-      "path": ".pre-commit-config.yaml",
-      "marker_hash": "d12c9df97fa19bffc3a81c4237ec01344de4dbf25c5baab65c344227d9547c34"
+      "marker_hash": "0a77f5c36a2fe80274d81286590665fe214beacbc6b1a0f5f7d4620a3c743e7a",
+      "path": ".pre-commit-config.yaml"
     },
     {
-      "path": "AGENTS.md",
-      "marker_hash": "e5f86c3d0c62db6ac37c4e52bd551a035f491ba29b9858014ae6edbf7702b010"
+      "marker_hash": "e5f86c3d0c62db6ac37c4e52bd551a035f491ba29b9858014ae6edbf7702b010",
+      "path": "AGENTS.md"
     }
-  ]
+  ],
+  "managed_files": [
+    {
+      "destination": "_docs/.markdownlint-cli2.jsonc",
+      "sha256": "d835868ad95d66620162b5b82e98ba4d64963e1f2c10a57c53c9546d306eab11",
+      "source": "instance/payload/_docs/.markdownlint-cli2.jsonc"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/SKILL.md",
+      "sha256": "c03295fbf3d3c387ecbfc6101c0b5badc260e13561b5bd76025bbf31154ff3c3",
+      "source": "skills/sdd-setup/SKILL.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/references/land.md",
+      "sha256": "5966b24ffdd06a03df73a3adef75a16328a26bb2d6d41ea0265eab05110957a5",
+      "source": "skills/sdd-setup/references/land.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/references/landing.md",
+      "sha256": "d82f9c0baeb3c3962e5cc8bbfb311b22b7aa1657ba67f20ad9c74e35267915db",
+      "source": "skills/sdd-setup/references/landing.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/references/migrate.md",
+      "sha256": "6d704ff64f7436e11385eeabb1beaa9c8a8d471ba3eb2308d8185ef1f5f75af2",
+      "source": "skills/sdd-setup/references/migrate.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/references/plan-gate.md",
+      "sha256": "0c2c27e08b5e254e58d9a289893c53dd48d9a3c3cb29124961d71a931ee08318",
+      "source": "skill-shared/plan-gate.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/references/pre-flight-gate.md",
+      "sha256": "5a8f69431b2b0c965a0e147ca8ea0b5b8b4abbe453d288c1e30dd9fd8193ee22",
+      "source": "skill-shared/pre-flight-gate.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/references/provision.md",
+      "sha256": "015ab7b975502fce86fbb7e87584c94639abf252d9dcf32775e9ba09dd23b2da",
+      "source": "skills/sdd-setup/references/provision.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/references/repair.md",
+      "sha256": "247c2c73b58bcfb06f630889a0086dbca65cc0c85bbc43209ea29c22257cd280",
+      "source": "skills/sdd-setup/references/repair.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/references/tune-gates.md",
+      "sha256": "501fda9be0a0b60eb67a175342a5003d0bc717fe2f40c38fe80cfd55a0afd327",
+      "source": "skills/sdd-setup/references/tune-gates.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-setup/references/upgrade.md",
+      "sha256": "699e65432da54b91bfae7f386fac27c1296c86c56c2ae71524e2dd400f149aec",
+      "source": "skills/sdd-setup/references/upgrade.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-write-docs/SKILL.md",
+      "sha256": "eb39b394dc553e3e2a74036d1e6c36a78fa8fdcfffbbea5cc96ac5e434282844",
+      "source": "skills/sdd-write-docs/SKILL.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-write-docs/references/plan-gate.md",
+      "sha256": "0c2c27e08b5e254e58d9a289893c53dd48d9a3c3cb29124961d71a931ee08318",
+      "source": "skill-shared/plan-gate.md"
+    },
+    {
+      "destination": ".claude/skills/sdd-write-docs/references/pre-flight-gate.md",
+      "sha256": "5a8f69431b2b0c965a0e147ca8ea0b5b8b4abbe453d288c1e30dd9fd8193ee22",
+      "source": "skill-shared/pre-flight-gate.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/SKILL.md",
+      "sha256": "c03295fbf3d3c387ecbfc6101c0b5badc260e13561b5bd76025bbf31154ff3c3",
+      "source": "skills/sdd-setup/SKILL.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/references/land.md",
+      "sha256": "5966b24ffdd06a03df73a3adef75a16328a26bb2d6d41ea0265eab05110957a5",
+      "source": "skills/sdd-setup/references/land.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/references/landing.md",
+      "sha256": "d82f9c0baeb3c3962e5cc8bbfb311b22b7aa1657ba67f20ad9c74e35267915db",
+      "source": "skills/sdd-setup/references/landing.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/references/migrate.md",
+      "sha256": "6d704ff64f7436e11385eeabb1beaa9c8a8d471ba3eb2308d8185ef1f5f75af2",
+      "source": "skills/sdd-setup/references/migrate.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/references/plan-gate.md",
+      "sha256": "0c2c27e08b5e254e58d9a289893c53dd48d9a3c3cb29124961d71a931ee08318",
+      "source": "skill-shared/plan-gate.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/references/pre-flight-gate.md",
+      "sha256": "5a8f69431b2b0c965a0e147ca8ea0b5b8b4abbe453d288c1e30dd9fd8193ee22",
+      "source": "skill-shared/pre-flight-gate.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/references/provision.md",
+      "sha256": "015ab7b975502fce86fbb7e87584c94639abf252d9dcf32775e9ba09dd23b2da",
+      "source": "skills/sdd-setup/references/provision.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/references/repair.md",
+      "sha256": "247c2c73b58bcfb06f630889a0086dbca65cc0c85bbc43209ea29c22257cd280",
+      "source": "skills/sdd-setup/references/repair.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/references/tune-gates.md",
+      "sha256": "501fda9be0a0b60eb67a175342a5003d0bc717fe2f40c38fe80cfd55a0afd327",
+      "source": "skills/sdd-setup/references/tune-gates.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-setup/references/upgrade.md",
+      "sha256": "699e65432da54b91bfae7f386fac27c1296c86c56c2ae71524e2dd400f149aec",
+      "source": "skills/sdd-setup/references/upgrade.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-write-docs/SKILL.md",
+      "sha256": "eb39b394dc553e3e2a74036d1e6c36a78fa8fdcfffbbea5cc96ac5e434282844",
+      "source": "skills/sdd-write-docs/SKILL.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-write-docs/references/plan-gate.md",
+      "sha256": "0c2c27e08b5e254e58d9a289893c53dd48d9a3c3cb29124961d71a931ee08318",
+      "source": "skill-shared/plan-gate.md"
+    },
+    {
+      "destination": ".agents/skills/sdd-write-docs/references/pre-flight-gate.md",
+      "sha256": "5a8f69431b2b0c965a0e147ca8ea0b5b8b4abbe453d288c1e30dd9fd8193ee22",
+      "source": "skill-shared/pre-flight-gate.md"
+    }
+  ],
+  "profile": "knowledge-base",
+  "schema_version": 3
 }
