@@ -226,10 +226,10 @@ reject "shipped-scripts" "$shipped"
 "$shipped" --fix > /dev/null 2>&1 || fail "shipped-scripts --fix failed"
 accept "shipped-scripts" "$shipped"
 
-# A script outside the eight buckets is this repository's own tooling, not a
-# drop-in, and the gate leaves it alone. A pattern that lost its bucket anchor
-# would start judging `.hooks/` and pass this check by accident, so the file is
-# one the gate would refuse if it saw it.
+# A script under a top-level `_*` or `.*` folder is this repository's own
+# tooling, not a drop-in, and the gate leaves it alone. A pattern that lost
+# those exclusions would start judging `.hooks/` and pass this check by
+# accident, so the file is one the gate would refuse if it saw it.
 mkdir -p .hooks
 printf '#!/usr/bin/env bash\ncat $1\n' > .hooks/not-shipped.sh
 git add -A
