@@ -1,6 +1,6 @@
 ---
 digest-of: languages/bash/cli-spec
-last-synced: 2026-07-23
+last-synced: 2026-12-23
 token-estimate: 650
 ---
 
@@ -23,6 +23,7 @@ Bash-specific CLI conventions: directory layout, strict mode, module organizatio
 - **Output/logging**: stdout is the result (data or machine-output) only. Stderr carries progress and prompts (human-facing) plus error reports for **both** categories — prose for human-facing, structured JSON for machine-facing — and an explicit log mirror. Program logs default to an XDG state file. The stdout/stderr split is universal; errors never go to stdout.
 - **Human-UX idioms**: gate color, tables, and spinners with `[[ -t 1 ]]` or `[[ -t 2 ]]`.
 - **Testing**: `bats-core` with `bats-support`, `bats-assert`, `bats-file` as submodules. One test file per subcommand.
+- **Parallel runs**: `bats --jobs N` needs GNU parallel or rush in the devShell. `rust-parallel` is not a bats backend. Scripts use `xargs -P` for simple parallel runs, or `rust-parallel` from the project devShell for ordered output, timeouts, Bash functions, or a progress bar.
 - **Formatting**: `shfmt -i 2 -ci -bn -s`. All checks via pre-commit.
 - **Install/XDG**: `install.sh` honors `PREFIX` (system) and XDG (user). Split config (`${XDG_CONFIG_HOME:-$HOME/.config}`) from data/code (`${XDG_DATA_HOME:-$HOME/.local/share}`); expose user commands through explicit `~/.local/bin` symlinks. Bash completions and man pages are generated via scdoc; expose man text through a subcommand when agents need to read it from the CLI.
 - **Non-negotiables**: Namespaced functions, XDG-aware installer, trap cleanup, agent-facing surface (`help`/usage, `--json`, `doctor`, `init`, completion, man-via-subcommand, exit codes).

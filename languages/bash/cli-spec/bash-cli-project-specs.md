@@ -323,7 +323,59 @@ mapfile -t git_env_vars < <(git rev-parse --local-env-vars 2>/dev/null || :)
 
 `git rev-parse --local-env-vars` _is_ the authoritative list (no hardcoding; auto-tracks new git versions). This is the same sanitisation git's own `t/test-lib.sh` performs globally, the pattern [`githooks(5)`](https://git-scm.com/docs/githooks) documents for hooks that touch a foreign repo, and the exact class of bug pre-commit guards internally in its `no_git_env()` (`GIT_INDEX_FILE` is commented there as _"Causes 'error invalid object …' during commit"_).
 
+### Run the suite in parallel
+
+`bats --jobs N` runs test files and the tests inside them in parallel. It needs GNU parallel or `shenwei356/rush` as its backend, and it aborts when the backend is missing ([bats-core usage](https://bats-core.readthedocs.io/en/stable/usage.html#parallel-execution)). bats calls `parallel` by default. For rush, pass `--parallel-binary-name rush`.
+
+```bash
+bats --jobs "$(nproc)" test/
+```
+
+Declare the backend in the project devShell beside `bats`, as `pkgs.parallel` or `pkgs.rush-parallel`, when a recipe or a hook passes `--jobs`. The backend is a project tool, so it never comes from the host.
+
+`rust-parallel` is not a bats backend. bats always passes GNU parallel's `{#}` job-number placeholder, and it adds `--halt now,fail=1` under `--abort`. `rust-parallel` supports neither.
+
+bats does not keep the test order in parallel mode. A suite where tests share a path or depend on each other breaks.
+
+- Run the suite with `--jobs` several times before you wire it into a hook.
+- Give each test its own `mktemp -d` directory.
+- If the tests of one file interfere, set `BATS_NO_PARALLELIZE_WITHIN_FILE=true` in that file's `setup_file()`.
+- If every file has this problem, pass `--no-parallelize-within-files`.
+
 Reference: [bats-core tutorial](https://bats-core.readthedocs.io/en/stable/tutorial.html).
+
+---
+
+## Parallel Jobs
+
+A script or a recipe that runs one command over many inputs picks the smallest tool that does the job.
+
+| Tool                                                                | Use it when                                                                     | Dependency           |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------- |
+| `xargs -P N`                                                        | Independent commands whose output order does not matter                         | None: GNU findutils  |
+| [`rust-parallel`](https://github.com/aaronriekenberg/rust-parallel) | Output in input order, a timeout per command, Bash functions, or a progress bar | The project devShell |
+
+`xargs -P` comes with the base tools, so a simple parallel run adds no dependency:
+
+```bash
+printf '%s\0' "${files[@]}" | xargs -0 -P "$(nproc)" -n 1 shellcheck
+```
+
+`rust-parallel` covers the cases where `xargs -P` falls short:
+
+- `-k`/`--keep-order` prints each command's output whole, in input order.
+- `-t`/`--timeout-seconds` fails a command that runs too long.
+- `-s`/`--shell` runs each line in a shell, so it can call an exported Bash function.
+- `-p`/`--progress-bar` shows progress on the terminal.
+- `--exit-on-error` stops after the first failure.
+
+```bash
+check_one() { shellcheck -S style "$1"; }
+export -f check_one
+rust-parallel -k -s -t 60 check_one ::: bin/* lib/*.sh
+```
+
+A project that uses `rust-parallel` declares `pkgs.rust-parallel` in its own devShell. It never installs it on the host, and it never lists it in `host-requirements.toml`. A shipped script that calls `rust-parallel` at run time checks for it at the start of the command and exits with an error when it is missing.
 
 ---
 

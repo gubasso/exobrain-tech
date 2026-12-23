@@ -37,6 +37,8 @@ bats tests/
 
 Keep tests hermetic (no network, temp dirs via `mktemp`) so they run in CI and pre-commit.
 
+To run the suite in parallel, pass `bats --jobs N` and declare its backend, GNU parallel or rush, in the devShell. [Run the suite in parallel](../cli-spec/bash-cli-project-specs.md#run-the-suite-in-parallel) gives the backend rules and the isolation steps.
+
 ## Pre-commit wiring
 
 Wire `shfmt -d`, `shellcheck`, and `bats` into the pre-commit hooks from the general [04 — Quality gates](../../../programming/project-bootstrap/04-quality-gates.md) so failures surface locally in seconds. Expose the same three as task-runner recipes (`fmt`, `lint`, `test`) so CI and local use one command each.

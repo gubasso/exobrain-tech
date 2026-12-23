@@ -40,3 +40,5 @@ Structure the code so ShellCheck can see it: keep sourced files discoverable (ad
 ## Toolchain + Nix
 
 There is no compiler to pin, but the _tools_ still need pinning so local and CI agree. Add `bash`, `shfmt`, `shellcheck`, and `bats` to the per-project Nix devShell — see [nix/02-per-project-devshell](../../../tools/nix/02-per-project-devshell.md). This closes the "works on my machine" gap (Bash version, ShellCheck version) before any code is written.
+
+The devShell also holds each parallel tool that the project uses: the bats backend for `bats --jobs`, and `rust-parallel` when a script or a recipe calls it. `xargs -P` needs no entry. [Parallel Jobs](../cli-spec/bash-cli-project-specs.md#parallel-jobs) gives the choice.

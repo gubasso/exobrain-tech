@@ -6,9 +6,9 @@ For the language-agnostic principles, see [`tech/programming/cli-design/`](../..
 
 ## Files
 
-| File                                                     | Hook                                                                                                                                                                         |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [bash-cli-project-specs.md](./bash-cli-project-specs.md) | Full reference: directory layout, strict mode, modules, loader, ShellCheck discipline, error handling, signals, tempfiles, `bats-core` testing, install + XDG, distribution. |
+| File                                                     | Hook                                                                                                                                                                                                            |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [bash-cli-project-specs.md](./bash-cli-project-specs.md) | Full reference: directory layout, strict mode, modules, loader, ShellCheck discipline, error handling, signals, tempfiles, `bats-core` testing and parallel suites, parallel jobs, install + XDG, distribution. |
 
 ## TL;DR
 
@@ -18,6 +18,7 @@ For the language-agnostic principles, see [`tech/programming/cli-design/`](../..
 - One function per file: `libexec/commands/` for CLI subcommands, top-level `functions/` for a sourced framework surface, and `lib/` for shared libraries.
 - ShellCheck on every file; treat warnings as errors.
 - `bats-core` for tests; one test file per subcommand.
+- `bats --jobs` needs GNU parallel or rush in the devShell. Scripts use `xargs -P`, or `rust-parallel` from the devShell.
 - XDG paths by role: config under `${XDG_CONFIG_HOME:-$HOME/.config}`, user code/data under `${XDG_DATA_HOME:-$HOME/.local/share}`, and explicit `~/.local/bin` symlinks for user commands exposed on `PATH`.
 - Logs to `${XDG_STATE_HOME:-$HOME/.local/state}/<app>/<app>.log` — same default as every other language in this spec.
 
