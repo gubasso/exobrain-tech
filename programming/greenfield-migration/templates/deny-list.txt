@@ -1,0 +1,28 @@
+# Deny list of a clean-room migration.
+#
+# One case-insensitive fixed string per line. A line that starts with # is a
+# comment, and a blank line is skipped. `exobrain deny-scan --list <file>`
+# reads this format.
+#
+# This file names the source, so it lives only in the clean-room workspace and
+# never enters the new repository.
+
+# Migration vocabulary. The spec auditor deletes a word only when it is a real
+# feature of the new project. A fixed string matches inside a longer word, so
+# the list leaves out "port", which matches "support" and "import". The
+# auditor adds a phrase of the word that the bundle cannot hold, such as the
+# name of the source project with "port".
+rewrite
+rewritten
+legacy
+original
+source project
+old version
+previous version
+reimplementation
+migrated from
+formerly
+renamed from
+
+# Source names. The runbook appends the symbols and the path parts of the
+# source below, and a person deletes the common words.

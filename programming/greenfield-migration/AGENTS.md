@@ -1,0 +1,39 @@
+---
+digest-of: programming/greenfield-migration
+last-synced: 2026-12-26
+token-estimate: 1300
+---
+
+# AGENTS
+
+## Scope
+
+This tree is the handbook of a clean-room migration. A coding agent moves a project to a new tech stack, and the new project grows from an empty repository as if the source never existed. The tree covers these parts:
+
+- the clean-room model and its hard premises
+- the spec bundle and the public API line
+- the tests and the source run
+- the records that guard against contamination
+- the roles and what each one reads
+- the runbook and its templates
+
+## Key Points
+
+- Three spaces stay apart. The source project is read only by the spec writer and the spec auditor. The clean-room workspace, `<new-project>.ws/clean-room/`, is a local git repository with its own sdd instance that nobody pushes. The new repository holds the specs, the tests, and the code. No sandbox enforces the walls: fresh sessions with hard instructions carry them.
+- The new project is full greenfield. It matches every behavior at the public API line, copies no implementation detail, follows the conventions of its own stack, and writes its docs, specs, and decisions from scratch.
+- The new project takes a new name. The binary name, the configuration paths, and the environment variable prefix follow it, and the bundle states each item only in the new form. The name map in the workspace holds the old forms.
+- The public API line: flags, exit codes, file formats, configuration keys, environment variables, machine output, and error codes are behavior and must match. Prose for humans is free. An item that does not fit the idioms of the new stack can change.
+- The bundle holds goals, non-goals, a feature inventory, EARS requirements with GIVEN/WHEN/THEN scenarios, and an interface contract per interface from `sdd template interface-contract`. It holds no source identifier, no source path, no old name, and no migration mark. The new project never learns that it comes from a migration.
+- Every test is new, in the language of the new stack, written from the bundle by a fresh test writer that never read the source. Each test names its rule ID. The tests land before the first build slice and read the program under test from one generic setting, such as an environment variable for the binary path.
+- The spec auditor runs the new black-box tests against the source program before the build, through a wrapper that applies the name map. A failure fixes the bundle and its tests. A mutation run on the source is optional. No differential run happens during the build.
+- The deny list holds the source symbols, paths, and names, and the migration vocabulary by default. It lives only in the workspace. `exobrain deny-scan --list <file> [<path>...]` matches it: the published `deny-scan` hook runs it in the workspace, and the reviewer runs it from the workspace on each slice and once at the close.
+- The parity map, the name map, and the read log live only in the workspace. The parity map proves that every source feature has its bundle feature and a passing test. JPlag or Dolos runs a similarity audit when both projects share a language.
+- Five roles run in separate fresh sessions: spec writer, spec auditor, test writer, builder, and reviewer. `exobrain skill show exobrain-clean-room` prints their instructions. Builders never read the source and never change a test.
+- The reviewer fails a slice whose test folder changed between the slice base and the slice head, a slice with a failing, stubbed, or skipped test, and a slice that the deny-list scan rejects.
+- `runbook.md` runs the work in order: the workspace, the deny list, the bundle, the audit, the stack sheet, the scaffold, the specs move, the tests, the source run, the slices with their reviews, the close scan, and the removal of the workspace.
+
+## Maintenance Notes
+
+- This digest is generated. Regenerate it whenever the knowledge of the shelf changes. Update `last-synced` and `token-estimate` when you regenerate it. Add no guidance that the sources lack.
+- The scaffold of the new repository belongs to `programming/project-bootstrap/`. This tree links it and never restates it.
+- The current source files do not conflict.
