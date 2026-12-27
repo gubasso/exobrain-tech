@@ -22,7 +22,11 @@ pub struct Cli {
 /// Every subcommand the binary offers.
 #[derive(Debug, Subcommand)]
 pub enum Commands {
-    /// Scan the files that git tracks for the strings of a deny list.
+    /// Scan files for the strings of a deny list.
+    ///
+    /// In a git repository, the scan reads the files that git tracks. A named
+    /// path outside every git repository is scanned whole, and each entry that
+    /// the scan skips there prints one line on stderr.
     DenyScan(deny_scan::DenyScanArgs),
     /// Check the host tools that host-requirements.toml lists.
     HostCheck(host_check::HostCheckArgs),
