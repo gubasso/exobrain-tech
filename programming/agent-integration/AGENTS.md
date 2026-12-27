@@ -47,7 +47,7 @@ How a project is built to be discovered, operated, and trusted by a coding agent
 - Two scopes: user, owned by the person; project, committed with the land it drives.
 - One authored package, linked or copied into each runtime's root; an embedding installer copies it with shared content, writes only what it declared, and removes only what its record claims.
 - Each file is written whole and the record is written last, so a failed install leaves files the record does not yet claim. Rerunning is the fix.
-- A tool's own skills land at project scope, committed and unstamped, at the version the project pins. The record holds the version, and the host keeps no copy.
+- A tool's own skills land in the scope where the tool is installed, unstamped: a dev dependency in the project, committed, at the pinned version; a host tool at the host scope, at the host version. The caller names the scope, one name has one owner, and the record holds the version.
 
 ### Evaluations
 

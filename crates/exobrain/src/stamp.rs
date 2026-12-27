@@ -20,18 +20,23 @@ use sha2::{Digest as _, Sha256};
 /// A lock whose owner procfs cannot judge is taken over after this long.
 const LOCK_GRACE: Duration = Duration::from_secs(15 * 60);
 
-/// The folder that holds every stamp and lock, where a root is set.
+/// `${XDG_STATE_HOME:-$HOME/.local/state}`, where one of them is set.
 #[must_use]
-pub fn state_dir() -> Option<PathBuf> {
-    let root = std::env::var_os("XDG_STATE_HOME")
+pub fn state_root() -> Option<PathBuf> {
+    std::env::var_os("XDG_STATE_HOME")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
         .or_else(|| {
             std::env::var_os("HOME")
                 .filter(|value| !value.is_empty())
                 .map(|home| PathBuf::from(home).join(".local/state"))
-        })?;
-    Some(root.join("exobrain").join("store-guard"))
+        })
+}
+
+/// The folder that holds every stamp and lock, where a root is set.
+#[must_use]
+pub fn state_dir() -> Option<PathBuf> {
+    Some(state_root()?.join("exobrain").join("store-guard"))
 }
 
 /// The key of one checkout: its base name and the first 16 hex digits of

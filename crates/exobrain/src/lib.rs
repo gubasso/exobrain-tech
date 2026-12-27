@@ -8,13 +8,15 @@
 //! the attribution of a copy, `stamp` the daily stamp and its lock,
 //! `switch` the off switches, `manifest` the parse of
 //! `host-requirements.toml`, `probe` the host lookup and the version cache
-//! of `host-check`, `release_cache` the latest tags that `outdated` reads
+//! of `host-check`, `landing` the landing of the embedded skills and its
+//! record, `release_cache` the latest tags that `outdated` reads
 //! through `gh`, `output` the one place that prints, and `error` the
 //! exit codes.
 
 pub mod cli;
 pub mod commands;
 pub mod error;
+pub mod landing;
 pub mod manifest;
 pub mod origin;
 pub mod output;

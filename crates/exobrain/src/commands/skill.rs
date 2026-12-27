@@ -1,4 +1,4 @@
-//! `exobrain skill`: print the agent skills that the binary carries.
+//! `exobrain skill`: print and land the agent skills that the binary carries.
 //!
 //! Each skill is a package folder under `crates/exobrain/skills/<name>/`:
 //! a `SKILL.md` and the files it names, such as `references/<task>.md`.
@@ -6,8 +6,11 @@
 //! skill of the CLI on its host with no checkout of exobrain-tech. A test
 //! holds the table below equal to the folder.
 
-use crate::cli::skill::{ShowArgs, SkillArgs, SkillCommand};
+use std::collections::BTreeSet;
+
+use crate::cli::skill::{InstallArgs, ShowArgs, SkillArgs, SkillCommand, UninstallArgs};
 use crate::error::{Error, USAGE};
+use crate::landing::{Plan, Scope, Session, SkillFile, Target, VERSION};
 use crate::output;
 
 /// The file that `show` prints when the call names none.
@@ -84,7 +87,8 @@ pub const SKILLS: &[Skill] = &[
 ///
 /// # Errors
 ///
-/// None: an unknown skill or file prints its reason and exits 2.
+/// A landing that cannot start or finish. An unknown skill or file prints
+/// its reason and exits 2.
 pub fn run(args: &SkillArgs) -> Result<u8, Error> {
     match &args.command {
         SkillCommand::List => {
@@ -93,15 +97,154 @@ pub fn run(args: &SkillArgs) -> Result<u8, Error> {
             Ok(0)
         }
         SkillCommand::Show(show_args) => Ok(show(show_args)),
+        SkillCommand::Install(install_args) => install(install_args),
+        SkillCommand::Uninstall(uninstall_args) => uninstall(uninstall_args),
+    }
+}
+
+/// The skill named `name`. An unknown name prints its reason.
+fn find(name: &str) -> Option<&'static Skill> {
+    let skill = SKILLS.iter().find(|s| s.name == name);
+    if skill.is_none() {
+        output::note(&format!(
+            "exobrain: no skill named {name:?}; `exobrain skill list` names each one"
+        ));
+    }
+    skill
+}
+
+/// The exit code of a run that kept an edited file.
+const KEPT: u8 = 1;
+
+fn install(args: &InstallArgs) -> Result<u8, Error> {
+    let scope = Scope::from(args.scope);
+    match (scope, args.names.is_empty()) {
+        (Scope::Host, false) => {
+            output::note("exobrain: --scope host lands every skill and takes no name");
+            return Ok(USAGE);
+        }
+        (Scope::Project, true) => {
+            output::note(
+                "exobrain: --scope project takes the name of each skill to land; \
+                `exobrain skill list` names each one",
+            );
+            return Ok(USAGE);
+        }
+        _ => {}
+    }
+    let Some(named) = args
+        .names
+        .iter()
+        .map(|n| find(n))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return Ok(USAGE);
+    };
+    let target = Target::of(scope)?;
+    let session = Session::open(target.clone())?;
+    let plan = session.plan_install(&named)?;
+    announce(&target, &plan);
+    apply(session, &plan)?;
+    for path in &plan.kept {
+        output::note(&format!(
+            "exobrain: {path} is edited and stays; to take the file of exobrain {VERSION}, \
+            move it away and run the command again"
+        ));
+    }
+    warn_about_the_other_scope(&target, &plan);
+    if scope == Scope::Project {
+        let unnamed: BTreeSet<&str> = plan
+            .deletes
+            .iter()
+            .chain(&plan.writes)
+            .map(SkillFile::skill)
+            .filter(|skill| args.names.iter().all(|name| name != skill))
+            .collect();
+        for skill in unnamed {
+            output::result(&format!(
+                "also moved, because the landing holds one version: {skill}\n"
+            ));
+        }
+    }
+    output::result(&format!(
+        "landed at exobrain {VERSION}: {}\n",
+        plan.skills.join(", ")
+    ));
+    Ok(if plan.kept.is_empty() { 0 } else { KEPT })
+}
+
+fn uninstall(args: &UninstallArgs) -> Result<u8, Error> {
+    let target = Target::of(Scope::from(args.scope))?;
+    let session = Session::open(target.clone())?;
+    if !session.is_landed() {
+        output::result(&format!(
+            "no landed skill at the {} scope\n",
+            target.scope.word()
+        ));
+        return Ok(0);
+    }
+    let plan = session.plan_uninstall()?;
+    announce(&target, &plan);
+    apply(session, &plan)?;
+    for path in &plan.kept {
+        output::note(&format!(
+            "exobrain: {path} is edited and stays; no record lists it now"
+        ));
+    }
+    output::result(&format!(
+        "removed the landing of the {} scope\n",
+        target.scope.word()
+    ));
+    Ok(if plan.kept.is_empty() { 0 } else { KEPT })
+}
+
+/// Print the target and each change, before the first one.
+fn announce(target: &Target, plan: &Plan) {
+    let mut text = format!("{} scope: {}\n", target.scope.word(), target.root.display());
+    for (verb, files) in [("delete", &plan.deletes), ("write", &plan.writes)] {
+        for file in files {
+            text.extend([verb, " ", &file.destination, "\n"]);
+        }
+    }
+    output::result(&text);
+}
+
+fn apply(session: Session, plan: &Plan) -> Result<(), Error> {
+    let mut changed = Vec::new();
+    session.apply(plan, &mut changed).inspect_err(|_| {
+        let changed = if changed.is_empty() {
+            "no skill file".to_owned()
+        } else {
+            changed.join(", ")
+        };
+        output::note(&format!(
+            "exobrain: the run stopped after it changed {changed}; the same command repairs it"
+        ));
+    })
+}
+
+/// Warn about each skill of `plan` that the other scope holds too.
+fn warn_about_the_other_scope(target: &Target, plan: &Plan) {
+    let scope = match target.scope {
+        Scope::Host => Scope::Project,
+        Scope::Project => Scope::Host,
+    };
+    // A host landing outside a project has no other scope to look at.
+    let Ok(other) = Target::of(scope) else {
+        return;
+    };
+    for name in plan.skills.iter().filter(|name| other.holds(name)) {
+        output::note(&format!(
+            "exobrain: warning: {name} is at the {} scope too, in {}; one skill has one owner, \
+            and Claude Code reads the copy of the host",
+            other.scope.word(),
+            other.root.display()
+        ));
     }
 }
 
 fn show(args: &ShowArgs) -> u8 {
-    let Some(skill) = SKILLS.iter().find(|s| s.name == args.name) else {
-        output::note(&format!(
-            "exobrain: no skill named {:?}; `exobrain skill list` names each one",
-            args.name
-        ));
+    let Some(skill) = find(&args.name) else {
         return USAGE;
     };
     let path = args.file.as_deref().unwrap_or(ENTRY);

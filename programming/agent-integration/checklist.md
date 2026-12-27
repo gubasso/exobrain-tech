@@ -80,9 +80,11 @@ Owner: [Credential gateways](./credential-gateways.md)
 - [ ] The installer writes only what it declared and removes only what it wrote.
 - [ ] A file the record does not claim stays, whoever wrote it.
 - [ ] Each file is written whole, and the record is written last.
-- [ ] A tool's own skills land at project scope, committed, with no version stamp, and no verb writes them under the home.
+- [ ] A tool's own skills land in the scope where the tool is installed: a dev dependency in the project, committed, and a host tool at the host scope.
+- [ ] The caller names the scope, and the tool reports a skill that both scopes hold.
+- [ ] The record holds the version, and no landed skill carries a stamp.
 
-Owners: [Skill distribution](./skill-distribution.md) and [Skills follow the project pin](./skills-follow-the-project-pin.md)
+Owners: [Skill distribution](./skill-distribution.md) and [Skills follow the install scope](./skills-follow-the-install-scope.md)
 
 ## Durable knowledge
 

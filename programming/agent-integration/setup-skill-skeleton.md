@@ -49,7 +49,7 @@ The general rules bind every task, so they hold nothing a task alone needs. A sk
 2. Take every path from the paths section of the status report, never by hand.
 3. Decide from a verb's machine-readable output, never from its human text.
 4. Leave the tool's managed bytes to the tool, marked regions included.
-5. Keep one instance of the tool per repository, at its root, and the skills at user scope, never inside the project.
+5. Keep one instance of the tool per repository, at its root, and its skills in the scope where the tool is installed, as [Skills follow the install scope](./skills-follow-the-install-scope.md) states.
 6. The repository records how it obtains the tool. `provision` proposes the method, and the operator picks it.
 7. A run keeps no state of its own. The repository, the stage receipt, and version control are the records, and a later run reads the state from the status report. A migration is the one exception, because it spans many runs.
 

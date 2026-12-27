@@ -30,6 +30,9 @@ pub enum Error {
         /// The message of git.
         reason: String,
     },
+    /// A skill landing cannot run on its target.
+    #[error("{0}")]
+    Landing(String),
     /// The `nix path-info` query failed.
     #[error("nix path-info failed: {0}")]
     Nix(String),

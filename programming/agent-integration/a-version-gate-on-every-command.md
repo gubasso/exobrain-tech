@@ -4,7 +4,7 @@ A tool that lands files into a project records the version that wrote them. Ever
 
 ## The record holds the exact version
 
-The landing record holds the exact version of the tool that wrote it. The record lives in the project, under version control, as [Candidate artifacts and receipts](./candidate-artifacts-and-receipts.md#the-receipt) describes. The skills of the tool follow the same record, as [Skills follow the project pin](./skills-follow-the-project-pin.md#the-record-holds-the-version) states.
+The landing record holds the exact version of the tool that wrote it. The record lives in the project, under version control, as [Candidate artifacts and receipts](./candidate-artifacts-and-receipts.md#the-receipt) describes. The skills of the tool follow the same record, as [Skills follow the install scope](./skills-follow-the-install-scope.md#the-record-holds-the-version) states.
 
 cargo-dist works this way. It records `cargo-dist-version` in the project, and a binary of another version refuses with "Rerun 'dist init' to update to this version." Its `dist init` both lands a first setup and upgrades one.
 
@@ -27,7 +27,7 @@ The class belongs to the effective invocation, not to the verb. A preview reads,
 - help and version
 - the doctor and the status report
 - the skill reader that serves skills before a landing
-- the uninstall of the user scope
+- the uninstall of the host scope
 - a standalone check that reads no landing
 - a check that runs on every shell entry
 
@@ -97,7 +97,7 @@ An older Terraform also refuses a state whose file format it does not support, s
 
 ## See also
 
-- [Skills follow the project pin](./skills-follow-the-project-pin.md): the skills that the record lists.
+- [Skills follow the install scope](./skills-follow-the-install-scope.md): the skills that the record lists.
 - [A tool repository runs its previous release](./a-tool-repository-runs-its-previous-release.md): how the tool's own repository lives under this gate.
 - [What the CLI owes a setup skill](./what-the-cli-owes-a-setup-skill.md): the status report that the gate leaves exempt.
 

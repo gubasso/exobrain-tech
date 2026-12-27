@@ -41,7 +41,7 @@ pub enum Commands {
     /// newer exobrain CLI, and the hook revisions of a newer exobrain-tech
     /// tag that `.pre-commit-config.yaml` selects, print one line each.
     Outdated(outdated::OutdatedArgs),
-    /// Print the agent skills that the binary carries.
+    /// Print and land the agent skills that the binary carries.
     Skill(skill::SkillArgs),
     /// Find copies of this checkout in the Nix store.
     StoreGuard(store_guard::StoreGuardArgs),

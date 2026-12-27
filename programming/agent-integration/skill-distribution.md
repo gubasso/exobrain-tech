@@ -11,7 +11,7 @@ Every runtime that reads skills distinguishes two scopes, whatever it calls them
 | User    | Skills that follow one person across every project | The person, through whatever installs them          |
 | Project | Skills that operate this project's own land        | The project, in its own tree, under version control |
 
-A project-scoped package is committed with the project it drives, so a clone carries it and a reviewer sees it change. A user-scoped package is not the project's business, and a project that writes into a user's scope has taken a decision that was not its own.
+A project-scoped package is committed with the project it drives, so a clone carries it and a reviewer sees it change. A user-scoped package is not the project's business, and a project that writes into a user's scope has taken a decision that was not its own. The person takes that decision when they install a tool on the host and name the host scope for its skills.
 
 ## One source, many agents
 
@@ -32,7 +32,7 @@ A tool that installs its own skills does the same job with copies. Every install
 
 A skill's identity is its name, and an agent resolves a name across scopes. The same package installed under two scopes makes two entries under one name, and which entry answers is decided by the runtime's precedence rather than by the project. Install once, in the scope that owns the skill's lifetime.
 
-A tool that lands files into a project has one owner for its own skills: the landing of the project. The skills land at project scope, at the version that the project pins, and the host keeps no copy. [Skills follow the project pin](./skills-follow-the-project-pin.md) states the rules.
+A tool lands its own skills in the scope where the tool is installed. A dev dependency lands them in the project, at the version that the project pins. A host tool lands them at the host scope, at the version that the host runs. The caller names the scope, and the tool never guesses it. When both scopes hold one name, the tool reports the conflict. [Skills follow the install scope](./skills-follow-the-install-scope.md) states the rules.
 
 ## What an installer owes
 
@@ -52,7 +52,7 @@ One installed skill name has one owner. A second installer writing a package und
 
 An upgrade and a removal both read the record. An upgrade replaces what the record attributes and leaves everything else. A removal takes what the record attributes and stops. A file the record does not claim stays, whoever put it there and however much it looks like something the installer would have written.
 
-Each file is written whole, so a runtime scanning mid-install sees the old package or the new one rather than a half-written `SKILL.md`. The record is written last, which leaves a failed install as files the record does not yet claim. Rerunning is the fix, and it is safe: the same package is computed again and the files already correct are already correct.
+Each file is written whole, so a runtime scanning mid-install sees the old package or the new one rather than a half-written `SKILL.md`. The record is written last, which leaves a failed install as files the record does not yet claim. Rerunning is the fix. A pending file, written before the first change, lists what the run is about to write, so the next run knows its own files from the work of a person. [Skills follow the install scope](./skills-follow-the-install-scope.md#a-stopped-landing) states it.
 
 Where those roots are is a vendor fact. Each runtime's adapter carries its own, dated, and the adapters are linked below. This chapter states what an installer does with a root, never which ones exist.
 
@@ -60,7 +60,7 @@ Where those roots are is a vendor fact. Each runtime's adapter carries its own, 
 
 - [The four layers](./model.md): why the playbook layer has a distribution question.
 - [Skills](./skills.md): the package this chapter distributes.
-- [Skills follow the project pin](./skills-follow-the-project-pin.md): where a tool's own skills land.
+- [Skills follow the install scope](./skills-follow-the-install-scope.md): where a tool's own skills land, in a project and on a host.
 
 ## The adapters
 

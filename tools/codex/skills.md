@@ -13,6 +13,8 @@ Codex's differences from the portable baseline in [agent-integration: Skills](..
 | Admin      | `/etc/codex/skills`                                                              |
 | System     | The skills bundled with Codex                                                    |
 
+The repository and the user roots, read again 2026-12-27 at the same page, are `.agents/skills` and `$HOME/.agents/skills`. The page does not name `CODEX_HOME`, so that variable moves neither root.
+
 The documentation states no precedence between these scopes. Two skills that share a name are not merged, and "both can appear in skill selectors". A name collision here surfaces as two entries, not as one entry that a precedence picks. Codex detects a change to a skill, and the documentation says to restart Codex when an update does not appear.
 
 Codex reads the standard `.agents/skills` root and no root of its own, so a package placed there is reachable from any runtime that also reads it. Codex follows a symlinked skill folder to its target.

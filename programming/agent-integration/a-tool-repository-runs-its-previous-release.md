@@ -6,7 +6,7 @@ A tool that lands files into projects also has a repository of its own, and that
 
 The repository of a tool that lands files is a consumer of the tool's previous release. It pins a released version, as every project does. That version manages the repository's landing, its hooks, and its workflow.
 
-The repository then lives under the same rules as every consumer. [A version gate on every command](./a-version-gate-on-every-command.md) judges it, and its skills follow its pin, as [Skills follow the project pin](./skills-follow-the-project-pin.md) states. A special path for the repository is a path that no consumer tests.
+The repository then lives under the same rules as every consumer. [A version gate on every command](./a-version-gate-on-every-command.md) judges it, and its skills follow its pin, as [Skills follow the install scope](./skills-follow-the-install-scope.md) states. A special path for the repository is a path that no consumer tests.
 
 ## The built binary runs only under test
 
@@ -49,7 +49,7 @@ A repository that does not yet follow this rule converts once. That first conver
 ## See also
 
 - [A version gate on every command](./a-version-gate-on-every-command.md): the gate that the repository runs under.
-- [Skills follow the project pin](./skills-follow-the-project-pin.md): the skills that the pinned release lands into the repository.
+- [Skills follow the install scope](./skills-follow-the-install-scope.md): the skills that the pinned release lands into the repository.
 - [Candidate artifacts and receipts](./candidate-artifacts-and-receipts.md): the record of the landing.
 
 ## Sources

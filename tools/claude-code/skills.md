@@ -17,6 +17,10 @@ Claude Code's differences from the portable baseline in [agent-integration: Skil
 | Account    | Skills enabled for the claude.ai account                   | In a session signed in with that account           |
 | MCP server | Skills that a connected MCP server provides                | When the server connects                           |
 
+The personal and the project roots, read again 2026-12-27 at the same page, are `~/.claude/skills/<name>/SKILL.md` and `.claude/skills/<name>/SKILL.md`. The project root counts from the folder where the session starts and from each parent up to the repository root. In a linked git worktree with no `.claude/skills` at its root, version 2.1.277 and later load the project skills of the main checkout.
+
+The variable `CLAUDE_CONFIG_DIR` moves the personal configuration folder, whose default is `~/.claude`. The skills page does not name the variable. A session that has it set reads its personal skills from `$CLAUDE_CONFIG_DIR/skills/` and not from `~/.claude/skills/`. A run of version 2.1.358 on 2026-12-27 confirmed it: with the variable on an empty folder, the session listed no skill of `~/.claude/skills/`. A host that sets it must link that folder to `~/.claude/skills/`, or the session misses each skill that a tool lands there. Read 2026-12-27 at <https://code.claude.com/docs/en/env-vars> and <https://code.claude.com/docs/en/claude-directory>.
+
 Precedence on a name collision runs "Enterprise over personal, and personal over project", so a personal copy answers before the project copy. A skill at any of those roots replaces a bundled command of the same name, but not its aliases. A project-root package wins over a nested one, and both stay loaded because the nested one answers to a qualified name. A skill in an added directory and a plugin skill also stay loaded under a prefixed name. A synced account skill yields its short name to any other command and keeps the full name `anthropic-skills:<name>`.
 
 ## Fields beyond the specification

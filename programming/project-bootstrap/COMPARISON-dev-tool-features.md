@@ -140,6 +140,22 @@ Verified: 2026-12-26. prek 0.6.1.
 
 `git grep -n -i -F -f <file>` also matches a list against the tracked files of one repository. It reads a `#` line as one more string, and it prints the matched line, so the report repeats the text around each denied name.
 
+## Land the agent skills of a tool
+
+A tool carries agent skills that describe its own version. One command lands them where an agent discovers them, in the project that pins the tool or on the host that installs it.
+
+Verified: 2026-12-27. mise 2026.11.6, asdf 0.20.2, devbox 0.22.0, Nix 2.34.8, prek 0.6.1.
+
+| Tool   | Native way                                                                                                                                                                                                              | What exobrain does                                                                                                                   |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| mise   | [⚠️ partial, `mise skills sync` links the skills of tools from the `packslip:` backend alone, as links that a project does not commit](https://github.com/jdx/mise/blob/v2026.11.6/docs/dev-tools/packslip-resources.md) | Gap: `exobrain skill install --scope <host\|project>` lands plain copies with a record, and `exobrain skill uninstall` removes them. |
+| asdf   | ❌ no, no command names a skill                                                                                                                                                                                         | Gap: `exobrain skill install`, the same command.                                                                                     |
+| devbox | ❌ no, no command names a skill                                                                                                                                                                                         | Gap: `exobrain skill install`, the same command.                                                                                     |
+| Nix    | ❌ no, no command names a skill                                                                                                                                                                                         | Gap: `exobrain skill install`, the same command.                                                                                     |
+| prek   | ❌ no, no command names a skill                                                                                                                                                                                         | Gap: `exobrain skill install`, the same command.                                                                                     |
+
+`gh skill install` lands a skill from a GitHub repository at either scope. It takes its own `--pin`, so the skill and the binary have two pins. It also rewrites the frontmatter of the landed `SKILL.md`, and it has no command that removes a skill. The skills of `exobrain` are part of the binary, so one pin moves both.
+
 ## Scenarios
 
 Each scenario ran on 2026-11-22 in a scratch folder, with `HOME` and the XDG folders pointed into it. One example tool serves every manager: `jq` pinned at 1.7.1, while 1.8.2 is the newest release. The flake pins nixpkgs on `nixos-unstable` and release-kit at the tag `v0.10.1`, while `v0.10.3` is the newest release. The prek configuration pins `pre-commit/pre-commit-hooks` at `v5.0.0`, while `v6.0.0` is the newest release.
@@ -208,6 +224,15 @@ This scenario ran on 2026-12-26 in a scratch repository that tracks `a.txt` with
 - prek: the built-in `deny-pattern` with `args: [--ignore-case, beta]` failed on `a.txt:3:BETA`, and it also named its own configuration line. With `entry: beta`, prek refused the configuration: "`entry` is not allowed for builtin hooks".
 - git: `git grep -n -i -F -f list.txt` printed `a.txt:3:BETA`. A tracked line `see # comment here` matched too, through the comment line of the list.
 - mise, asdf, devbox, and Nix: no command reads the content of a tracked file.
+
+### Agent skills
+
+This scenario ran on 2026-12-27 in a scratch project, with `HOME` and the XDG folders pointed into a scratch folder.
+
+- mise: with `jq@1.7.1` active, `mise skills sync` printed "no skills declared by the active tools; nothing to link" and wrote nothing. Its help says that only a tool from the `packslip:` backend can declare a skill. Its documentation says that the links "should not be committed". A sync of a `packslip:` tool is untested.
+- asdf, devbox, Nix, and prek: the command list of each one names no skill.
+- gh 2.108.0: `gh skill install --from-local <folder> exobrain-hooks-setup --scope project --agent claude-code` wrote the package under `.claude/skills/` and added `metadata.local-path` to its `SKILL.md`. `gh skill --help` lists no command that removes a skill. An install from a GitHub repository is untested.
+- exobrain: `exobrain skill install --scope project exobrain-hooks-setup` wrote the package under `.claude/skills/` and `.agents/skills/`, byte for byte. A session of Claude Code 2.1.358 and one of Codex 0.167.0 listed the skill. After `exobrain skill install --scope host`, both listed every skill of the binary in another project.
 
 ## Re-verification
 

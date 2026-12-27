@@ -48,7 +48,7 @@ A generated file has no content the project is expected to edit. A seeded file i
 
 A generated file carries no watermark. No version comment, no "do not edit" header bearing a release number, no embedded hash. The receipt owns provenance, and a second copy inside the file is a second copy that goes stale and that a reader cannot distinguish from content.
 
-The skills that a tool lands follow the same rule. The record holds their version, and the skill files carry no stamp, as [Skills follow the project pin](./skills-follow-the-project-pin.md#the-record-holds-the-version) states.
+The skills that a tool lands follow the same rule. The record holds their version, and the skill files carry no stamp, as [Skills follow the install scope](./skills-follow-the-install-scope.md#the-record-holds-the-version) states.
 
 Markers are the one exception, and they are not provenance. A marker says where a region starts and ends, so the tool can replace the region without reading the rest. It names no version.
 
@@ -66,7 +66,7 @@ A destination the receipt attributes, and the current candidate no longer produc
 
 A whole generated file whose bytes match the receipt digest is retired. The landing deletes it. The preview and the stage name each retired file before the landing runs.
 
-Every other such destination is dropped: an edited generated file, a seeded or state file, a marked region, and a file the project's state withholds. A dropped destination stays on disk, and the project owns it from that landing. A check reports a dropped file that still acts, such as an edited release workflow.
+Every other such destination is dropped: an edited generated file, a seeded or state file, a marked region, and a file the project's state withholds. A dropped destination stays on disk, and the project owns it from that landing. A check reports a dropped file that still acts, such as an edited release workflow. An edited file in a landed skill folder is the exception: it keeps its entry, as [Skills follow the install scope](./skills-follow-the-install-scope.md#the-record-holds-the-version) explains.
 
 The digest is the argument for the deletion. It proves that the bytes are the tool's own, and the earlier release reproduces them, so a deletion loses nothing. A file left in place can keep acting. A release workflow that a new release engine replaced still runs on every push, beside the engine.
 
