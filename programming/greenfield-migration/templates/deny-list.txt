@@ -4,12 +4,18 @@
 # comment, and a blank line is skipped. `exobrain deny-scan --list <file>`
 # reads this format.
 #
+# An entry also matches inside a longer word. The prefix word: makes it match
+# only as a whole word, where no letter and no digit touches it. Use the prefix
+# for a short source name: word:aim matches "aim", "AIM_NAME", and "aim-launch",
+# and it does not match "claim". It also misses "aimList" and "aim2", so give
+# such a name its own entry.
+#
 # This file names the source, so it lives only in the clean-room workspace and
 # never enters the new repository.
 
 # Migration vocabulary. The spec auditor deletes a word only when it is a real
-# feature of the new project. A fixed string matches inside a longer word, so
-# the list leaves out "port", which matches "support" and "import". The
+# feature of the new project. The list leaves out "port", which matches
+# "support" and "import", and which is a common word on its own too. The
 # auditor adds a phrase of the word that the bundle cannot hold, such as the
 # name of the source project with "port".
 rewrite
@@ -25,4 +31,6 @@ formerly
 renamed from
 
 # Source names. The runbook appends the symbols and the path parts of the
-# source below, and a person deletes the common words.
+# source below, and a person deletes the common words. For a short name, replace
+# the plain line with the word: form, because the plain line still matches
+# inside a longer word.

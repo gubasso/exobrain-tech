@@ -6,6 +6,7 @@
 - [Requirements](#requirements)
   - [`deny-scan:reads-the-list` — deny-scan reads one fixed string per line](#deny-scanreads-the-list--deny-scan-reads-one-fixed-string-per-line)
     - [Scenario: A list names a symbol in lowercase](#scenario-a-list-names-a-symbol-in-lowercase)
+    - [Scenario: A source has a short name](#scenario-a-source-has-a-short-name)
   - [`deny-scan:scans-the-tracked-files` — deny-scan scans the files that git tracks](#deny-scanscans-the-tracked-files--deny-scan-scans-the-files-that-git-tracks)
     - [Scenario: A reviewer scans the new repository from the workspace](#scenario-a-reviewer-scans-the-new-repository-from-the-workspace)
   - [`deny-scan:scans-a-path-outside-git-whole` — deny-scan scans a named path outside git whole](#deny-scanscans-a-path-outside-git-whole--deny-scan-scans-a-named-path-outside-git-whole)
@@ -25,13 +26,21 @@ These rules govern `exobrain deny-scan`, the verb of the `exobrain` binary that 
 
 ### `deny-scan:reads-the-list` — deny-scan reads one fixed string per line
 
-When `exobrain deny-scan --list <file>` runs, the scan MUST read the list as one entry per line. It trims each line. It skips a blank line and a line that starts with `#`. Each entry is a fixed string, never a pattern, and it matches without regard to case, inside a longer word too. The scan folds the case of the entry and of each line with the Unicode lowercase mapping. A list that holds no entry is an error, because a scan with nothing to match proves nothing.
+When `exobrain deny-scan --list <file>` runs, the scan MUST read the list as one entry per line. It trims each line. It skips a blank line and a line that starts with `#`. Each entry is a fixed string, never a pattern, and it matches without regard to case. A plain entry matches inside a longer word too. The scan folds the case of the entry and of each line with the Unicode lowercase mapping. A list that holds no entry is an error, because a scan with nothing to match proves nothing.
+
+A line that starts with the prefix `word:`, in any case, is a whole-word entry. Its fixed string is the text after the prefix, trimmed, and it can hold a phrase. The scan MUST match it only where the character before the match and the character after it are each absent or not a Unicode letter or digit. An underscore and a hyphen are therefore boundaries. An occurrence inside a longer word does not hide a whole word on the same line. A prefix with no text after it is an error that names its line. A plain entry and a whole-word entry with the same text are two entries.
 
 #### Scenario: A list names a symbol in lowercase
 
 - GIVEN a list with the comment line `# helpers`, a blank line, and the entry `jot_index`
 - WHEN a tracked file holds `JOT_INDEX = 1` on one line and `helpers` on another
 - THEN the scan reports the first line with the entry `jot_index`, and reports nothing for the second
+
+#### Scenario: A source has a short name
+
+- GIVEN a list with the entry `word:aim`
+- WHEN a tracked file holds `claim`, `aiming`, and `aim2` on its first line, `claim aim` on its second, and `AIM_NAME` on its third
+- THEN the scan reports the second and the third line with the entry `word:aim`, and reports nothing for the first
 
 Verify: `cargo nextest run -E 'test(deny_scan_reads_the_list)'`
 
@@ -91,6 +100,7 @@ The scan MUST exit with one of these codes:
 - 1 when at least one line holds an entry
 - 2 when one of these errors stops the scan:
   - the list is missing, unreadable, or holds no entry
+  - a line of the list holds the prefix `word:` with no text after it
   - a path does not exist, or lies in a git folder with no work tree
   - the call names no path, and the current folder lies outside every repository
   - git does not run, refuses the repository, such as for its owner, or finds the repository broken

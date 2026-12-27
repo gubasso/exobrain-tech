@@ -2,8 +2,9 @@
 //! carry the requirement of `_docs/specs/SPEC-deny-scan.md` they verify as a
 //! prefix, so each `Verify:` filter selects the whole family.
 //!
-//! Each word comes from the fixture list, never from this file, so the
-//! local twin of the hook passes on this repository.
+//! Each word of the fixture list comes from that list, never from this file,
+//! so the local twin of the hook passes on this repository. A test of the
+//! whole-word form writes its own list.
 
 #![allow(clippy::unwrap_used, reason = "a test aborts on a broken fixture")]
 
@@ -127,6 +128,110 @@ fn deny_scan_reads_the_list_refuses_a_list_with_no_entry() {
     assert!(stderr(&out).contains("holds no entry"), "{}", stderr(&out));
 }
 
+/// Scan one tracked file `a.txt` that holds `text` with a list that holds
+/// `list`, which lies outside the repository.
+fn scan_text(list: &str, text: &str) -> Output {
+    let dir = repo(&[("a.txt", text)]);
+    let lists = plain(&[("list.txt", list)]);
+    Command::cargo_bin("exobrain")
+        .unwrap()
+        .current_dir(dir.path())
+        .args(["deny-scan", "--list"])
+        .arg(lists.path().join("list.txt"))
+        .output()
+        .unwrap()
+}
+
+/// Assert that the scan of `text` with `list` reports `report` and nothing
+/// else. Each item of `report` is `<line>: <entry>`.
+fn assert_report(list: &str, text: &str, report: &[&str]) {
+    let out = scan_text(list, text);
+    let want: Vec<String> = report.iter().map(|r| format!("a.txt:{r}")).collect();
+    let got = stderr(&out);
+    let got: Vec<&str> = got.lines().collect();
+    assert_eq!(got, want, "list {list:?}, text {text:?}");
+    let code = i32::from(!report.is_empty());
+    assert_eq!(
+        out.status.code(),
+        Some(code),
+        "list {list:?}, text {text:?}"
+    );
+}
+
+#[test]
+fn deny_scan_reads_the_list_matches_a_whole_word() {
+    for text in [
+        "aim",
+        "Aim.",
+        "AIM_NAME",
+        "my_aim",
+        "aim-launch",
+        "(aim)",
+        "an aim here",
+        // One occurrence inside a longer word does not hide a whole one.
+        "claim aim",
+        "aim claim",
+        "aimaim aim",
+    ] {
+        assert_report("word:aim\n", text, &["1: word:aim"]);
+    }
+    for text in ["claim", "aiming", "aim2", "2aim", "aimList", "aimaim"] {
+        assert_report("word:aim\n", text, &[]);
+    }
+}
+
+#[test]
+fn deny_scan_reads_the_list_reads_the_prefix_without_case() {
+    for entry in ["Word:aim", "WORD:Aim"] {
+        assert_report(entry, "claim\naim\n", &[&format!("2: {entry}")]);
+    }
+}
+
+#[test]
+fn deny_scan_reads_the_list_reads_a_non_ascii_neighbor() {
+    for text in ["éaim", "aimé", "aimß", "目aim", "aim٣"] {
+        assert_report("word:aim\n", text, &[]);
+    }
+    for text in ["«aim»", "aim—", "→aim", "é aim é"] {
+        assert_report("word:aim\n", text, &["1: word:aim"]);
+    }
+    assert_report("word:ÉTÉ\n", "été\nétés\n", &["1: word:ÉTÉ"]);
+}
+
+#[test]
+fn deny_scan_reads_the_list_trims_a_whole_word_phrase() {
+    let list = "  word:  Aim Launch  \n";
+    let text = "the aim launch.\nclaim launch\naim launcher\n";
+    assert_report(list, text, &["1: word:  Aim Launch"]);
+}
+
+#[test]
+fn deny_scan_reads_the_list_keeps_a_plain_and_a_whole_word_entry() {
+    assert_report(
+        "aim\nword:aim\nword: AIM\n",
+        "claim\naim\n",
+        &["1: aim", "2: aim", "2: word:aim"],
+    );
+}
+
+#[test]
+fn deny_scan_reads_the_list_matches_overlapping_entries() {
+    assert_report(
+        "word:aim\nword:aim launch\nword:launch\nword:im\nunch\n",
+        "aim launch\naim launches\n",
+        &[
+            "1: word:aim",
+            "1: word:aim launch",
+            "1: word:launch",
+            "1: unch",
+            "2: word:aim",
+            "2: unch",
+        ],
+    );
+    // The first occurrence overlaps the only whole one.
+    assert_report("word:a-a\n", "1a-a-a\n", &["1: word:a-a"]);
+}
+
 // deny-scan:scans-the-tracked-files
 
 #[test]
@@ -202,6 +307,17 @@ fn deny_scan_scans_the_tracked_files_names_each_path() {
 }
 
 // deny-scan:exit-codes
+
+#[test]
+fn deny_scan_exit_codes_on_a_whole_word_entry_with_no_text() {
+    for line in ["word:", "  word:  ", "Word:"] {
+        let out = scan_text(&format!("# names\n\naim\n{line}\n"), "clean\n");
+        assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+        let want = format!("list.txt: line 4: `{}` has no text after it\n", line.trim());
+        assert!(stderr(&out).ends_with(&want), "{}", stderr(&out));
+        assert!(out.stdout.is_empty());
+    }
+}
 
 #[test]
 fn deny_scan_exit_codes_on_a_missing_list() {

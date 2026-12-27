@@ -1,6 +1,7 @@
 //! `exobrain deny-scan`: scan files for the strings of a deny list.
 //!
-//! The list holds one case-insensitive fixed string per line. The verb asks
+//! The list holds one case-insensitive fixed string per line, and the prefix
+//! `word:` makes an entry match only as a whole word. The verb asks
 //! git for the tracked files under each path, so a build output or an
 //! ignored file is out of scope. A path of the call that lies outside every
 //! git repository has no tracked files, so the verb walks it whole and names
@@ -11,6 +12,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, DirEntry};
 use std::io::ErrorKind;
+use std::ops::Range;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::Output;
@@ -25,28 +27,55 @@ use crate::output;
 /// The exit code when at least one file holds an entry of the list.
 pub const FOUND: u8 = 1;
 
-/// One entry of a deny list: its text as the list writes it, and the
-/// lowercase form that the matcher reads.
+/// The prefix, in any case, of an entry that matches only as a whole word.
+const WORD: &str = "word:";
+
+/// One entry of a deny list: its text as the list writes it, the lowercase
+/// form that the matcher reads, and whether it matches only as a whole word.
 struct Entry {
     text: String,
     folded: String,
+    word: bool,
 }
 
 /// Parse a deny list: trim each line, skip a blank line and a line that
 /// starts with `#`, and keep each entry once.
-fn entries(list: &str) -> Vec<Entry> {
+///
+/// The error names the line of a [`WORD`] prefix with nothing after it. An
+/// empty string would match every line.
+fn entries(list: &str) -> Result<Vec<Entry>, String> {
     let mut seen = HashSet::new();
-    list.lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty() && !line.starts_with('#'))
-        .filter_map(|line| {
-            let folded = line.to_lowercase();
-            seen.insert(folded.clone()).then(|| Entry {
+    let mut entries = Vec::new();
+    for (index, line) in list.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (word, string) = match line.split_at_checked(WORD.len()) {
+            Some((prefix, rest)) if prefix.eq_ignore_ascii_case(WORD) => (true, rest.trim_start()),
+            _ => (false, line),
+        };
+        if string.is_empty() {
+            return Err(format!("line {}: `{line}` has no text after it", index + 1));
+        }
+        let folded = string.to_lowercase();
+        if seen.insert((word, folded.clone())) {
+            entries.push(Entry {
                 text: line.to_owned(),
                 folded,
-            })
-        })
-        .collect()
+                word,
+            });
+        }
+    }
+    Ok(entries)
+}
+
+/// Whether the match at `span` of `line` is a whole word: no letter and no
+/// digit touches it. An underscore and a hyphen are boundaries.
+fn is_word(line: &str, span: Range<usize>) -> bool {
+    let before = line[..span.start].chars().next_back();
+    let after = line[span.end..].chars().next();
+    !before.into_iter().chain(after).any(char::is_alphanumeric)
 }
 
 /// The folder that git runs in for one path, and the pathspec of the path
@@ -249,6 +278,7 @@ fn scan(target: &Target, matcher: &AhoCorasick, entries: &[Entry]) -> Result<usi
         let folded = line.to_lowercase();
         let hits: BTreeSet<usize> = matcher
             .find_overlapping_iter(&folded)
+            .filter(|m| !entries[m.pattern().as_usize()].word || is_word(&folded, m.range()))
             .map(|m| m.pattern().as_usize())
             .collect();
         for hit in hits {
@@ -270,15 +300,17 @@ fn scan(target: &Target, matcher: &AhoCorasick, entries: &[Entry]) -> Result<usi
 ///
 /// [`Error::Io`] when git does not run or when the list, a path, or a file
 /// in scope cannot be read, [`Error::DenyList`] when the list holds no
-/// entry, [`Error::NotGit`] when a path is in a git folder with no work tree
-/// or when the call names no path and runs outside every repository, and
-/// [`Error::GitFiles`] when git cannot list the files.
+/// entry or a `word:` with no text, [`Error::NotGit`] when a path is in a
+/// git folder with no work tree or when the call names no path and runs
+/// outside every repository, and [`Error::GitFiles`] when git cannot list
+/// the files.
 pub fn run(args: &DenyScanArgs) -> Result<u8, Error> {
     let list = fs::read_to_string(&args.list).map_err(|source| Error::Io {
         what: format!("deny list {}", args.list.display()),
         source,
     })?;
-    let entries = entries(&list);
+    let entries = entries(&list)
+        .map_err(|reason| Error::DenyList(format!("{}: {reason}", args.list.display())))?;
     if entries.is_empty() {
         return Err(Error::DenyList(format!(
             "{} holds no entry",

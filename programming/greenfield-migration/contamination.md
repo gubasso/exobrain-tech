@@ -4,7 +4,7 @@ Contamination is any trace of the source project in the bundle or in the new rep
 
 ## The deny list
 
-The deny list holds the words that must never appear in the bundle or in the new repository. [`templates/deny-list.txt`](./templates/deny-list.txt) states the format: one case-insensitive fixed string per line, `#` for a comment, and a blank line skipped.
+The deny list holds the words that must never appear in the bundle or in the new repository. [`templates/deny-list.txt`](./templates/deny-list.txt) states the format: one case-insensitive fixed string per line, `#` for a comment, and a blank line skipped. An entry also matches inside a longer word. The prefix `word:` makes an entry match only as a whole word.
 
 A script generates the first list from the source:
 
@@ -14,7 +14,15 @@ A script generates the first list from the source:
 
 A person then edits it. A generated list holds common words, such as `main` or `run`, that every program uses, and a person deletes them.
 
-The list carries the migration vocabulary by default: rewrite, legacy, original, source project, and their kin. A fixed string matches inside a longer word, so a short word such as port, which matches support, enters only inside a phrase. The spec auditor tunes that part, because a word like "migration" can be a real feature of the new project, for example in a database tool.
+A short source name needs the whole-word form. A source named `aim` gives the entry `aim`, which also matches "claim", and the scan then fails on clean text. Replace the plain line with `word:aim`. A plain line that stays in the list still matches "claim".
+
+A whole-word entry matches where no letter and no digit touches it. An underscore and a hyphen are boundaries:
+
+- `word:aim` matches `aim`, `Aim.`, `AIM_NAME`, and `aim-launch`.
+- It does not match `claim`, `aiming`, or `aim2`.
+- It also misses a camel-case name such as `aimList`. Give each name that it misses, such as `aimList` or `aim2`, its own entry.
+
+The list carries the migration vocabulary by default: rewrite, legacy, original, source project, and their kin. A short word such as port matches support, and it is a common word on its own too, so it enters only inside a phrase. The spec auditor tunes that part, because a word like "migration" can be a real feature of the new project, for example in a database tool.
 
 The deny list names the source, so it never enters the new repository. It lives in the workspace and goes when the workspace goes.
 

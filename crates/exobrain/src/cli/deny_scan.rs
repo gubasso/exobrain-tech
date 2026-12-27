@@ -12,7 +12,8 @@ use clap::Args;
 #[derive(Debug, Args)]
 pub struct DenyScanArgs {
     /// The deny list: one case-insensitive fixed string per line, `#` for a
-    /// comment, and a blank line skipped.
+    /// comment, and a blank line skipped. The prefix `word:` makes an entry
+    /// match only as a whole word, so `word:cat` does not match `concat`.
     #[arg(long, value_name = "FILE")]
     pub list: PathBuf,
     /// A git pathspec to leave out, from the root of the repository that
