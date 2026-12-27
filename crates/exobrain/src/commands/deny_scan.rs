@@ -19,7 +19,7 @@ use aho_corasick::AhoCorasick;
 
 use crate::cli::deny_scan::DenyScanArgs;
 use crate::error::Error;
-use crate::origin::git;
+use crate::origin::{git, holds_git, repository_above};
 use crate::output;
 
 /// The exit code when at least one file holds an entry of the list.
@@ -80,38 +80,6 @@ fn skipped(path: &Path, reason: &str) {
         "exobrain deny-scan: skipped {}: {reason}",
         path.display()
     ));
-}
-
-/// Whether `dir` holds a `.git` entry, or is itself a git folder with no
-/// work tree. The answer comes from the filesystem, so it also names a
-/// repository that git does not recognize because it is broken.
-fn holds_git(dir: &Path) -> Result<bool, Error> {
-    let dot_git = dir.join(".git");
-    match fs::symlink_metadata(&dot_git) {
-        Ok(_) => Ok(true),
-        Err(e) if e.kind() == ErrorKind::NotFound => {
-            Ok(dir.join("objects").is_dir() && dir.join("refs").is_dir())
-        }
-        Err(source) => Err(Error::Io {
-            what: format!("path {}", dot_git.display()),
-            source,
-        }),
-    }
-}
-
-/// The nearest folder at or above `dir` that holds a git repository, broken
-/// or not. Git resolves symbolic links before it looks up, and so does this.
-fn repository_above(dir: &Path) -> Result<Option<PathBuf>, Error> {
-    let real = fs::canonicalize(dir).map_err(|source| Error::Io {
-        what: format!("path {}", dir.display()),
-        source,
-    })?;
-    for ancestor in real.ancestors() {
-        if holds_git(ancestor)? {
-            return Ok(Some(ancestor.to_path_buf()));
-        }
-    }
-    Ok(None)
 }
 
 /// Run git in `dir` with untranslated messages.

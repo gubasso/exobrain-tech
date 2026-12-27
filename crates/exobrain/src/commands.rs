@@ -2,6 +2,7 @@
 //! dispatches, and `cli` only declares the argument surface.
 
 pub mod deny_scan;
+pub mod doctor;
 pub mod hooks;
 pub mod host_check;
 pub mod outdated;

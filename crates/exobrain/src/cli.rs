@@ -2,6 +2,7 @@
 //! subcommand's arguments. No behavior lives here.
 
 pub mod deny_scan;
+pub mod doctor;
 pub mod hooks;
 pub mod host_check;
 pub mod outdated;
@@ -28,6 +29,12 @@ pub enum Commands {
     /// path outside every git repository is scanned whole, and each entry that
     /// the scan skips there prints one line on stderr.
     DenyScan(deny_scan::DenyScanArgs),
+    /// Check the setup that the exobrain skills need, and change nothing.
+    ///
+    /// Every check runs before the command exits, and each finding prints one
+    /// line on stdout. A failed one names its cause and the next action. Exits
+    /// 0 when no check fails and 1 when one fails.
+    Doctor(doctor::DoctorArgs),
     /// Check the host tools that host-requirements.toml lists.
     HostCheck(host_check::HostCheckArgs),
     /// Hold the hook revisions of a project to its exobrain-tech tag.

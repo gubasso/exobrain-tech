@@ -36,6 +36,16 @@ pub fn which(name: &str, path_var: &OsStr) -> Option<PathBuf> {
         .find(|candidate| executable(candidate))
 }
 
+/// The host tool `name` on the `PATH` of the current process.
+///
+/// # Errors
+///
+/// The one line that names a missing tool.
+pub fn tool(name: &str) -> Result<PathBuf, String> {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    which(name, &path).ok_or_else(|| format!("{name} is not on PATH"))
+}
+
 /// A regular file that the effective user may execute.
 fn executable(path: &Path) -> bool {
     std::fs::metadata(path).is_ok_and(|meta| meta.is_file())

@@ -785,12 +785,6 @@ fn check(args: &CheckArgs) -> Result<u8, Error> {
 
 // --- GitHub through gh ---
 
-/// The host `gh`.
-fn gh() -> Result<PathBuf, String> {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    probe::which("gh", &path).ok_or_else(|| "gh is not on PATH".to_owned())
-}
-
 /// Run `gh api` with `args` through the bounded call of the release
 /// cache, and return its stdout.
 fn gh_api(gh: &Path, args: &[&str], deadline: Instant) -> Result<String, String> {
@@ -895,7 +889,7 @@ fn try_sync(args: &SyncArgs) -> Result<Vec<String>, String> {
     }
     let slug = github_slug(&entry.repo.text)
         .ok_or_else(|| format!("{} is not a GitHub repository", entry.repo.text))?;
-    let gh = gh()?;
+    let gh = probe::tool("gh")?;
     let tag = match &args.to {
         Some(tag) => tag.clone(),
         None => latest_tag(&gh, &slug)?,
@@ -1044,7 +1038,9 @@ pub(crate) fn load_sets(
         }
         let gh = match &gh_path {
             Some(gh) => gh,
-            None => gh_path.insert(gh().map_err(|e| format!("set {name} of {tag}: {e}"))?),
+            None => {
+                gh_path.insert(probe::tool("gh").map_err(|e| format!("set {name} of {tag}: {e}"))?)
+            }
         };
         let text = fetch_set(gh, slug, tag, name, deadline)
             .map_err(|e| format!("set {name} of {tag}: {e}"))?;

@@ -246,7 +246,7 @@ fn lookup(dir: Option<&Path>, repo: &Repo, refresh: bool, now: i64) -> Lookup {
 /// Read the tags of `repo` as `flake-edit` 0.4.0 reads them, and return
 /// the highest. All pages of one read share one [`TIMEOUT`].
 fn read_latest(repo: &Repo) -> Result<Option<String>, String> {
-    let gh = gh()?;
+    let gh = probe::tool("gh")?;
     let deadline = Instant::now() + TIMEOUT;
     let slug = repo.slug();
     let mut names = Vec::new();
@@ -315,12 +315,6 @@ pub fn newer(latest: &str, pinned: &str) -> bool {
         (Some(latest), Some(pinned)) => latest.cmp_precedence(&pinned) == Ordering::Greater,
         _ => false,
     }
-}
-
-/// The host `gh`.
-fn gh() -> Result<PathBuf, String> {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    probe::which("gh", &path).ok_or_else(|| "gh is not on PATH".to_owned())
 }
 
 /// Run `gh api` with `args` and return its stdout.

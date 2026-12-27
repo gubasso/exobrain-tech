@@ -124,9 +124,9 @@ Verified: 2026-11-22. mise 2026.10.17, asdf 0.20.2, devbox 0.22.0, Nix 2.34.8, p
 | Nix    | [⚠️ partial, `nix-collect-garbage` frees dead paths, and names no copy of a working tree](https://nix.dev/manual/nix/2.34/command-ref/nix-collect-garbage) | Gap: `exobrain store-guard --daily` finds store copies of the checkout.   |
 | prek   | [✅ yes, `prek cache gc`](https://github.com/j178/prek/blob/v0.5.10/docs/reference/cli.md)                                                                | Nothing. `exobrain store-guard --daily` runs `prek cache gc` once a week. |
 
-## Scan the tracked files for denied names
+## Scan files for denied names
 
-A command fails when a tracked file holds an entry of a list of denied names, and the list stays in a file outside the scanned repository.
+A command fails when a tracked file of a repository, or a file of a named folder outside git, holds an entry of a list of denied names. The list stays in a file outside the scanned files.
 
 Verified: 2026-12-26. prek 0.6.1.
 
@@ -138,7 +138,7 @@ Verified: 2026-12-26. prek 0.6.1.
 | Nix    | ➖ n/a, a flake reads no file content                                                                                                                                                           | Nothing.                                                                                                                                   |
 | prek   | [⚠️ partial, the built-in `deny-pattern` takes each regex in the `args` of the configuration, and reads no list file](https://github.com/j178/prek/blob/v0.6.1/docs/reference/built-in-hooks.md) | Gap: `exobrain deny-scan --list <file>` matches a list file of case-insensitive fixed strings, and the published `deny-scan` hook runs it. |
 
-`git grep -n -i -F -f <file>` also matches a list against the tracked files of one repository. It reads a `#` line as one more string, and it prints the matched line, so the report repeats the text around each denied name.
+`git grep -n -i -F -f <file>` also matches a list against the tracked files of one repository. It scans no folder outside git without `--no-index`. It reads a `#` line as one more string, and it prints the matched line, so the report repeats the text around each denied name.
 
 ## Land the agent skills of a tool
 
@@ -155,6 +155,20 @@ Verified: 2026-12-27. mise 2026.11.6, asdf 0.20.2, devbox 0.22.0, Nix 2.34.8, pr
 | prek   | ❌ no, no command names a skill                                                                                                                                                                                         | Gap: `exobrain skill install`, the same command.                                                                                     |
 
 `gh skill install` lands a skill from a GitHub repository at either scope. It takes its own `--pin`, so the skill and the binary have two pins. It also rewrites the frontmatter of the landed `SKILL.md`, and it has no command that removes a skill. The skills of `exobrain` are part of the binary, so one pin moves both.
+
+## Check the setup that the agent skills need
+
+One command tells an agent, before it starts, whether its skills can work: the tools that they call, the documents that they read, and the landed copies.
+
+Verified: 2026-12-27. mise 2026.11.6, asdf 0.20.2, devbox 0.22.0, Nix 2.34.8, prek 0.6.1.
+
+| Tool   | Native way                                                                                                                       | What exobrain does                                                                             |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| mise   | [❌ no, `mise doctor` checks the setup of mise alone](https://github.com/jdx/mise/blob/v2026.11.6/docs/cli/doctor.md)            | Gap: `exobrain doctor` checks the tools, the checkout of exobrain-tech, and the landed skills. |
+| asdf   | ❌ no, `asdf info` prints the setup of asdf alone, and judges nothing                                                            | Gap: `exobrain doctor`, the same command.                                                      |
+| devbox | ❌ no, no command checks a setup                                                                                                 | Gap: `exobrain doctor`, the same command.                                                      |
+| Nix    | [❌ no, `nix config check` checks the setup of Nix alone](https://nix.dev/manual/nix/2.34/command-ref/new-cli/nix3-config-check) | Gap: `exobrain doctor`, the same command.                                                      |
+| prek   | ❌ no, `prek validate-config` checks the hook configuration alone                                                                | Gap: `exobrain doctor`, the same command.                                                      |
 
 ## Scenarios
 
@@ -222,7 +236,7 @@ No tool printed a warning for a pin older than a limit. `nix flake metadata` pri
 This scenario ran on 2026-12-26 in a scratch repository that tracks `a.txt` with the line `BETA`, and a list file that holds `# comment`, a blank line, and `beta`.
 
 - prek: the built-in `deny-pattern` with `args: [--ignore-case, beta]` failed on `a.txt:3:BETA`, and it also named its own configuration line. With `entry: beta`, prek refused the configuration: "`entry` is not allowed for builtin hooks".
-- git: `git grep -n -i -F -f list.txt` printed `a.txt:3:BETA`. A tracked line `see # comment here` matched too, through the comment line of the list.
+- git: `git grep -n -i -F -f list.txt` printed `a.txt:3:BETA`. A tracked line `see # comment here` matched too, through the comment line of the list. In a folder outside git, on 2026-12-27, the command stopped with "not a git repository", and `git grep --no-index` with the same options matched.
 - mise, asdf, devbox, and Nix: no command reads the content of a tracked file.
 
 ### Agent skills
@@ -233,6 +247,17 @@ This scenario ran on 2026-12-27 in a scratch project, with `HOME` and the XDG fo
 - asdf, devbox, Nix, and prek: the command list of each one names no skill.
 - gh 2.108.0: `gh skill install --from-local <folder> exobrain-hooks-setup --scope project --agent claude-code` wrote the package under `.claude/skills/` and added `metadata.local-path` to its `SKILL.md`. `gh skill --help` lists no command that removes a skill. An install from a GitHub repository is untested.
 - exobrain: `exobrain skill install --scope project exobrain-hooks-setup` wrote the package under `.claude/skills/` and `.agents/skills/`, byte for byte. A session of Claude Code 2.1.358 and one of Codex 0.167.0 listed the skill. After `exobrain skill install --scope host`, both listed every skill of the binary in another project.
+
+### Setup of the agent skills
+
+This scenario ran on 2026-12-27 in a scratch project with one skill under `.claude/skills/`. `HOME` and the XDG folders pointed into a scratch folder, and `EXOBRAIN_TECH` named a missing folder.
+
+- mise: `mise doctor` printed its version, shell, folders, backends, and configuration files. It named neither the missing folder nor the skill.
+- asdf: `asdf info` printed the system, the shell, and the variables of asdf, and exited 0.
+- devbox: `devbox --help` lists no command that checks a setup.
+- Nix: `nix config check` checked the `PATH`, the profiles, and the store protocol of Nix.
+- prek: `prek --help` lists `validate-config` and `validate-manifest`, which read only the files of prek.
+- exobrain: `exobrain doctor` printed `source-checkout FAIL` with the missing path and the next action, and exited 1.
 
 ## Re-verification
 
