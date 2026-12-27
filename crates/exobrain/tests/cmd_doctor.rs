@@ -316,6 +316,17 @@ fn doctor_skills_without_a_landing_is_a_note() {
 }
 
 #[test]
+fn doctor_skills_passes_a_host_landing_in_a_project_without_one() {
+    let scratch = Scratch::new().with_checkout();
+    scratch.land(&["--scope", "host"]);
+    let report = scratch.doctor();
+    report.assert("skills-host", "OK", &[]);
+    report.assert("skills-project", "NOTE", &["no landed skill"]);
+    report.assert("skills-owner", "OK", &[]);
+    assert_eq!(report.code, 0, "{report:#?}");
+}
+
+#[test]
 fn doctor_skills_fails_in_a_broken_project_repository() {
     let scratch = Scratch::new();
     std::fs::remove_file(scratch.project().join(".git/HEAD")).unwrap();

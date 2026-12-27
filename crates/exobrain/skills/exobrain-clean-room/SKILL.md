@@ -22,8 +22,9 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 
 1. Read the role in the brief. The brief carries no other instruction of the role. A brief that names no role, or two roles, stops the run. Ask the operator for one role.
 2. Make sure that the workspace exists: `git -C <new-project>.ws/clean-room rev-parse --show-toplevel`.
-3. Make sure that the host has the tools: `command -v git sdd exobrain` names all three, and `exobrain deny-scan --help` succeeds.
-4. Read `read-log.md` of the workspace. If an earlier line of this session names another role, stop: this session is not fresh.
+3. Run `exobrain doctor` in the folder of the work. A `FAIL` line stops the run. Report its cause and its next action to the operator, and never carry the action out yourself. A `NOTE` stops nothing. The `skills-project` line is a `NOTE`, because this skill lands at the host scope only.
+4. Make sure that the host has the other tools: `command -v sdd` names it, and `exobrain deny-scan --help` succeeds.
+5. Read `read-log.md` of the workspace. If an earlier line of this session names another role, stop: this session is not fresh.
 
 ## General rules
 

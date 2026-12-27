@@ -13,8 +13,8 @@ The runner is the person or the session that follows this runbook. It opens each
 - A checkout of the source project at `<source>`, which builds and runs.
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
-- `git`, `prek`, `sdd`, `universal-ctags`, and the `exobrain` CLI on the `PATH`, with `exobrain deny-scan`.
-- The `exobrain-clean-room` skill at the host scope, which `exobrain skill install --scope host` lands. Its last line names the skill: `landed at exobrain <version>: exobrain-clean-room, ...`.
+- `prek`, `sdd`, and `universal-ctags` on the `PATH`, and an `exobrain` CLI with `exobrain deny-scan`.
+- The setup that `exobrain doctor` checks. It exits 0, and the lines `source-checkout`, `source-tag`, and `skills-host` say `OK`. Set `EXOBRAIN_TECH` to a checkout of exobrain-tech for the first two. Land the `exobrain-clean-room` skill with `exobrain skill install --scope host` for the third. The line `skills-project` says `NOTE`, because the skill never lands in a project.
 - JPlag or Dolos on the `PATH`, when the source and the new project share a language.
 - A coding agent that can open a fresh session for each role.
 - An empty folder `<new-project>.ws/`.
