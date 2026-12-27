@@ -153,7 +153,7 @@ The runner is the person or the session that follows this runbook. It opens each
    - Write the candidates for deletion to a file: the names of one plain word, and the names of test functions.
 
      ```sh
-     sed '1,/^# Source names/d' deny-list.txt | grep -xE '[._]*([A-Z]?[a-z]+|[A-Z]+|[0-9]+)([.][A-Za-z0-9]+)*|[Tt]est[A-Z_].*|.*_test' > common-names.txt
+     sed '1,/^# Source names/d' deny-list.txt | grep -xE '[._]*([[:upper:]]?[[:lower:]]+|[[:upper:]]+|[0-9]+)([.][[:alnum:]]+)*|[Tt]est[[:upper:]_].*|.*_test' > common-names.txt
      ```
 
      Expected: `common-names.txt` holds names such as `run`, `src`, `README.md`, and `test_adds_a_note`.
@@ -241,7 +241,7 @@ The runner is the person or the session that follows this runbook. It opens each
    - Count the features with no decision:
 
      ```sh
-     grep -cE '[^\]\| *undecided *\|' parity-map.md
+     grep -cE '[^\\]\| *undecided *\|' parity-map.md
      ```
 
      Expected: `0`.
@@ -330,7 +330,7 @@ The runner is the person or the session that follows this runbook. It opens each
     - Compare the rule IDs of the specs with the rule IDs of the slices:
 
       ```sh
-      diff <(git diff --name-only --diff-filter=d sdd-landed HEAD -- '_docs/specs/SPEC-*.md' | xargs grep -hoP '^### `\K[^`]+' | sort) <(grep -rhoP '^\s*- `\K[a-z0-9-]+:[a-z0-9-]+(?=`$)' <plan-folder> | sort)
+      diff <(git diff --name-only --diff-filter=d sdd-landed HEAD -- '_docs/specs/SPEC-*.md' | xargs grep -hoP '^### `\K[^`]+' | sort) <(find <plan-folder> -type f -exec grep -hoP '^\s*- `\K[a-z0-9-]+:[a-z0-9-]+(?=`$)' {} + | sort)
       ```
 
       Expected: no output, because every rule ID is in exactly one slice.
@@ -510,14 +510,14 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the spec auditor of the clean-room migration in <new-project>.ws/. Close the parity map.
     ```
 
-    Expected: `grep -cE '[^\]\| *open *\|' parity-map.md` prints `0`. If a row stays `open`, the build lead adds a slice for its rule in step 13. Repeat step 14, and continue from step 21.
+    Expected: `grep -cE '[^\\]\| *open *\|' parity-map.md` prints `0`. If a row stays `open`, the build lead adds a slice for its rule in step 13. Repeat step 14, and continue from step 21.
 
 25. Run the similarity audit if the source and the new project share a language. Skip this step for a new language. See [Contamination](./contamination.md#the-similarity-audit).
 
     - Export the source as the old submission:
 
       ```sh
-      mkdir -p similarity/old && git -C <source> archive --prefix=source/ HEAD | tar -x -C similarity/old
+      mkdir -p similarity/old && git -C <source> archive --prefix=source/ HEAD -- <source-paths> | tar -x -C similarity/old
       ```
 
     - Export the new project as the new submission:
@@ -590,7 +590,7 @@ The runner is the person or the session that follows this runbook. It opens each
     - Make sure that nothing names the deleted plan:
 
       ```sh
-      grep -rnwF -e '<plan>' <new-project>.ws/_pending-plans
+      find <new-project>.ws/_pending-plans -type f -exec grep -HnwF -e '<plan>' {} +
       ```
 
       Expected: no output. If it prints a line, correct that line by the `AGENTS.md` of the folder.
