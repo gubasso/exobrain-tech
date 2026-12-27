@@ -451,6 +451,21 @@ tracked:
       - correct the page, then advance last_checked
     dependents:
       - programming/agent-integration/authorization-boundary.md
+  - id: jplag-install
+    path: programming/greenfield-migration/contamination.md
+    last_checked: 2026-12-27
+    cadence_days: 90
+    why: >-
+      The Java version, the name of the release file, the latest release, and
+      the command-line options of JPlag change with its releases.
+    revalidate:
+      - re-read https://github.com/jplag/JPlag#download-and-installation
+      - re-read https://github.com/jplag/JPlag/releases/latest
+      - correct the Java version, the release, the file name, and the options,
+        here and in the similarity step of the runbook
+      - advance last_checked
+    dependents:
+      - programming/greenfield-migration/runbook.md
   - id: clean-room-plan-folder
     path: programming/greenfield-migration/runbook.md
     last_checked: 2026-12-27

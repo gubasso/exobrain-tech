@@ -13,9 +13,16 @@ The runner is the person or the session that follows this runbook. It opens each
 - A checkout of the source project at `<source>`, which builds and runs.
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
-- `prek`, `sdd`, and `universal-ctags` on the `PATH`, and an `exobrain` CLI with `exobrain deny-scan`.
+- The host tools `git`, `prek`, `sdd`, Universal Ctags, and an `exobrain` CLI with `exobrain deny-scan`. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
+
+  ```sh
+  for t in git prek sdd exobrain; do command -v "$t" > /dev/null || echo "missing: $t"; done
+  ctags --version 2> /dev/null | grep -q '^Universal Ctags' || echo "missing: Universal Ctags"
+  ```
+
+  If it prints a line, stop, and install the tool that the line names.
 - The setup that `exobrain doctor` checks. It exits 0, and the lines `source-checkout`, `source-tag`, and `skills-host` say `OK`. Set `EXOBRAIN_TECH` to a checkout of exobrain-tech for the first two. Land the `exobrain-clean-room` skill with `exobrain skill install --scope host` for the third. The line `skills-project` says `NOTE`, because the skill never lands in a project.
-- JPlag or Dolos on the `PATH`, when the source and the new project share a language.
+- JPlag, only when the source and the new project share a language. See [Contamination](./contamination.md#get-jplag).
 - A coding agent that can open a fresh session for each role.
 - An empty folder `<new-project>.ws/`.
 
@@ -29,7 +36,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
    Expected: `Initialized empty Git repository in .../clean-room/.git/`
 
-2. Land an sdd instance in the workspace by the sdd-setup skill. Use the profile and the sdd version that the new repository will use.
+2. Land an sdd instance in the workspace by the sdd-setup skill. Use the profile that the new repository will use. The workspace takes the version of the `sdd` of the host.
 
    - Read the skill, and run it:
 
@@ -37,7 +44,7 @@ The runner is the person or the session that follows this runbook. It opens each
      sdd skill show sdd-setup
      ```
 
-     Expected: `sdd verify` passes in the workspace after the skill runs.
+     Expected: `sdd verify` in the workspace prints a line that starts with `OK` after the skill runs.
 
    - Commit the landing, and tag it. The second tag marks the last copy of the specs:
 
@@ -50,18 +57,28 @@ The runner is the person or the session that follows this runbook. It opens each
    - List the files that sdd installed. The scans leave them out. See [Contamination](./contamination.md#the-scan-excludes).
 
      ```sh
-     git ls-tree -r --name-only sdd-landed | grep -vxE 'AGENTS\.md|\.pre-commit-config\.yaml|\.spec-driven-docs/manifest\.json' | sed 's/^/--exclude=/' > scan-excludes.txt
+     git ls-tree -r --name-only sdd-landed | grep -vxE 'AGENTS\.md|\.markdownlint-cli2\.jsonc|\.pre-commit-config\.yaml|\.spec-driven-docs/manifest\.json' | sed 's/^/--exclude=/' > scan-excludes.txt
      ```
 
      Expected: each line of `scan-excludes.txt` is `--exclude=` with the exact path of one file.
 
 3. Copy the templates of this shelf into the workspace.
 
-   ```sh
-   cp "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/{deny-list.txt,parity-map.md,name-map.md,stack-sheet.md} .
-   ```
+   - Copy the records:
 
-   Expected: `ls` prints `deny-list.txt`, `name-map.md`, `parity-map.md`, and `stack-sheet.md`.
+     ```sh
+     cp "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/{deny-list.txt,parity-map.md,name-map.md,stack-sheet.md} .
+     ```
+
+     Expected: `ls` also prints `deny-list.txt`, `name-map.md`, `parity-map.md`, and `stack-sheet.md`.
+
+   - Take the records out of the Markdown linter of the workspace. Their long lines and their placeholders fail its default rules:
+
+     ```sh
+     sed -i 's|^  "ignores": \[$|&\n    "name-map.md",\n    "parity-map.md",\n    "read-log.md",\n    "stack-sheet.md",|' .markdownlint-cli2.jsonc
+     ```
+
+     Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 4 insertions.
 
 4. Append the symbols of the source to the deny list.
 
@@ -108,6 +125,14 @@ The runner is the person or the session that follows this runbook. It opens each
      ```
 
      Expected: the hook passes on the empty bundle.
+
+   - Commit the records and the hook:
+
+     ```sh
+     git add -A && git commit -m "chore: add the records of the scans"
+     ```
+
+     Expected: no hook fails, and `git status --short` prints nothing.
 
 8. Open a fresh spec-writer session for the first conversation. The session finds its skill by discovery. See [Roles](./roles.md#how-a-session-gets-its-role).
 
@@ -197,11 +222,21 @@ The runner is the person or the session that follows this runbook. It opens each
 
 16. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. Give the acceptance tests their own command, outside the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
 
-    ```sh
-    git init ../<new-project>
-    ```
+    - Create the repository, and follow the bootstrap in it. Pin `sdd` as a dev dependency of the new repository, at the version that this command prints in the workspace:
 
-    Expected: the new repository passes its own check command, with an sdd instance and no feature code.
+      ```sh
+      git init ../<new-project> && grep '"canon_version"' .spec-driven-docs/manifest.json
+      ```
+
+      Expected: the new repository passes its own check command, with an sdd instance and no feature code.
+
+    - Make sure that both repositories landed the same version of sdd:
+
+      ```sh
+      diff <(grep '"canon_version"' .spec-driven-docs/manifest.json) <(grep '"canon_version"' ../<new-project>/.spec-driven-docs/manifest.json)
+      ```
+
+      Expected: no output. If the versions differ, follow [Contamination](./contamination.md#two-versions-of-sdd) before step 18.
 
 17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, or the read log.
 
@@ -217,7 +252,14 @@ The runner is the person or the session that follows this runbook. It opens each
       git diff --no-renames --name-only --diff-filter=D specs-copied HEAD -- _docs/specs | (cd ../<new-project> && xargs -r rm -f)
       ```
 
-    - Run `sdd verify` in the new repository. If it fails on a copied spec, the spec writer fixes the spec in the workspace, and this step runs again.
+    - Run the `sdd` that the new repository pins, in its own dev environment, and never the `sdd` of the host:
+
+      ```sh
+      (cd ../<new-project> && nix develop --command sdd verify)
+      ```
+
+      Expected: a line that starts with `OK`. If it fails on a copied spec, the spec writer fixes the spec in the workspace, and this step runs again.
+
     - Commit the specs to the trunk of the new repository by its workflow.
     - Mark the copy in the workspace:
 
@@ -225,7 +267,7 @@ The runner is the person or the session that follows this runbook. It opens each
       git tag -f specs-copied
       ```
 
-    Expected: `sdd verify` passes in the new repository.
+    Expected: `git tag --points-at HEAD` prints `specs-copied`.
 
 18. Scan the new repository for contamination.
 
@@ -350,7 +392,7 @@ The runner is the person or the session that follows this runbook. It opens each
     - Compare the two:
 
       ```sh
-      jplag -l <language> -new similarity/new -old similarity/old
+      java -jar <jplag-jar> -M RUN -l <language> -new similarity/new -old similarity/old
       ```
 
       Expected: the report shows no pair above the threshold that the operator sets. If a pair is above it, the build lead adds a slice in step 13 that names only the files of the new project. Repeat step 14, and continue from step 21.

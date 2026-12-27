@@ -38,7 +38,7 @@ The scan runs at three points:
 
 The files that a tool renders hold words of the migration vocabulary. The specs, the skills, and the configuration of sdd hold "original" and "rewrite". The skills of release-kit hold "legacy", and each `flake.lock` holds the key `original`. A scan that reads them fails on a clean repository, and no role can fix a file that its tool owns. `scan-excludes.txt` in the workspace therefore lists such files, one `--exclude=<path>` per line, and each scan of a repository passes the list.
 
-- For sdd, the list holds each file that the landing installed. It leaves out `AGENTS.md` and `.pre-commit-config.yaml`, which each project edits, and the manifest of sdd, which holds the time of the landing.
+- For sdd, the list holds each file that the landing installed. It leaves out `AGENTS.md`, `.pre-commit-config.yaml`, and the root `.markdownlint-cli2.jsonc`, which each project edits, and the manifest of sdd, which holds the time of the landing.
 - For another tool, the list holds only the files that the tool rendered whole and that the scan of the scaffold reports.
 
 An excluded file is a hole in the guard as soon as somebody edits it, so these conditions hold:
@@ -46,7 +46,7 @@ An excluded file is a hole in the guard as soon as somebody edits it, so these c
 - The list holds only exact paths. It never holds a folder or a glob.
 - An excluded file stays as its tool rendered it. A role that edits one removes its line first, from the list and from the `args` of the workspace hook, and the scan then reads the file. A role that never writes the workspace asks the spec auditor to remove the line.
 - The spec auditor in the workspace and the reviewer in the new repository compare each listed file with the commit that rendered it. `sdd verify` does not prove it, because it passes when an adopted spec changed.
-- The two repositories land the same sdd version. Otherwise, each repository has its own list, and the comparison reads the landing commit of that repository.
+- The two repositories land the same sdd version. Otherwise, each repository has its own list, as [Two versions of sdd](#two-versions-of-sdd) says.
 - The list stays in the workspace and never enters the new repository.
 
 The comparison reads two commits. For a file of sdd, it reads the tag `sdd-landed` of the workspace. For a file of another tool, it reads the commit of the new repository that `rendered-commit.txt` in the workspace names. At first, that is the trunk commit of the scaffold. The reviewer runs this command in the workspace, and it prints each listed file that differs:
@@ -78,6 +78,33 @@ A commit of its own proves only which files changed. The check of the tool gives
 A file that the project edits never enters the list. In the scaffold, the runner rewrites the word there. If a tool owns a block of that file, the runner records the edit as the tool allows. If the stack needs the word, such as `legacyPackages` in a flake, the spec auditor tunes the deny list.
 
 The handbook refuses a shorter default vocabulary, because that weakens the guard of every migration.
+
+### Two versions of sdd
+
+The workspace and the new repository each run their own `sdd`:
+
+- The workspace runs the `sdd` of the host, because the clean-room skill is a skill of a host tool. The landing, the hooks, and each `sdd` command in the workspace use that copy.
+- The new repository pins `sdd` as a dev dependency. Its landing, its hooks, and its `sdd verify` use that copy, in the dev environment of the new repository.
+
+The scaffold pins the version that the workspace landed, so one list serves both. If the host moves to a newer `sdd` during the migration, that `sdd` prints a warning in the workspace and still runs. Do not upgrade the workspace. An older `sdd` refuses to run there, so install the landed version on the host again.
+
+If the new repository lands another version, or upgrades its `sdd` during the build, it gets its own list:
+
+1. The runner writes the list from the commit that landed sdd in the new repository. The list has its own name, `scan-excludes-new.txt`:
+
+   ```sh
+   git -C ../<new-project> diff-tree -r --root --no-commit-id --name-only <landing-commit> | grep -vxE 'AGENTS\.md|\.markdownlint-cli2\.jsonc|\.pre-commit-config\.yaml|\.spec-driven-docs/manifest\.json' | sed 's/^/--exclude=/' > scan-excludes-new.txt
+   ```
+
+2. The runner adds each line for a file of another tool, such as `--exclude=flake.lock`, to that list.
+3. Each scan of the new repository reads `scan-excludes-new.txt`. The hook and the scans of the workspace keep `scan-excludes.txt`.
+4. The reviewer compares each file with the commit in `rendered-commit.txt`, and never with `sdd-landed`:
+
+   ```sh
+   sed 's/^--exclude=//' scan-excludes-new.txt | while read -r f; do git -C ../<new-project> show "$(cat rendered-commit.txt):$f" | cmp -s - "../<new-project>/$f" || echo "$f"; done
+   ```
+
+An upgrade of `sdd` in the new repository renders listed files again, so it follows the order above for a new base.
 
 ## The parity map
 
@@ -111,6 +138,15 @@ No tool proves that a clean room is clean, and a model can hold the source in it
 A rename defeats the deny list. A structural similarity audit catches a renamed copy, and it runs when the source and the new project share a language. [JPlag](https://github.com/jplag/JPlag) and [Dolos](https://dolos.ugent.be/) both compare token structure and survive renames, but only inside one language. No mature tool compares across languages, so a migration to a new language relies on the deny list, the read log, and the review.
 
 A license scan with ScanCode toolkit finds copied notices and snippets. A low score is evidence, not proof: renamed variables give surface variation, not originality.
+
+### Get JPlag
+
+JPlag is a prerequisite only for a migration inside one language. The [README of JPlag](https://github.com/jplag/JPlag#download-and-installation) and its [latest release](https://github.com/jplag/JPlag/releases/latest), both read on 2026-12-27, give these facts:
+
+- JPlag needs Java SE 25. `java -version` prints the version of the host.
+- The latest release is 6.3.0. Download its file `jplag-6.3.0-jar-with-dependencies.jar`, which is the `<jplag-jar>` of the runbook.
+- `java -jar <jplag-jar> -l <language>` runs it. The README lists the name of each language, such as `rust` or `python3`.
+- `-M RUN` writes the report `results.jplag` and opens no viewer. `java -jar <jplag-jar> -M VIEW results.jplag` opens the report in a local viewer.
 
 ## Worked scenario
 
