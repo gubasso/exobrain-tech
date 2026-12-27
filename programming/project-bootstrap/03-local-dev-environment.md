@@ -27,7 +27,9 @@ The file holds values that the developer chooses. A credential belongs behind a 
 
 ## Who owns each dependency
 
-Each dependency of a project has exactly one owner: the most specific file that declares that kind of dependency natively. What uses the dependency picks the owner. To place a dependency, ask which file is the most specific one that can declare it natively. The owners run from the most specific to the most general:
+A tool is installed where it is used, no more and no less. A project that uses it holds it as a dev dependency. A host tool that uses it needs it on the host. A tool with both uses is installed in both places, and each copy serves its own use. For example, a project pins `sdd` for its documentation hooks, and the `exobrain-clean-room` skill of the host tool `exobrain` runs the `sdd` of the host. The two copies can differ in version. A project never takes the host copy of a tool that it pins.
+
+Inside one project, each dependency has exactly one owner: the most specific file that declares that kind of dependency natively. What uses the dependency picks the owner. To place a dependency, ask which file is the most specific one that can declare it natively. The owners run from the most specific to the most general:
 
 1. The manifest of the stack holds what the code of the project uses. A Python project declares its packages in `pyproject.toml`, and `uv.lock` locks them. The same file declares the dev tools that the project itself runs, such as pytest for its test suite. A single Python script declares its packages in a PEP 723 block. Other stacks use these manifests:
 
@@ -45,7 +47,7 @@ Each dependency of a project has exactly one owner: the most specific file that 
 
    The devshell holds no git hook runner.
 
-4. The host supplies what the project does not own:
+4. The host supplies to the project what the project does not own:
 
    - `git`, the git hook runner prek, `wt`, `bash`, `awk`, `sed`, `grep`, and the coreutils
    - the tools that build environments: `nix`, `direnv`, and `uv`
@@ -57,7 +59,7 @@ Each dependency of a project has exactly one owner: the most specific file that 
 
 A project uses a host tool by name, as it uses `git`. It lists the tool once in `host-requirements.toml`, as [Host requirements](#host-requirements) says.
 
-One tool has one owner. Once one level declares a tool, no other level declares it again. The devshell gives some owners below it a runtime, such as the nodejs of a node hook or the go of a golang hook. Such a runtime is not a second owner. A manager that installs its own runtime natively owns it. uv installs the interpreter of a uv project, so neither the devshell nor the host supplies a Python to it (`project-platform:the-most-specific-native-owner-holds-each-dependency`). [uv, the interpreter, and the environment manager](../../languages/python/project-bootstrap-spec/00-toolchain-and-layout.md#uv-the-interpreter-and-the-environment-manager) states the uv convention, with the interpreter pin and the activation for each environment manager.
+Inside one project, one tool has one owner. Once one level declares a tool, no other level of the project declares it again. The devshell gives some owners below it a runtime, such as the nodejs of a node hook or the go of a golang hook. Such a runtime is not a second owner. A manager that installs its own runtime natively owns it. uv installs the interpreter of a uv project, so neither the devshell nor the host supplies a Python to it (`project-platform:the-most-specific-native-owner-holds-each-dependency`). [uv, the interpreter, and the environment manager](../../languages/python/project-bootstrap-spec/00-toolchain-and-layout.md#uv-the-interpreter-and-the-environment-manager) states the uv convention, with the interpreter pin and the activation for each environment manager.
 
 A recipe reaches a hook tool through `prek run <id>`. It reaches a tool of the manifest through the runner of the manifest, such as `uv run`, `cargo`, or `npm run`.
 

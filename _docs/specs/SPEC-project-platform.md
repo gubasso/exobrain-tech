@@ -11,6 +11,7 @@
   - [`project-platform:library-topics-stay-platform-neutral` — Library topics stay open](#project-platformlibrary-topics-stay-platform-neutral--library-topics-stay-open)
     - [Scenario: A portable chapter describes an access-control mode](#scenario-a-portable-chapter-describes-an-access-control-mode)
   - [`project-platform:the-most-specific-native-owner-holds-each-dependency` — The most specific native owner holds each dependency](#project-platformthe-most-specific-native-owner-holds-each-dependency--the-most-specific-native-owner-holds-each-dependency)
+    - [Scenario: A host tool and the project use one tool](#scenario-a-host-tool-and-the-project-use-one-tool)
     - [Scenario: A hook that prek can build](#scenario-a-hook-that-prek-can-build)
   - [`project-platform:the-host-supplies-the-hook-runner` — The host supplies the git hook runner](#project-platformthe-host-supplies-the-hook-runner--the-host-supplies-the-git-hook-runner)
     - [Scenario: A devshell lists the hook runner](#scenario-a-devshell-lists-the-hook-runner)
@@ -85,7 +86,9 @@ Verify: reviewer confirms the chapter states no operating system as a universal 
 
 ### `project-platform:the-most-specific-native-owner-holds-each-dependency` — The most specific native owner holds each dependency
 
-The project MUST give each dependency exactly one owner, the most specific file that declares it natively. `.pre-commit-config.yaml` pins each hook tool for which the hook runner builds an environment. It owns a tool that only a hook uses, even when the tool reads the files of this repository.
+A tool is installed where it is used, no more and no less. A project that uses it holds it as a dev dependency. A host tool that uses it needs it on the host. A tool with both uses is installed in both places, and each copy serves its own use.
+
+Inside the project, the project MUST give each dependency exactly one owner, the most specific file that declares it natively. A copy on the host that serves a host tool is not a second owner, and the project MUST NOT use that copy. `.pre-commit-config.yaml` pins each hook tool for which the hook runner builds an environment. It owns a tool that only a hook uses, even when the tool reads the files of this repository.
 
 `flake.nix` holds these items:
 
@@ -97,7 +100,7 @@ The project MUST give each dependency exactly one owner, the most specific file 
 
 `flake.nix` holds no language library and no hook runner. A hook that keeps `language: system` or `script` carries an `# owner:` comment with its class. A hook that calls a host tool other than a base tool, such as `hook-revisions` calling `exobrain`, takes the class `host-tool` with the owner `host`.
 
-The host supplies only these tools:
+The host supplies only these tools to the project:
 
 - `git`, `bash`, `awk`, `sed`, `grep`, and the coreutils
 - the hook runner `prek`
@@ -109,6 +112,12 @@ The project uses a host tool by name, as it uses `git`, and lists it in `host-re
 uv builds Python environments, so the host supplies it. uv owns the interpreter that it installs. The devshell holds neither uv nor a Python for a uv project. Such a project pins uv with `[tool.uv] required-version` and the interpreter patch with `.python-version`. The one Python in the flake of a uv project builds its uv2nix package. That Python is the nixpkgs interpreter of the pinned patch, and a flake check holds the two equal.
 
 The chapter that states the general rule is `programming/project-bootstrap/03-local-dev-environment.md`, "Who owns each dependency".
+
+#### Scenario: A host tool and the project use one tool
+
+- GIVEN a devshell that pins `sdd` for the documentation hooks, and a skill of the host tool `exobrain` that calls `sdd`
+- WHEN the host installs its own `sdd` for the skill
+- THEN both copies stay, the hooks run the pinned one in the devshell, and the skill runs the one of the host
 
 #### Scenario: A hook that prek can build
 

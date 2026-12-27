@@ -331,7 +331,7 @@ mapfile -t git_env_vars < <(git rev-parse --local-env-vars 2>/dev/null || :)
 bats --jobs "$(nproc)" test/
 ```
 
-Declare the backend in the project devShell beside `bats`, as `pkgs.parallel` or `pkgs.rush-parallel`, when a recipe or a hook passes `--jobs`. The backend is a project tool, so it never comes from the host.
+Declare the backend in the project devShell beside `bats`, as `pkgs.parallel` or `pkgs.rush-parallel`, when a recipe or a hook passes `--jobs`. The project uses the backend, so the project declares it and never takes a copy of the host.
 
 `rust-parallel` is not a bats backend. bats always passes GNU parallel's `{#}` job-number placeholder, and it adds `--halt now,fail=1` under `--abort`. `rust-parallel` supports neither.
 
@@ -375,7 +375,7 @@ export -f check_one
 rust-parallel -k -s -t 60 check_one ::: bin/* lib/*.sh
 ```
 
-A project that uses `rust-parallel` declares `pkgs.rust-parallel` in its own devShell. It never installs it on the host, and it never lists it in `host-requirements.toml`. A shipped script that calls `rust-parallel` at run time checks for it at the start of the command and exits with an error when it is missing.
+A project that uses `rust-parallel` declares `pkgs.rust-parallel` in its own devShell. It never takes a copy of the host, and it never lists it in `host-requirements.toml`. A shipped script that calls `rust-parallel` at run time checks for it at the start of the command and exits with an error when it is missing.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 digest-of: programming/project-bootstrap
-last-synced: 2026-12-15
+last-synced: 2026-12-27
 token-estimate: 1500
 ---
 
@@ -37,7 +37,8 @@ This tree is the source of truth for what a new project must have and in what or
   - 04 quality gates: the formatter, the linter, git hooks in two stages, the hook scopes, the reference hook sets, the hook exception classes, generated files, and the task runner.
   - 05 CI: the hook stages repeated in the devshell, each step selected by stage and group, and the CI-only checks.
   - 06 security baseline: secrets hygiene with short-lived tokens and rotation by overlap, the protected trunk of a project that agents push to, dependency audit, and the OpenSSF Scorecard.
-- Each dependency has one owner, the most specific file that declares it natively. The owners run in this order:
+- A tool is installed where it is used. A project holds a tool that it uses as a dev dependency, and the host holds a tool that a host tool uses. A tool with both uses is installed in both places, and each copy serves its own use.
+- Inside one project, each dependency has one owner, the most specific file that declares it natively. The owners run in this order:
   1. The manifest of the stack: `pyproject.toml` with `uv.lock`, a PEP 723 block, `Cargo.toml`, or `package.json`.
   2. `.pre-commit-config.yaml`, for each hook tool that the hook runner can build.
   3. The devshell, for the toolchains, the task runner, and what no owner above can declare.
