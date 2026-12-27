@@ -1,20 +1,20 @@
 ---
 name: exobrain-clean-room
-description: Gives one role of a clean-room migration its instructions, for a project that moves to a new tech stack and grows from an empty repository as if the source never existed. The roles are spec writer, spec auditor, test writer, builder, and reviewer, each in its own fresh session. Use when a session is the spec writer, the spec auditor, the test writer, the builder, or the reviewer of a clean-room migration, or when asked to rewrite a project from a spec bundle, to audit a bundle against its source, to write acceptance tests from a bundle, to build a slice from a bundle, or to review a slice with exobrain deny-scan. Triggers include clean room, clean-room migration, greenfield migration, spec bundle, parity map, name map, deny list, deny-scan, source run, and read log.
+description: Gives one role of a clean-room migration its instructions, for a project that moves to a new tech stack and grows from an empty repository as if the source never existed. The roles are spec writer, spec auditor, build lead, test writer, builder, and reviewer, each in its own fresh session. Use when a session is the spec writer, the spec auditor, the build lead, the test writer, the builder, or the reviewer of a clean-room migration, or when asked to decide which source features to keep, to plan a build from a spec bundle, to rewrite a project from a spec bundle, to audit a bundle against its source, to write acceptance tests from a bundle, to build a slice from a bundle, or to review a slice with exobrain deny-scan. Triggers include clean room, clean-room migration, greenfield migration, spec bundle, parity map, name map, deny list, deny-scan, source run, and read log.
 license: MIT
 compatibility: Needs git, sdd, and the exobrain CLI on the host. Lands at the host scope only. Reads the handbook of exobrain-tech at the tag that the host runs. Each role writes only the files that its reference names.
 ---
 
 # exobrain-clean-room
 
-Run one role of a clean-room migration, as the handbook `$EXOBRAIN_TECH/programming/greenfield-migration/README.md` states it. A session holds one role for its whole life. The brief of the session names the role and the folder `<new-project>.ws/`. That folder holds the workspace `clean-room/` and the new repository `<new-project>/`. On a host where the skill is not landed, `exobrain skill show exobrain-clean-room --file <path>` prints it, for example `--file references/builder.md`.
+Run one role of a clean-room migration, as the handbook `$EXOBRAIN_TECH/programming/greenfield-migration/README.md` states it. A session holds one role for its whole life. The brief of the session names the role and the folder `<new-project>.ws/`, and the folder of the plan where the role reads it. That folder holds the workspace `clean-room/` and the new repository `<new-project>/`. On a host where the skill is not landed, `exobrain skill show exobrain-clean-room --file <path>` prints it, for example `--file references/builder.md`.
 
 ## Sources
 
 This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read a chapter at the tag that the host runs. Where `$EXOBRAIN_TECH` holds a checkout, run `git -C "$EXOBRAIN_TECH" show <tag>:<path>`. Otherwise run `gh api "repos/gubasso/exobrain-tech/contents/<path>?ref=<tag>" -H 'Accept: application/vnd.github.raw'`.
 
-- `$EXOBRAIN_TECH/programming/greenfield-migration/clean-room-model.md`: the three spaces, the hard premises, and the six steps.
-- `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`: what each role reads, writes, and never touches.
+- `$EXOBRAIN_TECH/programming/greenfield-migration/clean-room-model.md`: the three spaces, the hard premises, the two conversations, and the flow of the work.
+- `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`: what each role reads, writes, and never touches, and the plan of the build.
 - `$EXOBRAIN_TECH/programming/greenfield-migration/runbook.md`: the order of the work, and the step of each role. The runner that it names opens each session.
 - `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`: the source run, the tests of a later slice, and the return path of a wrong rule.
 
@@ -30,12 +30,13 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 1. Read only what the reference of the role lets the role read. Each other path stays closed for the whole session, even when a tool or a person offers it.
 2. Write only what the reference of the role lets the role write.
 3. Add one line for this session to `read-log.md` of the workspace before the session ends: the date, the role, each path read, and each path written. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The read log", gives the form.
-4. State every feature and API as a plain feature of the new project, in the new name. Never mark an item as changed, redesigned, new, or kept.
-5. Never copy the deny list, the scan excludes, the parity map, the name map, or the read log into the new repository. Never land this skill there.
-6. The specs in the workspace are the master until the workspace is deleted. Never edit the copied specs in the new repository. A wrong rule takes the return path of `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule".
-7. State a finding for another role in the words of the specs. Never name the source in it, except between the two spec roles.
-8. An excluded file of `scan-excludes.txt` stays as sdd installed it. If the role must edit one, its line leaves the list first, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
-9. Commit with the workflow of the repository that the role writes, and never pass `--no-verify`.
+4. The specs say what the program does. The plan says how the build gets there. The plan refers to the specs, and the specs never refer to the plan. When they disagree, the specs win.
+5. State every feature and API as a plain feature of the new project, in the new name. Never mark an item as changed, redesigned, new, or kept.
+6. Never copy the deny list, the scan excludes, the parity map, the name map, or the read log into the new repository. Never land this skill there.
+7. The specs in the workspace are the master until the workspace is deleted. Never edit the copied specs in the new repository. A wrong rule takes the return path of `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule".
+8. State a finding for another role in the words of the specs. Never name the source in it, except between the two spec roles.
+9. An excluded file of `scan-excludes.txt` stays as sdd installed it. If the role must edit one, its line leaves the list first, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
+10. Commit with the workflow of the repository that the role writes, and never pass `--no-verify`.
 
 ## Gate
 
@@ -43,6 +44,7 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 | --------------- | ------------ |
 | spec writer     | spec-writer  |
 | spec auditor    | spec-auditor |
+| build lead      | build-lead   |
 | test writer     | test-writer  |
 | builder         | builder      |
 | reviewer        | reviewer     |
@@ -55,6 +57,7 @@ Run the one task that the gate picks, and read its file into this context first.
 
 - If the role is spec writer, read `references/spec-writer.md`.
 - If the role is spec auditor, read `references/spec-auditor.md`.
+- If the role is build lead, read `references/build-lead.md`.
 - If the role is test writer, read `references/test-writer.md`.
 - If the role is builder, read `references/builder.md`.
 - If the role is reviewer, read `references/reviewer.md`.

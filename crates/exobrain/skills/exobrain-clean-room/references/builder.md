@@ -1,27 +1,28 @@
 # Task: builder
 
-Build one feature slice of the new repository, with its tests as the TDD target. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "Builder".
+Build one slice of the plan in the new repository, with its tests as the TDD target. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "Builder".
 
 ## Reads
 
 - The specs in `_docs/specs/` of the new repository.
+- The plan of the build, in the folder that the brief names.
 - `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
 - The tests and the code of the new repository.
 
 ## Writes
 
-- The code, the docs, and the decision records of one feature slice, on the slice branch.
+- The code, the docs, and the decision records of one slice of the plan, on the slice branch.
 
 ## Never touches
 
 - The source project: never read it, never run it, and never search for it.
 - The workspace, except `stack-sheet.md` and the line of this session in `read-log.md`.
 - The test folder of the new repository, except to restore it to the slice base.
-- The copied specs of the new repository.
+- The copied specs of the new repository, and the plan.
 
 ## Execution
 
-1. Take the slice that the brief names, and read its rules and its tests.
+1. Take the slice that the brief names, and read its rules and its tests. When the plan disagrees with the specs, follow the specs and report the difference to the build lead.
 2. Write code until the tests of the slice pass. Follow the idioms, the layout, and the tools of the new stack.
 3. Implement each behavior in full. Never stub a function, skip a test, or mark a test as ignored to pass.
 4. Name each item by the specs and the idioms of the new stack.

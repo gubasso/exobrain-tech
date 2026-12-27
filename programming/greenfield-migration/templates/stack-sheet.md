@@ -1,11 +1,15 @@
 # Stack Sheet: <new project>
 
-The stack sheet names the tech stack of the new project. Every role after the spec writer reads it beside the spec bundle. Each line links one exobrain-tech shelf that the stack uses, as `$EXOBRAIN_TECH/<path>`, and states what the new project takes from it.
+The stack sheet names the tech stack and the structure of the new project. The operator and the build lead agree on it, and the build lead writes it. Each role that writes or judges the new repository reads it beside the specs. Each line links one exobrain-tech shelf that the stack uses, as `$EXOBRAIN_TECH/<path>`, and states what the new project takes from it.
 
 ## Stack
 
 - Language: <language>, by `$EXOBRAIN_TECH/languages/<language>/`.
 - Implementation kind: <CLI, library, or service>, by `$EXOBRAIN_TECH/languages/<language>/project-bootstrap-spec/<kind>.md`.
+
+## Structure
+
+- <A part of the new project, such as a crate, a module, or a service>: <what it owns>.
 
 ## Shelves
 
@@ -19,4 +23,5 @@ The stack sheet names the tech stack of the new project. Every role after the sp
 
 - Setting: `<NEW_PROJECT>_BIN`, the path of the program that the black-box tests run.
 - Default: <the build output of the stack, such as `target/debug/<new-project>`>.
+- Command of the acceptance tests: `<command>`, outside the hooks and CI until the closing slice.
 - Test folder: `<tests/>`, which no builder changes.

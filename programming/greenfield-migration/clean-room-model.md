@@ -21,7 +21,7 @@ No sandbox enforces the walls between the spaces. Fresh agent sessions with hard
 ## The hard premises
 
 - Full greenfield. The new project starts at commit one, by scaffold, bootstrap, and one feature at a time. It carries no leftover, no reference to the source, no stale comment, and no shared history.
-- Feature parity at the level of behavior. The new project does everything the program does: its resources, its functions, and its top-level APIs. It never copies an implementation detail. [Spec bundle](./spec-bundle.md) states where behavior ends.
+- A decision for each source feature. The operator keeps, changes, or drops each resource, function, and top-level API of the program, and can add new ones. A kept feature matches the program at the level of behavior. No feature copies an implementation detail. [Spec bundle](./spec-bundle.md) states where behavior ends.
 - The conventions of the new stack. The new project follows the idioms, the design patterns, the architecture, the layout, the checkers, the linters, and the tooling of its stack. Its docs, specs, decisions, and rules are all new.
 - A new name. A shared name confuses coding agents, so the new project takes a new name, and every name-bearing item follows it.
 
@@ -29,18 +29,35 @@ No sandbox enforces the walls between the spaces. Fresh agent sessions with hard
 
 A port that reads the old code carries the old design into the new stack. The new code then fights the idioms of its language, and the old shape stays where nobody can see it. A written behavior statement is the one artifact that both stacks share. The new team can then choose the design that its stack expects.
 
-A clean room also gives a record. The read log names what each session read, the deny-list scan shows that no source name crossed, and the parity map shows that no feature was lost.
+A clean room also gives a record. The read log names what each session read, the deny-list scan shows that no source name crossed, and the parity map shows that each source feature has a decision and that no kept feature was lost.
 
-## The six steps
+## The two conversations
 
-1. Spec agents read the source project and write the spec bundle in the workspace. The spec auditor fills the parity map.
-2. A stack sheet names the new tech stack, with one line per exobrain-tech shelf that the stack uses.
+The operator shapes the new program in two live conversations, one on each side of the wall. A written order cannot replace them, because the operator decides many points only when a feature or a running program is in view.
+
+On side 1, from the source to the specs, the operator talks with the spec writer, which reads the source. The spec writer lists every feature in plain words, and the operator decides what to keep, change, drop, or add. The spec writer then drafts the specs, and the operator corrects them. The spec auditor judges the whole bundle, and the operator approves it. The build side starts only after that approval.
+
+On side 2, from the specs to the new program, the operator talks with the build lead, which never reads the source. They agree on the stack and the structure, and the build lead writes the plan of the build from the specs. No code exists before the operator approves both. The slices then run one after the other, and the build does not wait for the operator. At the end, the operator tries the whole program, and each wanted change becomes a new slice. The side ends when the operator accepts the program.
+
+Both conversations are free. The handbook prescribes no grouping, no order, and no form of answer. The operator can ask for a grouping that fits the project. Side 1 requires two results: each feature has a decision, and the parity map records each decision when the operator makes it. A fresh session can then continue the conversation. Side 2 requires the two approvals: the design with the plan, and the finished program.
+
+On side 2, the operator describes the wanted behavior and never refers to the source. Feedback takes one of two routes:
+
+- A choice of code or design stays on side 2 and changes the plan.
+- A change of behavior goes to the spec writer, by [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule). The plan changes after the specs.
+
+The workspace is deleted only after the operator accepts the program, because a late change of behavior still needs the source side.
+
+## The flow of the work
+
+1. The operator and the spec writer decide each feature, and the spec writer writes the bundle in the workspace. The spec auditor judges it, and the operator approves it.
+2. The operator and the build lead agree on the design, and the build lead writes the stack sheet and the plan. The reviewer judges the plan, and the operator approves both.
 3. The new repository bootstraps, and it receives a copy of the specs. The workspace keeps the master.
 4. A fresh test writer lands the acceptance tests and the static checks. The spec auditor runs them against the source program, and a wrong rule returns to the spec writer.
-5. Fresh builders build one feature slice at a time, with the tests as their target. A reviewer judges each slice. After the last slice, the spec auditor closes the parity map.
-6. The deny-list scan runs over the bundle and over the new repository. The workspace is deleted at the end.
+5. Fresh builders build one slice of the plan at a time, with the tests as their target. A reviewer judges each slice. After the last slice, the spec auditor closes the parity map.
+6. The operator tries the program and accepts it. A closing slice adds the acceptance tests to the hooks and CI, and the close scan runs over the new repository. The plan and the workspace are deleted.
 
-[`runbook.md`](./runbook.md) turns the six steps into commands.
+[`runbook.md`](./runbook.md) turns this flow into commands.
 
 ## The risks that the prior art reports
 
@@ -64,10 +81,12 @@ The prior art shows each risk in practice:
 A team migrates `jotter`, a bash CLI that keeps notes, to a Rust CLI named `notewell`.
 
 1. The operator creates `notewell.ws/clean-room/` and lands an sdd instance in it.
-2. A spec-writer session reads `jotter` and writes the bundle: goals, a feature inventory of seven commands, EARS requirements, and the interface contract of each command. The bundle says `notewell` everywhere.
-3. The spec auditor maps each `jotter` command to its bundle feature in the parity map. One command, `jotter archive`, has no bundle feature. The auditor sends the bundle back, and the spec writer adds `notewell archive` as a plain feature.
+2. A spec-writer session reads `jotter` and lists its eight commands. The operator keeps six of them, changes the output of `jotter list`, and drops `jotter sync`. The session records each decision in the parity map. It then writes the bundle: goals, a feature inventory of seven commands, EARS requirements, and the interface contract of each command. The bundle says `notewell` everywhere.
+3. The spec auditor maps each kept or changed command to its bundle feature in the parity map. One kept command, `jotter archive`, has no bundle feature. The auditor sends the bundle back, and the spec writer adds `notewell archive` as a plain feature. The operator approves the bundle.
 4. The deny-list scan over the bundle prints one match, a stray function name of the bash source in a scenario. The spec writer rewrites the scenario in behavior terms, and the scan exits 0.
-5. The new repository bootstraps by the Rust overlay and receives a copy of the specs, and the test writer lands the tests. Builders then build one command per slice.
+5. The operator and a build-lead session agree on Rust and on one crate. The build lead writes the stack sheet and a plan of seven slices, one command per slice, with a closing slice. The operator approves both.
+6. The new repository bootstraps by the Rust overlay and receives a copy of the specs, and the test writer lands the tests. Builders then build one slice after the other.
+7. The operator tries `notewell` and asks for a `--json` flag. The spec writer adds the rule, the build lead adds a slice, and the operator then accepts the program.
 
 ## References
 

@@ -1,8 +1,8 @@
 # Greenfield Migration
 
-This shelf is the handbook for a clean-room migration: a coding agent moves a project to a new tech stack, and the new project grows from an empty repository as if the old one never existed. The new project matches every behavior of the program at its public API line. It copies no implementation detail, no test, no name, and no history. It follows the idioms, the layout, and the tooling of its own stack.
+This shelf is the handbook for a clean-room migration: a coding agent moves a project to a new tech stack, and the new project grows from an empty repository as if the old one never existed. The operator decides which features the new project keeps, changes, drops, or adds. A kept feature matches the program at its public API line. The new project copies no implementation detail, no test, no name, and no history. It follows the idioms, the layout, and the tooling of its own stack.
 
-The handbook drives the work through fresh agent sessions, one role each. Spec agents read the source project and write a spec bundle. Test writers, builders, and reviewers read only the bundle, the stack sheet, and the tests. A deny-list scan and a review of each slice hold the boundary between the two sides.
+The handbook drives the work through fresh agent sessions, one role each. The operator shapes the program in two live conversations. In the first, a spec writer reads the source project and writes a spec bundle. In the second, a build lead writes the plan of the build from that bundle. The build lead, the test writers, the builders, and the reviewers never read the source. A deny-list scan and a review of each slice hold the boundary between the two sides.
 
 ## How to use this shelf
 
@@ -15,11 +15,11 @@ The handbook drives the work through fresh agent sessions, one role each. Spec a
 
 | Chapter                                                   | One-line hook                                                                                                                    |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [Clean-room model](./clean-room-model.md)                 | The three spaces, the hard premises, why a clean room, and the risks that the prior art reports.                                 |
+| [Clean-room model](./clean-room-model.md)                 | The three spaces, the hard premises, why a clean room, the two conversations, and the risks that the prior art reports.          |
 | [Spec bundle](./spec-bundle.md)                           | What the bundle holds, the public API line, the new name with its name map, and no migration marks.                              |
 | [Tests and the source run](./tests-and-the-source-run.md) | New tests as the TDD target, the one setting for the program under test, the auditor's run, and the return path of a wrong rule. |
 | [Contamination](./contamination.md)                       | The deny list, the scan excludes, the parity map, the read log, the deny-list scan, and the similarity audit.                    |
-| [Roles](./roles.md)                                       | Each role, what it reads, what it writes, what it never touches, and who fixes each finding.                                     |
+| [Roles](./roles.md)                                       | Each role, the plan of the build, what each role reads, what it writes, what it never touches, and who fixes each finding.       |
 | [Runbook](./runbook.md)                                   | The ordered recipe, one role and one check per step.                                                                             |
 
 ## Related shelves

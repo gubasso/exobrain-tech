@@ -13,7 +13,7 @@ Non-negotiable: the knowledge product is the library — the knowledge itself. I
 
 `_docs/` is not the product. `specs/` states what binds; the Diátaxis zones (`decisions/`, `guides/`, `reference/`, `explanation/`) hold the rest. Never place a knowledge article there. Placement test: "Is this about how the KB works?" → `_docs/`; "Is this knowledge the library serves?" → the knowledge folder that owns its subject (ADR-docs-vs-library-boundary); "Is this a program the repository ships?" → `crates/`.
 
-Two boundaries bind what lives here. Private equipment identity, security posture, recovery material, credentials, and personal workflows belong in `exobrain-tech-vault`. And this repository names no planning, project-management, or workflow method (ADR-the-repository-names-no-planning-method).
+Two boundaries bind what lives here. Private equipment identity, security posture, recovery material, credentials, and personal workflows belong in `exobrain-tech-vault`. And this repository names no planning, project-management, or workflow method, except where `knowledge-base-boundary:no-method-is-named` states one exception (ADR-the-repository-names-no-planning-method).
 
 ## Documentation canon
 

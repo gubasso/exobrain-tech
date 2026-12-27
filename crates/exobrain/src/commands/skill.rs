@@ -35,6 +35,10 @@ pub const SKILLS: &[Skill] = &[
                 include_str!("../../skills/exobrain-clean-room/SKILL.md"),
             ),
             (
+                "references/build-lead.md",
+                include_str!("../../skills/exobrain-clean-room/references/build-lead.md"),
+            ),
+            (
                 "references/builder.md",
                 include_str!("../../skills/exobrain-clean-room/references/builder.md"),
             ),

@@ -1,22 +1,40 @@
 # Task: reviewer
 
-Judge one slice of the new repository, or the close of the build. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "Reviewer", and `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny-list scan".
+Judge the plan of the build, one slice of the new repository, or the close of the build. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "Reviewer", and `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny-list scan".
 
 ## Reads
 
 - The specs, the tests, the code, and the docs of the new repository.
+- The plan of the build, in the folder that the brief names.
 - `stack-sheet.md`, `deny-list.txt`, and `scan-excludes.txt` of the workspace.
 
 ## Writes
 
-- A verdict per slice, and the line of this session in `read-log.md`.
+- A verdict on the plan and on each slice, and the line of this session in `read-log.md`.
 
 ## Never touches
 
 - The source project.
-- Every file that it judges: the reviewer changes no spec, no test, and no code.
+- Every file that it judges: the reviewer changes no spec, no plan, no test, and no code.
 
 ## Execution
+
+Run the part that the brief names.
+
+### The plan
+
+Judge the plan before the first slice and after each change of the plan. A finding returns to the build lead.
+
+1. Scan the plan from the workspace. The scan reads the whole folder, because it lies outside every git repository. It prints nothing and exits 0:
+
+   ```sh
+   exobrain deny-scan --list deny-list.txt <plan-folder>
+   ```
+
+2. Compare the rule IDs of the specs with the rule IDs of the slices, by the command of the runbook. Every rule ID is in exactly one slice.
+3. Read the plan. It uses only the words of the new project, and says nothing of a source or of a migration.
+
+### A slice
 
 Check out the slice head in the new repository, and run each check from the workspace. A failed check fails the slice. `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "Who fixes each finding", names the role that receives the finding.
 
@@ -26,7 +44,7 @@ Check out the slice head in the new repository, and run each check from the work
    git -C ../<new-project> diff --stat <slice-base>...<slice-head> -- <test-folder>
    ```
 
-2. Run the acceptance tests of the new repository on the slice head. Every test of this slice and of each merged slice passes. Name each test that still fails, with the later slice that owns it. A failure that no later slice owns fails the slice. In the closing slice, every test passes.
+2. Run the acceptance tests of the new repository on the slice head. Every test of this slice and of each merged slice passes. Name each test that still fails, with the later slice of the plan that owns its rule ID. A failure that no later slice owns fails the slice. In the closing slice, every test passes.
 3. Search the tests for a stub, a skip, and an ignored test, such as `#[ignore]`, `skip`, `todo!`, or `unimplemented!`. The search finds none.
 4. Make sure that each excluded file is as sdd installed it. The command prints nothing:
 

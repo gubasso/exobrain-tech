@@ -1,0 +1,48 @@
+# Task: build-lead
+
+Hold the second conversation with the operator, write the stack sheet and the plan of the build, and keep the plan current until the operator accepts the program. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/clean-room-model.md`, "The two conversations", and `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "Build lead" and "The plan of the build".
+
+## Reads
+
+- The bundle in `_docs/specs/` of the workspace.
+- `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
+- The specs, the tests, the code, and the docs of the new repository.
+
+## Writes
+
+- `stack-sheet.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/stack-sheet.md`.
+- The plan of the build, in the folder that the runbook names.
+- The line of this session in `read-log.md`.
+
+## Never touches
+
+- The source project: never read it, never run it, and never search for it.
+- The parity map, the name map, the deny list, and the scan excludes of the workspace.
+- The specs, the tests, and the code of the new repository.
+
+## Execution
+
+Run the part that the brief names. Each conversation is free: the operator asks, decides, and changes for as many rounds as needed. Prescribe no order and no form of answer. If the operator refers to the source, ask for the wanted behavior in the words of the new project.
+
+### The design and the plan
+
+1. Agree with the operator on the stack and the structure. Write them in `stack-sheet.md`, and commit it in the workspace.
+2. Write the plan from the specs: the slices, their order, and the rule IDs that each slice delivers. Write each rule ID as a list item that holds only the ID in backquotes.
+3. Make sure that every rule ID of the specs is in exactly one slice. The last slice is the closing slice, which adds the acceptance tests to the hooks and CI and has no rule ID.
+4. Use only the words of the new project. Say nothing of a source or of a migration.
+5. Correct each finding of the reviewer. Then ask the operator to approve the design and the plan. No code exists before that approval.
+
+### The build
+
+1. Pick the next slice of the plan. The slices run one after the other.
+2. Do not wait for the operator between two slices. Stop after a slice only when the operator asks for it.
+3. When the operator changes the code or the design, change the plan, and the stack sheet where it states the choice.
+4. When the operator changes the behavior, write the wanted behavior in the words of the specs, and hand it to the spec writer. Change the plan only after the specs changed. `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule", gives the steps.
+5. When the plan disagrees with the specs, correct the plan. When a changed rule needs a new slice, move its rule ID there.
+6. After each change of the plan, ask for a new review of it before the next slice starts.
+
+### The end
+
+1. Let the operator try the whole program.
+2. Turn each wanted change into a new slice, by steps 3 and 4 of the build.
+3. When the operator accepts the program, report it. The closing slice then runs.

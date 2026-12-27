@@ -20,11 +20,12 @@ The deny list names the source, so it never enters the new repository. It lives 
 
 ## The deny-list scan
 
-`exobrain deny-scan --list <file> [--exclude <pathspec>...] [<path>...]` matches the deny list against the files that git tracks under each path. It prints each match as `<file>:<line>: <entry>` on stderr, and it exits 0 with no match and 1 with a match.
+`exobrain deny-scan --list <file> [--exclude <pathspec>...] [<path>...]` matches the deny list against the files under each path. It prints each match as `<file>:<line>: <entry>` on stderr, and it exits 0 with no match and 1 with a match.
 
-The scan runs at two points:
+The scan runs at three points:
 
 - In the workspace, the published `deny-scan` hook runs it on each commit over the bundle and the stack sheet.
+- On the plan of the build, the reviewer runs it before the first slice and after each change of the plan. The plan folder lies outside every git repository, so the scan reads the whole folder. In a folder inside a repository, it reads only the tracked files.
 - On the new repository, the reviewer runs it from the workspace on each slice and once at the close, with the slice head checked out. The list stays outside the new repository.
 
 ## The scan excludes
@@ -49,24 +50,26 @@ The handbook refuses a shorter default vocabulary, because that weakens the guar
 
 ## The parity map
 
-The parity map maps each source feature to its bundle feature, with the test that proves it. The spec auditor fills it and proves with it that every feature made it. [`templates/parity-map.md`](./templates/parity-map.md) is its skeleton.
+The parity map records the decision of each source feature, and maps the feature to its bundle feature and to the test that proves it. The decision is `kept`, `changed`, or `dropped`. A feature that the operator adds has the decision `added` and no source feature. The map lets a fresh session continue the first conversation, and it proves that every kept feature is in the new program. [`templates/parity-map.md`](./templates/parity-map.md) is its skeleton.
 
 The spec auditor names the test of each row before the build, and marks each row as proven after the last slice:
 
-1. At the audit of the bundle, the auditor writes one row per source feature and sets it to `open`.
-2. At the source run, the auditor writes the test of each row. A row with no test returns to the test writer.
-3. After the last slice, a fresh auditor session runs every test on the new program, and sets each row with passing tests to `proven`. A row that stays `open` starts another slice.
+1. In the first conversation, the spec writer writes one row per feature, and saves each decision when the operator makes it.
+2. At the audit of the bundle, the auditor makes sure that no source feature lacks a row. The auditor writes the bundle feature and the rule ID of each row, and sets it to `open`. A dropped feature has `-` in these columns.
+3. At the source run, the auditor writes the test of each row. A row with no test returns to the test writer.
+4. After the last slice, a fresh auditor session runs every test on the new program, and sets each row with passing tests to `proven`. A row that stays `open` starts another slice.
 
 The map names the source, so the builder and the reviewer cannot edit it. The handbook refuses an auditor session after each slice. The reviewer already runs the tests on each slice, so the extra session finds little.
 
-The parity map lives only in the workspace, never in the bundle, because it names the source. A notation of added, modified, and removed rows fits here, and only here. The name map, [`templates/name-map.md`](./templates/name-map.md), sits beside it.
+The parity map lives only in the workspace, never in the bundle, because it names the source. The new project never learns what changed. The name map, [`templates/name-map.md`](./templates/name-map.md), sits beside it.
 
 ## The read log
 
 The read log records what each session read: one line per session, with its role, its date, and the paths that it opened. A session that reads the source and then writes the new repository breaks the clean room, and the read log shows it.
 
 ```text
-2027-01-04 spec-writer  read: ../jotter/  wrote: _docs/specs/
+2027-01-04 spec-writer  read: ../jotter/  wrote: _docs/specs/ parity-map.md
+2027-01-07 build-lead   read: _docs/specs/  wrote: stack-sheet.md, the plan
 2027-01-09 test-writer  read: _docs/specs/ stack-sheet.md  wrote: ../notewell/tests/
 ```
 

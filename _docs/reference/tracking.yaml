@@ -451,3 +451,22 @@ tracked:
       - correct the page, then advance last_checked
     dependents:
       - programming/agent-integration/authorization-boundary.md
+  - id: clean-room-plan-folder
+    path: programming/greenfield-migration/runbook.md
+    last_checked: 2026-12-27
+    cadence_days: 90
+    why: >-
+      The runbook names the _pending-plans/ folder as the place of the plan of
+      a new project. The dependency is temporary, and a proper place or tool
+      must replace it.
+    revalidate:
+      - ask the operator whether a proper place or tool for the plan of a new
+        project exists
+      - where one exists, name it in the runbook, and remove the warning, the
+        exception in knowledge-base-boundary:no-method-is-named, and this
+        entry
+      - where none exists, make sure that the runbook is still the only page
+        that names the folder and that its warning is there
+      - advance last_checked
+    dependents:
+      - _docs/specs/SPEC-knowledge-base-boundary.md

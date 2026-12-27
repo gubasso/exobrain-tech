@@ -1,22 +1,24 @@
 # Spec Bundle
 
-The spec bundle is the written statement of behavior that the new project is built from. Spec agents write it in the sdd instance of the clean-room workspace, from the source project. Every later role reads the bundle and never the source. [`templates/spec-bundle.md`](./templates/spec-bundle.md) is its skeleton.
+The spec bundle is the written statement of behavior that the new project is built from. The spec writer writes it in the sdd instance of the clean-room workspace, from the source project and the decisions of the operator. Every later role reads the bundle and never the source. [`templates/spec-bundle.md`](./templates/spec-bundle.md) is its skeleton.
 
 ## What the bundle holds
 
 - Goals: what the program is for, in one paragraph.
 - Non-goals: what the program never does.
-- A feature inventory: one line per feature, at the level of a resource, a function, or a top-level API.
+- A feature inventory: one line per feature, at the level of a resource, a function, or a top-level API. It holds each feature that the operator kept, changed, or added, and says nothing of a dropped one.
 - Behavior requirements in EARS form, each with its stable rule ID and its GIVEN/WHEN/THEN scenarios. EARS, the Easy Approach to Requirements Syntax, phrases each rule with one trigger and one response.
 - The interface contracts of the public API line, one per interface, from `sdd template interface-contract`.
 
 The bundle holds no implementation detail. It names no source identifier, no source path, no source file layout, and no old name. A requirement states what a caller sees, never how the program produces it. The spec writer states the contract of a callee before the contracts of its callers, because a fix to a callee contract otherwise breaks each caller spec.
 
+The specs say what the program does. The plan of the build says how the build gets there. The plan refers to the specs, and the specs never refer to the plan.
+
 The bundle uses the sdd conventions as they are. A requirement carries a `Verify:` line, a schema or a fixture sits in the `SPEC-<domain>/` companion folder of its spec, and the coverage markers `SATISFIES` and `VERIFIES <rule-id>` tie code and tests to rules in the new repository.
 
 ## The public API line
 
-Anything that a user or a script parses is behavior, and the new project must match it:
+Anything that a user or a script parses is behavior. For a kept feature, the new project must match it:
 
 - commands and flags
 - exit codes
@@ -43,11 +45,11 @@ The bundle states each item only in its new form. The old form lives in the name
 
 No item is marked as changed, redesigned, new, or kept. The bundle states every feature and every API as a plain feature that was always there. The new project never learns that it comes from a migration, and never learns which feature existed before. Its decision records hold only its own choices, as the records of a fresh project do.
 
-A delta notation of added, modified, and removed items fits only the parity map of the workspace. The bundle never carries one.
+The decision of each feature, kept, changed, dropped, or added, lives only in the parity map of the workspace. The bundle never carries one.
 
 ## Worked scenario
 
-The source `jotter` reads `JOTTER_DIR` and writes notes as files with a `.jot` extension. Its `list` command prints one line per note, and a script of its users parses that line.
+The operator keeps the `list` command of the source. The source `jotter` reads `JOTTER_DIR` and writes notes as files with a `.jot` extension. Its `list` command prints one line per note, and a script of its users parses that line.
 
 1. The spec writer reads `jotter list` and its output.
 2. The spec writer writes this requirement in the bundle:

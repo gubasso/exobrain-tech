@@ -12,6 +12,7 @@
     - [Scenario: An input is added without a lock entry](#scenario-an-input-is-added-without-a-lock-entry)
   - [`knowledge-base-boundary:no-method-is-named` — The repository names no planning method](#knowledge-base-boundaryno-method-is-named--the-repository-names-no-planning-method)
     - [Scenario: The work waiting on this repository is tracked elsewhere](#scenario-the-work-waiting-on-this-repository-is-tracked-elsewhere)
+    - [Scenario: A second page names the plan folder](#scenario-a-second-page-names-the-plan-folder)
   - [`knowledge-base-boundary:a-retired-name-does-not-return` — A retired name does not return](#knowledge-base-boundarya-retired-name-does-not-return--a-retired-name-does-not-return)
     - [Scenario: A removed dependency is reintroduced by a later change](#scenario-a-removed-dependency-is-reintroduced-by-a-later-change)
   - [`knowledge-base-boundary:private-material-stays-in-the-vault` — Private material stays in the vault](#knowledge-base-boundaryprivate-material-stays-in-the-vault--private-material-stays-in-the-vault)
@@ -73,13 +74,21 @@ Verify: `jq -e 'del(.nodes.root) | [.nodes[] | .locked.rev] | all(type == "strin
 
 Outside the decision log, this repository MUST NOT name a planning, project-management, or workflow method as a dependency, a tool, a schema source, or a link target.
 
+One exception holds. The clean-room runbook, `programming/greenfield-migration/runbook.md`, names the `_pending-plans/` folder as the place where the plan of a new project lives. That page MUST be the only one outside `_docs/` that names the folder, and it MUST warn that the location is temporary. The exception covers the folder name and no method, tool, or schema. It ends when a proper place or tool holds the plan (ADR-the-clean-room-plan-lives-in-the-pending-plans-folder).
+
 #### Scenario: The work waiting on this repository is tracked elsewhere
 
 - GIVEN a planning record kept outside this checkout
 - WHEN a change here cites what that record holds
 - THEN it states the work and never the method that shapes it, because naming the method makes every consumer of this repository inherit the choice
 
-Verify: reviewer confirms the change names no method
+#### Scenario: A second page names the plan folder
+
+- GIVEN the runbook that names the `_pending-plans/` folder with its warning
+- WHEN a role chapter or a skill also names the folder
+- THEN the change is rejected, and the second page says that the runbook names the folder
+
+Verify: reviewer confirms the change names no method, and `git grep -l _pending-plans -- ':(exclude)_docs' ':(exclude)CHANGELOG.md'` prints only `programming/greenfield-migration/runbook.md`
 
 ### `knowledge-base-boundary:a-retired-name-does-not-return` — A retired name does not return
 

@@ -14,7 +14,7 @@ Land the acceptance tests and the static checks of the new repository, before th
 ## Never touches
 
 - The source project, and any output of it.
-- The parity map, the name map, the deny list, and the code of the new repository.
+- The parity map, the name map, the deny list, the plan of the build, and the code of the new repository.
 
 ## Execution
 

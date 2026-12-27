@@ -2,15 +2,17 @@
 
 This runbook takes a source project to a new project on a new tech stack, from an empty workspace to the last build slice and the removal of the workspace. It covers the clean-room procedure only. The scaffold of the new repository follows [project bootstrap](../project-bootstrap/runbook.md), and the chapters of this shelf hold the reasons.
 
-The steps use `<source>` for the checkout of the source project, `<new-project>` for the new name, and `<new-project>.ws/` for the folder that holds the workspace and the new repository. Each command runs in `<new-project>.ws/clean-room/` unless the step names another folder. The steps write `_docs/` for the documentation root of the `knowledge-base` profile of sdd. With the `codebase` profile, write `docs/` instead.
+The steps use `<source>` for the checkout of the source project, `<new-project>` for the new name, and `<new-project>.ws/` for the folder that holds the workspace and the new repository. They use `<plan-folder>` for `<new-project>.ws/_pending-plans/`, which holds the plan of the build. Each command runs in `<new-project>.ws/clean-room/` unless the step names another folder. The steps write `_docs/` for the documentation root of the `knowledge-base` profile of sdd. With the `codebase` profile, write `docs/` instead.
 
-The runner is the person or the session that follows this runbook. It opens each role session and does each step that names no role.
+Warning: the location of `<plan-folder>` is temporary. A proper place or tool will replace it, and this page is the only one that names it.
+
+The runner is the person or the session that follows this runbook. It opens each role session and does each step that names no role. The operator is the person who owns the new project and makes its decisions.
 
 ## Prerequisites
 
 - A checkout of the source project at `<source>`, which builds and runs.
 - A new name for the new project, which no name-bearing item of the source uses.
-- A chosen tech stack that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
+- A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
 - `git`, `prek`, `sdd`, `universal-ctags`, and the `exobrain` CLI on the `PATH`, with `exobrain deny-scan`.
 - The `exobrain-clean-room` skill at the host scope, which `exobrain skill install --scope host` lands.
 - JPlag or Dolos on the `PATH`, when the source and the new project share a language.
@@ -107,31 +109,93 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: the hook passes on the empty bundle.
 
-8. Open a fresh spec-writer session with this brief. The session finds its skill by discovery. See [Roles](./roles.md#how-a-session-gets-its-role).
+8. Open a fresh spec-writer session for the first conversation. The session finds its skill by discovery. See [Roles](./roles.md#how-a-session-gets-its-role).
 
    ```text
-   You are the spec writer of the clean-room migration in <new-project>.ws/. The source is <source>.
+   You are the spec writer of the clean-room migration in <new-project>.ws/. The source is <source>. Start with the inventory.
    ```
 
-   Expected: the session writes the bundle in `_docs/specs/` from [`templates/spec-bundle.md`](./templates/spec-bundle.md), fills `name-map.md`, and adds its line to `read-log.md`. Each commit passes the `deny-scan` hook.
+   The spec writer lists every feature of the source in plain words. The operator decides in the conversation what to keep, change, drop, or add. The conversation is free. See [Clean-room model](./clean-room-model.md#the-two-conversations).
 
-9. Open a fresh spec-auditor session for the audit of the bundle. It fills the columns `Source feature`, `Bundle feature`, and `Rule ID` of `parity-map.md`, and sets `State` to `open`. It judges the abstraction level and the contamination of the bundle.
+   Expected: each feature has a row in `parity-map.md` with its `Source feature` and its `Decision`. The spec writer saves each decision when the operator makes it. `grep -c '| undecided ' parity-map.md` prints `0`.
+
+9. Write the specs in the same conversation. A fresh spec-writer session can continue from `parity-map.md`.
 
    ```text
-   You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the audit.
+   You are the spec writer of the clean-room migration in <new-project>.ws/. The source is <source>. Continue with the specs.
    ```
 
-   Expected: every row of `parity-map.md` names a bundle feature, and the auditor accepts the bundle. If the auditor has a finding, return to step 8 with it.
+   The spec writer drafts the specs, shows the behavior with examples, and asks its open questions. The operator corrects them until they are accepted.
 
-10. Write the stack sheet. Fill `stack-sheet.md` with one line per exobrain-tech shelf that the new stack uses.
+   Expected: the bundle is in `_docs/specs/`, in the form of [`templates/spec-bundle.md`](./templates/spec-bundle.md). `name-map.md` is filled, and `read-log.md` has the line of the session. Each commit passes the `deny-scan` hook.
 
-    ```sh
-    "$EDITOR" stack-sheet.md
+10. Open a fresh spec-auditor session for the final review of the whole bundle. It makes sure that every source feature has a row. It fills the columns `Bundle feature` and `Rule ID` of `parity-map.md`, and sets `State` to `open`. It judges the abstraction level and the contamination of the bundle.
+
+    ```text
+    You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the audit.
     ```
 
-    Expected: each line of the sheet links a path that exists under `$EXOBRAIN_TECH`.
+    Expected: each kept, changed, or added feature names a bundle feature, and the auditor accepts the bundle. If the auditor finds a feature with no row, return to step 8. If it has another finding, return to step 9.
 
-11. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. Give the acceptance tests their own command, outside the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
+11. Approve the bundle. The operator reads the specs, and tags the approved commit. The build side starts only after this step.
+
+    ```sh
+    git tag -f bundle-approved
+    ```
+
+    Expected: `git tag` prints `bundle-approved`. If the operator wants a change, return to step 9.
+
+12. Open a fresh build-lead session for the second conversation. The operator and the build lead agree on the stack and the structure of the new project. The build lead writes `stack-sheet.md`, with one line per exobrain-tech shelf that the stack uses.
+
+    ```text
+    You are the build lead of the clean-room migration in <new-project>.ws/. Start with the design.
+    ```
+
+    From this step on, the operator describes the wanted behavior and never refers to the source.
+
+    Expected: each line of the sheet links a path that exists under `$EXOBRAIN_TECH`, and the commit passes the `deny-scan` hook.
+
+13. Write the plan of the build in `<plan-folder>`, in the same conversation. The build lead writes it from the specs and the stack sheet: the slices, their order, and the rule IDs that each slice delivers. See [Roles](./roles.md#the-plan-of-the-build).
+
+    ```sh
+    mkdir -p <plan-folder>
+    ```
+
+    Expected: each slice lists its rule IDs as list items, and each item holds only one rule ID in backquotes. The last slice is the closing slice, which has no rule ID.
+
+14. Open a fresh reviewer session for the plan. Repeat this step after each change of the plan, before the next slice starts.
+
+    ```text
+    You are the reviewer of the clean-room migration in <new-project>.ws/. Judge the plan in <plan-folder>.
+    ```
+
+    - Scan the plan:
+
+      ```sh
+      exobrain deny-scan --list deny-list.txt <plan-folder>
+      ```
+
+      Expected: no output, and the exit code is 0.
+
+    - Compare the rule IDs of the specs with the rule IDs of the slices:
+
+      ```sh
+      diff <(git diff --name-only --diff-filter=d sdd-landed HEAD -- '_docs/specs/SPEC-*.md' | xargs grep -hoP '^### `\K[^`]+' | sort) <(grep -rhoP '^\s*- `\K[a-z0-9-]+:[a-z0-9-]+(?=`$)' <plan-folder> | sort)
+      ```
+
+      Expected: no output, because every rule ID is in exactly one slice.
+
+    If a check fails, the build lead corrects the plan in step 13.
+
+15. Approve the design and the plan. The operator reads both, and tags the commit of the stack sheet. No code exists before this step.
+
+    ```sh
+    git tag -f design-approved
+    ```
+
+    Expected: `git tag` prints `design-approved`. If the operator wants another design, return to step 12. If the operator wants another plan, return to step 13.
+
+16. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. Give the acceptance tests their own command, outside the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
 
     ```sh
     git init ../<new-project>
@@ -139,7 +203,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: the new repository passes its own check command, with an sdd instance and no feature code.
 
-12. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, or the read log.
+17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, or the read log.
 
     - Copy each spec file that changed since the last copy:
 
@@ -163,7 +227,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: `sdd verify` passes in the new repository.
 
-13. Scan the new repository for contamination.
+18. Scan the new repository for contamination.
 
     ```sh
     exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>
@@ -171,7 +235,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: no output, and the exit code is 0. If the scan prints a match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it.
 
-14. Open a fresh test-writer session. It reads only the specs and the stack sheet, and it lands the tests on the trunk before the first build slice. See [Tests and the source run](./tests-and-the-source-run.md).
+19. Open a fresh test-writer session. It reads only the specs and the stack sheet, and it lands the tests on the trunk before the first build slice. See [Tests and the source run](./tests-and-the-source-run.md).
 
     ```text
     You are the test writer of the clean-room migration in <new-project>.ws/.
@@ -179,30 +243,30 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: the tests of the new repository run and fail, because no feature code exists. Each test names the rule ID that it checks.
 
-15. Open a fresh spec-auditor session for the source run. It fills the `Test` column of `parity-map.md`. It sets the one setting for the program under test to a wrapper of the source program, which applies the name map, and runs the new black-box tests.
+20. Open a fresh spec-auditor session for the source run. It fills the `Test` column of `parity-map.md`. It sets the one setting for the program under test to a wrapper of the source program, which applies the name map, and runs the new black-box tests.
 
     ```text
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the source run.
     ```
 
-    Expected: every row of `parity-map.md` names a test, and every test passes against the source program.
+    Expected: every row of `parity-map.md` with a rule ID names a test. The test of each kept feature passes against the source program. The auditor lists each failed test of a changed or added feature as an expected difference, by its row.
 
-    - If a row has no test, return to step 14 with the row in the words of the specs.
-    - If a test fails and the rule is wrong, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
-    - If a test fails and the rule is right, return to step 14 with the test. Then run this step again.
+    - If a row has no test, return to step 19 with the row in the words of the specs.
+    - If any other test fails and the rule is wrong, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
+    - If any other test fails and the rule is right, return to step 19 with the test. Then run this step again.
 
-16. Open a fresh builder session for one feature slice. It reads the specs, the stack sheet, and the tests, and it never reads the source.
+21. Open a fresh builder session for the next slice of the plan. The build lead picks the slice. The builder reads the specs, the plan, the stack sheet, and the tests, and it never reads the source.
 
     ```text
-    You are the builder of the clean-room migration in <new-project>.ws/. Build the slice of these rules: <rule IDs>.
+    You are the builder of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Build the slice <slice>.
     ```
 
-    Expected: the tests of the slice pass on the slice branch. If the builder reports a wrong rule or a wrong test, open the reviewer of step 17 for that report.
+    Expected: the tests of the slice pass on the slice branch. If the builder reports a wrong rule or a wrong test, open the reviewer of step 22 for that report.
 
-17. Open a fresh reviewer session, with the slice head checked out in the new repository. It judges the slice. See [Roles](./roles.md#reviewer).
+22. Open a fresh reviewer session, with the slice head checked out in the new repository. It judges the slice. See [Roles](./roles.md#reviewer).
 
     ```text
-    You are the reviewer of the clean-room migration in <new-project>.ws/. Judge the slice <slice-base>...<slice-head>.
+    You are the reviewer of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Judge the slice <slice-base>...<slice-head>.
     ```
 
     - Compare the test folder between the slice base and the slice head:
@@ -213,7 +277,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output.
 
-    - Run the acceptance tests of the new repository. Expected: every test of this slice and of each merged slice passes, and none is a stub, a skip, or an ignored test. The reviewer names each test that still fails with the later slice that owns it.
+    - Run the acceptance tests of the new repository. Expected: every test of this slice and of each merged slice passes, and none is a stub, a skip, or an ignored test. The reviewer names each test that still fails, with the later slice of the plan that owns its rule ID.
     - Make sure that each excluded file is as sdd installed it:
 
       ```sh
@@ -230,25 +294,30 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output, and the exit code is 0.
 
-    If the slice fails, return to step 16 with the finding. If the finding is a wrong rule, a wrong test, or a word of the deny list, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it first.
+    If the slice fails, return to step 21 with the finding. If the finding is a wrong rule, a wrong test, or a word of the deny list, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it first.
 
-18. Merge the slice by the workflow of the new repository. Return to step 16 for the next slice, until every planned slice is merged.
+23. Merge the slice by the workflow of the new repository. Return to step 21 for the next slice, until every planned slice except the closing slice is merged.
 
     ```sh
     git -C ../<new-project> branch --no-merged
     ```
 
-    Expected: no output, and no planned slice is left.
+    Expected: no output.
 
-19. Open a fresh spec-auditor session to close the parity map. It runs every test of the new repository on the new program, and sets the `State` of each row with passing tests to `proven`.
+    The build does not wait for the operator. The build lead stops after each slice only when the operator asks for it. The operator can step in at any time, try the program, and change the plan or the behavior:
+
+    - If the operator changes the code or the design, the build lead changes the plan in step 13, and the stack sheet where it states the choice.
+    - If the operator changes the behavior, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule). The plan changes after the specs.
+
+24. Open a fresh spec-auditor session to close the parity map. It runs every test of the new repository on the new program, and sets the `State` of each row with passing tests to `proven`.
 
     ```text
     You are the spec auditor of the clean-room migration in <new-project>.ws/. Close the parity map.
     ```
 
-    Expected: `grep -c '| open ' parity-map.md` prints `0`. If a row stays `open`, return to step 16 with a slice for its rule.
+    Expected: `grep -c '| open ' parity-map.md` prints `0`. If a row stays `open`, the build lead adds a slice for its rule in step 13. Repeat step 14, and continue from step 21.
 
-20. Run the similarity audit if the source and the new project share a language. Skip this step for a new language. See [Contamination](./contamination.md#the-similarity-audit).
+25. Run the similarity audit if the source and the new project share a language. Skip this step for a new language. See [Contamination](./contamination.md#the-similarity-audit).
 
     - Export the source as the old submission:
 
@@ -268,25 +337,35 @@ The runner is the person or the session that follows this runbook. It opens each
       jplag -l <language> -new similarity/new -old similarity/old
       ```
 
-      Expected: the report shows no pair above the threshold that the operator sets. If a pair is above it, return to step 16 with a slice that names only the files of the new project. Then continue from step 19.
+      Expected: the report shows no pair above the threshold that the operator sets. If a pair is above it, the build lead adds a slice in step 13 that names only the files of the new project. Repeat step 14, and continue from step 21.
 
-21. Open a fresh builder session for the closing slice. It adds the command of the acceptance tests to the hooks and CI of the new repository.
+26. Try the whole program. The operator runs it, in a free conversation with the build lead, for as many rounds as needed.
 
     ```text
-    You are the builder of the clean-room migration in <new-project>.ws/. Build the closing slice: add the acceptance tests to the hooks and CI.
+    You are the build lead of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. The operator tries the program.
+    ```
+
+    Each change that the operator wants becomes a new slice of the plan, by the two routes of step 23. Repeat step 14, and continue from step 21.
+
+    Expected: the operator accepts the program. The workspace stays until then, because a late change of behavior needs the source side.
+
+27. Open a fresh builder session for the closing slice. It adds the command of the acceptance tests to the hooks and CI of the new repository.
+
+    ```text
+    You are the builder of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Build the closing slice: add the acceptance tests to the hooks and CI.
     ```
 
     Expected: the hooks run every acceptance test on the slice branch, and they pass.
 
-22. Open a fresh reviewer session for the closing slice. It repeats each check of step 17.
+28. Open a fresh reviewer session for the closing slice. It repeats each check of step 22.
 
     ```text
-    You are the reviewer of the clean-room migration in <new-project>.ws/. Judge the closing slice <slice-base>...<slice-head>.
+    You are the reviewer of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Judge the closing slice <slice-base>...<slice-head>.
     ```
 
-    Expected: every test passes with no exception, and the two scan commands print nothing. If a check fails, return to step 21 with the finding.
+    Expected: every test passes with no exception, and the two scan commands print nothing. If a check fails, return to step 27 with the finding.
 
-23. Merge the closing slice by the workflow of the new repository.
+29. Merge the closing slice by the workflow of the new repository.
 
     ```sh
     git -C ../<new-project> branch --no-merged
@@ -294,15 +373,23 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: no output.
 
-24. Run the close scan over the whole trunk of the new repository, in the reviewer session of step 22.
+30. Run the close scan over the whole trunk of the new repository, in the reviewer session of step 28.
 
     ```sh
     exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>
     ```
 
-    Expected: no output, and the exit code is 0. If the scan prints a match, return to step 21 with the finding.
+    Expected: no output, and the exit code is 0. If the scan prints a match, return to step 27 with the finding.
 
-25. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, and the read log with no prompt. Make sure that step 24 passed first.
+31. Delete the plan. `rm -rf` deletes the plan with no prompt. Its work is merged, and the specs stay in the new repository. Make sure that step 30 passed first.
+
+    ```sh
+    rm -rf <plan-folder>
+    ```
+
+    Expected: no output.
+
+32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, and the read log with no prompt. Make sure that step 30 passed first.
 
     ```sh
     rm -rf clean-room
@@ -310,7 +397,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: no output.
 
-26. Verify the result from `<new-project>.ws/`.
+33. Verify the result from `<new-project>.ws/`.
 
     ```sh
     ls
@@ -320,7 +407,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
 ## Reference
 
-- [Clean-room model](./clean-room-model.md): the three spaces and the six steps.
+- [Clean-room model](./clean-room-model.md): the three spaces, the two conversations, and the flow of the work.
 - [Spec bundle](./spec-bundle.md): what the spec writer writes.
 - [Tests and the source run](./tests-and-the-source-run.md): the tests rule, the source run, and the return path of a wrong rule.
 - [Contamination](./contamination.md): the deny list, the maps, the read log, and the audits.

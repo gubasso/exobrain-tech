@@ -125,6 +125,7 @@ fn skill_prints_the_embedded_skills_carries_each_clean_room_role() {
     for role in [
         "spec-writer",
         "spec-auditor",
+        "build-lead",
         "test-writer",
         "builder",
         "reviewer",
