@@ -124,6 +124,22 @@ Verified: 2026-11-22. mise 2026.10.17, asdf 0.20.2, devbox 0.22.0, Nix 2.34.8, p
 | Nix    | [⚠️ partial, `nix-collect-garbage` frees dead paths, and names no copy of a working tree](https://nix.dev/manual/nix/2.34/command-ref/nix-collect-garbage) | Gap: `exobrain store-guard --daily` finds store copies of the checkout.   |
 | prek   | [✅ yes, `prek cache gc`](https://github.com/j178/prek/blob/v0.5.10/docs/reference/cli.md)                                                                | Nothing. `exobrain store-guard --daily` runs `prek cache gc` once a week. |
 
+## Scan the tracked files for denied names
+
+A command fails when a tracked file holds an entry of a list of denied names, and the list stays in a file outside the scanned repository.
+
+Verified: 2026-12-26. prek 0.6.1.
+
+| Tool   | Native way                                                                                                                                                                                      | What exobrain does                                                                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| mise   | ➖ n/a, mise reads no file content                                                                                                                                                              | Nothing.                                                                                                                                   |
+| asdf   | ➖ n/a, asdf reads no file content                                                                                                                                                              | Nothing.                                                                                                                                   |
+| devbox | ➖ n/a, devbox reads no file content                                                                                                                                                            | Nothing.                                                                                                                                   |
+| Nix    | ➖ n/a, a flake reads no file content                                                                                                                                                           | Nothing.                                                                                                                                   |
+| prek   | [⚠️ partial, the built-in `deny-pattern` takes each regex in the `args` of the configuration, and reads no list file](https://github.com/j178/prek/blob/v0.6.1/docs/reference/built-in-hooks.md) | Gap: `exobrain deny-scan --list <file>` matches a list file of case-insensitive fixed strings, and the published `deny-scan` hook runs it. |
+
+`git grep -n -i -F -f <file>` also matches a list against the tracked files of one repository. It reads a `#` line as one more string, and it prints the matched line, so the report repeats the text around each denied name.
+
 ## Scenarios
 
 Each scenario ran on 2026-11-22 in a scratch folder, with `HOME` and the XDG folders pointed into it. One example tool serves every manager: `jq` pinned at 1.7.1, while 1.8.2 is the newest release. The flake pins nixpkgs on `nixos-unstable` and release-kit at the tag `v0.10.1`, while `v0.10.3` is the newest release. The prek configuration pins `pre-commit/pre-commit-hooks` at `v5.0.0`, while `v6.0.0` is the newest release.
@@ -184,6 +200,14 @@ No tool printed a warning for a pin older than a limit. `nix flake metadata` pri
 - prek: `prek cache gc --dry-run` printed "Would remove 1 repo, 1 hook env, 1 cache entry".
 - Nix: `nix flake metadata` showed the scratch flake as a `/nix/store/<hash>-source` copy. `nix-collect-garbage --dry-run` printed no path as a copy of a working tree.
 - asdf: `asdf --help` lists `uninstall` for one version, and no command that removes every unused version.
+
+### Denied names
+
+This scenario ran on 2026-12-26 in a scratch repository that tracks `a.txt` with the line `BETA`, and a list file that holds `# comment`, a blank line, and `beta`.
+
+- prek: the built-in `deny-pattern` with `args: [--ignore-case, beta]` failed on `a.txt:3:BETA`, and it also named its own configuration line. With `entry: beta`, prek refused the configuration: "`entry` is not allowed for builtin hooks".
+- git: `git grep -n -i -F -f list.txt` printed `a.txt:3:BETA`. A tracked line `see # comment here` matched too, through the comment line of the list.
+- mise, asdf, devbox, and Nix: no command reads the content of a tracked file.
 
 ## Re-verification
 

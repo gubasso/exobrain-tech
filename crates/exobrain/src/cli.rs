@@ -1,6 +1,7 @@
 //! Command-line surface: clap derive types only, one module per
 //! subcommand's arguments. No behavior lives here.
 
+pub mod deny_scan;
 pub mod hooks;
 pub mod host_check;
 pub mod outdated;
@@ -21,6 +22,8 @@ pub struct Cli {
 /// Every subcommand the binary offers.
 #[derive(Debug, Subcommand)]
 pub enum Commands {
+    /// Scan the files that git tracks for the strings of a deny list.
+    DenyScan(deny_scan::DenyScanArgs),
     /// Check the host tools that host-requirements.toml lists.
     HostCheck(host_check::HostCheckArgs),
     /// Hold the hook revisions of a project to its exobrain-tech tag.

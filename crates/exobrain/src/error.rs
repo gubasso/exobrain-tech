@@ -19,6 +19,17 @@ pub enum Error {
         /// The underlying failure.
         source: std::io::Error,
     },
+    /// A deny list holds no entry, or its matcher cannot be built.
+    #[error("deny list {0}")]
+    DenyList(String),
+    /// A `git ls-files` query failed.
+    #[error("git ls-files failed in {path}: {reason}")]
+    GitFiles {
+        /// The folder the query ran in.
+        path: String,
+        /// The message of git.
+        reason: String,
+    },
     /// The `nix path-info` query failed.
     #[error("nix path-info failed: {0}")]
     Nix(String),

@@ -613,6 +613,25 @@ repos:
         pass_filenames: false
         files: '^\.pre-commit-config\.yaml$'
 
+  # --- No tracked file holds an entry of the deny list (system) ---
+  #
+  # The local twin of the hook that .pre-commit-hooks.yaml publishes
+  # (`deny-scan:scans-the-tracked-files`). The twin runs the exobrain of
+  # this checkout through cargo, for the reason of the host-requirements twin.
+  # It reads the fixture list of the crate tests, whose words no other tracked
+  # file holds, and leaves out that list. .hooks/test-gates.sh holds the two
+  # entries equal past the cargo prefix, and runs the published hook over a
+  # clean tree and over a tree that holds an entry.
+  - repo: local
+    hooks:
+      # owner: devshell (project-environment) exobrain is the program of this repository, which cargo builds from the checkout.
+      - id: deny-scan
+        name: no tracked file holds an entry of the deny list
+        language: system
+        entry: cargo run --quiet -p exobrain -- deny-scan
+        args: [--list, crates/exobrain/tests/fixtures/deny_scan/deny-list.txt, --exclude, crates/exobrain/tests/fixtures/deny_scan/deny-list.txt]
+        pass_filenames: false
+
   # --- The Rust workspace in crates/ ---
   #
   # The fast checks run at commit on the Rust and Cargo files. The costly

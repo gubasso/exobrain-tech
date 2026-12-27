@@ -586,6 +586,56 @@ out=$(rev_case newer v1.1.0 v9.0.0) ||
 printf '%s\n' "$out" | grep -q 'exobrain-tech tag\.*Passed$' ||
   fail "$rev_hook did not pass a project at a newer tag: $out"
 
+# --- deny-scan ----------------------------------------------------------------
+#
+# Published and run through a local twin, held equal past the cargo prefix as
+# host-requirements is, and the published hook runs the binary that the case
+# of host-requirements put first on PATH. `prek try-repo` takes no hook
+# `args`, and the hook needs `--list`, so each case runs `prek run` on a
+# config that pins the throwaway hook repository of hook-revisions. The list
+# is the fixture list of the twin, outside the scanned tree, and the reject
+# case reads its first entry from that file, so no word of it appears here.
+deny_hook=deny-scan
+published=$(field_of "$deny_hook" entry "$root/.pre-commit-hooks.yaml")
+twin=$(field_of "$deny_hook" entry "$root/.pre-commit-config.yaml")
+[ -n "$published" ] || fail "$deny_hook has no published entry"
+[ "exobrain ${twin#cargo run --quiet -p exobrain -- }" = "$published" ] ||
+  fail "$deny_hook: the local twin does not run the published entry through cargo"
+published=$(field_of "$deny_hook" files "$root/.pre-commit-hooks.yaml")
+twin=$(field_of "$deny_hook" files "$root/.pre-commit-config.yaml")
+[ "$published" = "$twin" ] || fail "$deny_hook: the published files and the local twin differ"
+deny_list=$root/crates/exobrain/tests/fixtures/deny_scan/deny-list.txt
+deny_word=$(grep -v '^#' "$deny_list" | grep -m 1 .)
+[ -n "$deny_word" ] || fail "$deny_hook: the fixture list holds no entry"
+# deny_case <name> <text> runs the published hook on a tree whose one file
+# holds the text.
+deny_case() {
+  p="$work/deny-scan-$1"
+  mkdir -p "$p"
+  rgit -C "$p" init -q
+  printf '%s\n' "$2" > "$p/notes.md"
+  cat > "$p/run.yaml" << EOF
+repos:
+  - repo: $hr
+    rev: v1.0.0
+    hooks:
+      - id: deny-scan
+        args: [--list, $deny_list]
+EOF
+  rgit -C "$p" add -A
+  cd "$p"
+  PREK_HOME="$work/prek-home" prek run -c run.yaml "$deny_hook" --all-files 2>&1
+}
+out=$(deny_case pass "a clean line") ||
+  fail "$deny_hook rejected a clean tree: $out"
+printf '%s\n' "$out" | grep -q 'deny list\.*Passed$' ||
+  fail "$deny_hook did not pass a clean tree: $out"
+if out=$(deny_case fail "a line with $deny_word in it"); then
+  fail "$deny_hook accepted a tree that holds an entry: $out"
+fi
+printf '%s\n' "$out" | grep -qF "notes.md:1: $deny_word" ||
+  fail "$deny_hook did not name the match: $out"
+
 # --- hook-sets --------------------------------------------------------------
 #
 # The gate reads the set folder beside its own script, so each case copies the

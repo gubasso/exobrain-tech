@@ -231,6 +231,7 @@ dependencies = [
 name = "exobrain"
 version = "2.1.0"
 dependencies = [
+ "aho-corasick",
  "assert_cmd",
  "camino",
  "clap",

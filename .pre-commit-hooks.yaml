@@ -35,3 +35,13 @@
   pass_filenames: false
   files: '^\.pre-commit-config\.yaml$'
   minimum_prek_version: "0.5.0"
+# The project names its list and the paths to scan in `args`, such as
+# `[--list, deny-list.txt, _docs/specs]`, and prek appends them after the
+# entry. The list stays outside every repository that the scan judges.
+# owner: host (host-tool) the host supplies `exobrain`.
+- id: deny-scan
+  name: no tracked file holds an entry of the deny list
+  description: deny-scan:scans-the-tracked-files
+  language: system
+  entry: exobrain deny-scan
+  pass_filenames: false

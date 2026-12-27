@@ -1,0 +1,9 @@
+# The deny list of the deny-scan tests and of the local twin of the
+# deny-scan hook. No other tracked file holds an entry or the word of the
+# comment below, so the twin passes on this tree. The tests read each word
+# from this file and write it only into their own scratch trees.
+#
+# comment-word: wexlorbin
+
+quorvanth
+zelmiric spire

@@ -24,6 +24,7 @@ fn main() -> ExitCode {
         }
     };
     let result = match &cli.command {
+        Commands::DenyScan(args) => commands::deny_scan::run(args),
         Commands::HostCheck(args) => commands::host_check::run(args),
         Commands::Hooks(args) => commands::hooks::run(args),
         Commands::Outdated(args) => commands::outdated::run(args),
