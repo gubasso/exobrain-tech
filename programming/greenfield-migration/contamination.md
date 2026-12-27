@@ -20,7 +20,13 @@ The deny list names the source, so it never enters the new repository. It lives 
 
 ## The deny-list scan
 
-`exobrain deny-scan --list <file> [--exclude <pathspec>...] [<path>...]` matches the deny list against the files under each path. It prints each match as `<file>:<line>: <entry>` on stderr, and it exits 0 with no match and 1 with a match.
+`exobrain deny-scan --list <file> [--exclude <pathspec>...] [<path>...]` matches the deny list against the files under each path. It prints each match as `<file>:<line>: <entry>` on stderr, and it exits with one of three codes:
+
+- 0: no file that it read holds an entry.
+- 1: at least one line holds an entry.
+- 2: an error stopped the scan, for example a missing list, a wrong path, or a file that it cannot read. The scan proves nothing. Correct the call or the path, and run it again. Never read this code as a pass.
+
+In a folder outside git, such as the folder of the plan, the scan also prints `exobrain deny-scan: skipped <path>: <reason>` for each entry that it did not read. A symbolic link and a file with a NUL byte are examples. The exit code stays 0, so the reviewer reads the output too. The result does not cover a skipped entry. A plan needs only text files, so the reviewer returns each skipped entry to the build lead, who removes it. The line `<path> holds no file to scan` means that the folder is empty, and the reviewer returns it too.
 
 The scan runs at three points:
 
@@ -30,21 +36,46 @@ The scan runs at three points:
 
 ## The scan excludes
 
-The specs, the skills, and the configuration that sdd installs hold words of the migration vocabulary, such as "original" and "rewrite". A scan that reads them fails on a clean repository. `scan-excludes.txt` in the workspace therefore lists each file that sdd installed, one `--exclude=<path>` per line, and each scan command passes the list. The list leaves out `AGENTS.md` and `.pre-commit-config.yaml`, which each project edits, and the manifest of sdd, which holds the time of the landing.
+The files that a tool renders hold words of the migration vocabulary. The specs, the skills, and the configuration of sdd hold "original" and "rewrite". The skills of release-kit hold "legacy", and each `flake.lock` holds the key `original`. A scan that reads them fails on a clean repository, and no role can fix a file that its tool owns. `scan-excludes.txt` in the workspace therefore lists such files, one `--exclude=<path>` per line, and each scan of a repository passes the list.
+
+- For sdd, the list holds each file that the landing installed. It leaves out `AGENTS.md` and `.pre-commit-config.yaml`, which each project edits, and the manifest of sdd, which holds the time of the landing.
+- For another tool, the list holds only the files that the tool rendered whole and that the scan of the scaffold reports.
 
 An excluded file is a hole in the guard as soon as somebody edits it, so these conditions hold:
 
-- The list holds only the exact paths of files that sdd installed. It never holds a folder or a glob.
-- An excluded file stays as sdd installed it. A role that edits one removes its line first, from the list and from the `args` of the workspace hook, and the scan then reads the file. A role that never writes the workspace asks the spec auditor to remove the line.
-- The spec auditor in the workspace and the reviewer in the new repository make sure that no listed file differs from the commit that landed sdd. `sdd verify` does not prove it, because it passes when an adopted spec changed.
+- The list holds only exact paths. It never holds a folder or a glob.
+- An excluded file stays as its tool rendered it. A role that edits one removes its line first, from the list and from the `args` of the workspace hook, and the scan then reads the file. A role that never writes the workspace asks the spec auditor to remove the line.
+- The spec auditor in the workspace and the reviewer in the new repository compare each listed file with the commit that rendered it. `sdd verify` does not prove it, because it passes when an adopted spec changed.
 - The two repositories land the same sdd version. Otherwise, each repository has its own list, and the comparison reads the landing commit of that repository.
 - The list stays in the workspace and never enters the new repository.
 
-This command runs in the workspace and prints each listed file that differs from the landing. The workspace tags its landing commit `sdd-landed`. The reviewer writes `../<new-project>` for `<repository>`, and the spec auditor writes `.`:
+The comparison reads two commits. For a file of sdd, it reads the tag `sdd-landed` of the workspace. For a file of another tool, it reads the commit of the new repository that `rendered-commit.txt` in the workspace names. At first, that is the trunk commit of the scaffold. The reviewer runs this command in the workspace, and it prints each listed file that differs:
 
 ```sh
-sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do git show "sdd-landed:$f" | cmp -s - "<repository>/$f" || echo "$f"; done
+sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do { git show "sdd-landed:$f" 2>/dev/null || git -C ../<new-project> show "$(cat rendered-commit.txt):$f"; } | cmp -s - "../<new-project>/$f" || echo "$f"; done
 ```
+
+The spec auditor runs this command for the workspace itself:
+
+```sh
+git diff --name-only sdd-landed -- $(sed 's/^--exclude=//' scan-excludes.txt)
+```
+
+A tool can render a listed file again, for example `flake.lock` at an input update. The new file gets a new base in this order, so that an edit of any other listed file never gets one:
+
+1. The role that runs the tool commits the output alone.
+2. The reviewer runs the comparison against the old commit. It prints only files of that tool.
+3. The reviewer runs the check of the tool on the new commit, in the new repository. Where a tool has no check, the reviewer reads the diff of the file.
+4. After the reviewer passes the commit and it is on the trunk, the spec auditor writes the trunk commit to `rendered-commit.txt`. The comparison then prints nothing.
+
+A commit of its own proves only which files changed. The check of the tool gives evidence that the tool wrote the bytes:
+
+| Tool        | Check                                                                                      | What it finds                                                                                                         | What it does not prove                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| release-kit | `rk status --check --target "$PWD"`, with no `DRIFT` or `PENDING` line that names the file | A rendered file that differs from what this version of `rk` renders, also when its digest in the manifest changed too | Anything about a file that the project owns, such as a seeded `flake.nix`. The exit code is also 1 for an open setup step, so read the lines. |
+| Nix         | `nix flake archive --no-update-lock-file`, which exits 0                                   | A `flake.lock` that does not match `flake.nix`, and an input whose content does not match its hash                    | That nobody added a key, because Nix ignores an unknown key. Read the diff of the file too.                                                   |
+
+A file that the project edits never enters the list. In the scaffold, the runner rewrites the word there. If a tool owns a block of that file, the runner records the edit as the tool allows. If the stack needs the word, such as `legacyPackages` in a flake, the spec auditor tunes the deny list.
 
 The handbook refuses a shorter default vocabulary, because that weakens the guard of every migration.
 

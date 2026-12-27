@@ -1,7 +1,7 @@
 ---
 digest-of: programming/greenfield-migration
 last-synced: 2026-12-27
-token-estimate: 2500
+token-estimate: 2600
 ---
 
 # AGENTS
@@ -31,7 +31,7 @@ This tree is the handbook of a clean-room migration. A coding agent moves a proj
 - Every test is new, in the language of the new stack, written from the bundle by a fresh test writer that never read the source. Each test names its rule ID. The tests land before the first build slice and read the program under test from one generic setting, such as an environment variable for the binary path.
 - The spec auditor runs the new black-box tests against the source program before the build, through a wrapper that applies the name map. A wrong rule takes the return path, and a wrong test goes to the test writer. A failed test of a changed or added feature is an expected difference. A mutation run on the source is optional. No differential run happens during the build.
 - The tests of later slices fail until their code exists. The reviewer requires a pass for this slice and each merged slice, and names the later slice of the plan that owns each test that still fails. The acceptance tests stay outside the hooks and CI until one closing slice adds them, after the operator accepts the program.
-- The deny list holds the source symbols, paths, and names, and the migration vocabulary by default. It lives only in the workspace. `exobrain deny-scan --list <file> [<path>...]` matches it: the published `deny-scan` hook runs it in the workspace, and the reviewer runs it from the workspace on the plan, on each slice, and once at the close. `scan-excludes.txt` leaves out the exact files that sdd installed, and a comparison with the landing commit proves that none changed. `sdd verify` does not prove it.
+- The deny list holds the source symbols, paths, and names, and the migration vocabulary by default. It lives only in the workspace. `exobrain deny-scan --list <file> [<path>...]` matches it: the published `deny-scan` hook runs it in the workspace, and the reviewer runs it from the workspace on the plan, on each slice, and once at the close. Exit code 2 is an error and never a pass. Outside git, a skipped line names an entry that the scan did not read, and the reviewer returns it. `scan-excludes.txt` leaves out the exact files that sdd installed and the files that another tool rendered whole. A comparison with the commit that rendered them proves that none changed. `sdd verify` does not prove it.
 - The parity map, the name map, and the read log live only in the workspace. The spec writer records the decision of each feature in the parity map: kept, changed, dropped, or added. The spec auditor writes the rule of each row at the audit, the test of each row at the source run, and `proven` after the last slice. JPlag or Dolos runs a similarity audit when both projects share a language.
 - Six roles run in separate fresh sessions: spec writer, spec auditor, build lead, test writer, builder, and reviewer. The runner opens the sessions and holds no role. `exobrain skill install --scope host` lands the skill of the roles, so a brief names only the role. The skill never lands in the new repository. `roles.md` names the role that fixes each finding. Builders never read the source and never change a test.
 - The reviewer fails a slice whose test folder changed between the slice base and the slice head, a slice with a stubbed or skipped test or a failing test that no later slice owns, and a slice that the deny-list scan rejects.

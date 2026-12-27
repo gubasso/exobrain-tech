@@ -14,7 +14,7 @@ The runner is the person or the session that follows this runbook. It opens each
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
 - `git`, `prek`, `sdd`, `universal-ctags`, and the `exobrain` CLI on the `PATH`, with `exobrain deny-scan`.
-- The `exobrain-clean-room` skill at the host scope, which `exobrain skill install --scope host` lands.
+- The `exobrain-clean-room` skill at the host scope, which `exobrain skill install --scope host` lands. Its last line names the skill: `landed at exobrain <version>: exobrain-clean-room, ...`.
 - JPlag or Dolos on the `PATH`, when the source and the new project share a language.
 - A coding agent that can open a fresh session for each role.
 - An empty folder `<new-project>.ws/`.
@@ -175,7 +175,7 @@ The runner is the person or the session that follows this runbook. It opens each
       exobrain deny-scan --list deny-list.txt <plan-folder>
       ```
 
-      Expected: no output, and the exit code is 0.
+      Expected: no output, and the exit code is 0. A skipped line is a finding too. See [Contamination](./contamination.md#the-deny-list-scan).
 
     - Compare the rule IDs of the specs with the rule IDs of the slices:
 
@@ -229,11 +229,27 @@ The runner is the person or the session that follows this runbook. It opens each
 
 18. Scan the new repository for contamination.
 
-    ```sh
-    exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>
-    ```
+    - On the first run of this step only, record the trunk commit of the scaffold. No role changed a rendered file yet:
 
-    Expected: no output, and the exit code is 0. If the scan prints a match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it.
+      ```sh
+      git -C ../<new-project> rev-parse HEAD > rendered-commit.txt
+      ```
+
+    - Run the scan:
+
+      ```sh
+      exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>
+      ```
+
+      Expected: no output, and the exit code is 0.
+
+    - If the scan reports a file that a tool rendered whole, such as `flake.lock` or a skill of release-kit, add its exact path to the list. Then run the scan again. See [Contamination](./contamination.md#the-scan-excludes).
+
+      ```sh
+      echo '--exclude=<path>' >> scan-excludes.txt
+      ```
+
+    If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it.
 
 19. Open a fresh test-writer session. It reads only the specs and the stack sheet, and it lands the tests on the trunk before the first build slice. See [Tests and the source run](./tests-and-the-source-run.md).
 
@@ -278,13 +294,13 @@ The runner is the person or the session that follows this runbook. It opens each
       Expected: no output.
 
     - Run the acceptance tests of the new repository. Expected: every test of this slice and of each merged slice passes, and none is a stub, a skip, or an ignored test. The reviewer names each test that still fails, with the later slice of the plan that owns its rule ID.
-    - Make sure that each excluded file is as sdd installed it:
+    - Make sure that each excluded file is as its tool rendered it:
 
       ```sh
-      sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do git show "sdd-landed:$f" | cmp -s - "../<new-project>/$f" || echo "$f"; done
+      sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do { git show "sdd-landed:$f" 2>/dev/null || git -C ../<new-project> show "$(cat rendered-commit.txt):$f"; } | cmp -s - "../<new-project>/$f" || echo "$f"; done
       ```
 
-      Expected: no output.
+      Expected: no output. If a tool rendered a listed file again in this slice, follow [Contamination](./contamination.md#the-scan-excludes) before the slice is merged.
 
     - Run the deny-list scan from the workspace:
 

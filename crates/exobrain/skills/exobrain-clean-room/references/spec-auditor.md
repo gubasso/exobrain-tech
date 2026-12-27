@@ -11,7 +11,7 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 ## Writes
 
 - The columns `Bundle feature`, `Rule ID`, `Test`, and `State` of `parity-map.md` of the workspace. `$EXOBRAIN_TECH/programming/greenfield-migration/templates/parity-map.md` states each one.
-- `deny-list.txt` of the workspace, tuned, and each line of `scan-excludes.txt` to remove.
+- `deny-list.txt` of the workspace, tuned, each line of `scan-excludes.txt` to add or to remove, and `rendered-commit.txt`. Record a new commit there only after the reviewer passed it, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
 - The wrapper of the source run, in the workspace.
 
 ## Never touches
@@ -31,7 +31,7 @@ The runbook calls the auditor three times: for the audit of the bundle, for the 
 4. Make sure that each excluded file is as sdd installed it. The command prints nothing:
 
    ```sh
-   sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do git show "sdd-landed:$f" | cmp -s - "$f" || echo "$f"; done
+   git diff --name-only sdd-landed -- $(sed 's/^--exclude=//' scan-excludes.txt)
    ```
 
 5. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. A match is a finding for the spec writer.

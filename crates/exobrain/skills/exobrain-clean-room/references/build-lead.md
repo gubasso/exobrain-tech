@@ -17,7 +17,7 @@ Hold the second conversation with the operator, write the stack sheet and the pl
 ## Never touches
 
 - The source project: never read it, never run it, and never search for it.
-- The parity map, the name map, the deny list, and the scan excludes of the workspace.
+- The parity map, the name map, the deny list, the scan excludes, and the rendered commit of the workspace.
 - The specs, the tests, and the code of the new repository.
 
 ## Execution

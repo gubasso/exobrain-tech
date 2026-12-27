@@ -6,7 +6,7 @@ Judge the plan of the build, one slice of the new repository, or the close of th
 
 - The specs, the tests, the code, and the docs of the new repository.
 - The plan of the build, in the folder that the brief names.
-- `stack-sheet.md`, `deny-list.txt`, and `scan-excludes.txt` of the workspace.
+- `stack-sheet.md`, `deny-list.txt`, `scan-excludes.txt`, and `rendered-commit.txt` of the workspace.
 
 ## Writes
 
@@ -25,7 +25,7 @@ Run the part that the brief names.
 
 Judge the plan before the first slice and after each change of the plan. A finding returns to the build lead.
 
-1. Scan the plan from the workspace. The scan reads the whole folder, because it lies outside every git repository. It prints nothing and exits 0:
+1. Scan the plan from the workspace. The scan reads the whole folder, because it lies outside every git repository. It prints nothing and exits 0. Exit code 2 means that the scan did not run. A skipped line names an entry that the scan did not read, and it is a finding:
 
    ```sh
    exobrain deny-scan --list deny-list.txt <plan-folder>
@@ -46,10 +46,10 @@ Check out the slice head in the new repository, and run each check from the work
 
 2. Run the acceptance tests of the new repository on the slice head. Every test of this slice and of each merged slice passes. Name each test that still fails, with the later slice of the plan that owns its rule ID. A failure that no later slice owns fails the slice. In the closing slice, every test passes.
 3. Search the tests for a stub, a skip, and an ignored test, such as `#[ignore]`, `skip`, `todo!`, or `unimplemented!`. The search finds none.
-4. Make sure that each excluded file is as sdd installed it. The command prints nothing:
+4. Make sure that each excluded file is as its tool rendered it. The command prints nothing. If a tool rendered a listed file again, the command prints only files of that tool. Then run the check of the tool, and read the diff where `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes", says so. The command:
 
    ```sh
-   sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do git show "sdd-landed:$f" | cmp -s - "../<new-project>/$f" || echo "$f"; done
+   sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do { git show "sdd-landed:$f" 2>/dev/null || git -C ../<new-project> show "$(cat rendered-commit.txt):$f"; } | cmp -s - "../<new-project>/$f" || echo "$f"; done
    ```
 
 5. Run the scan over the new repository. It prints nothing and exits 0:

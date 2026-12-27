@@ -28,7 +28,8 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 4. Name each item by the specs and the idioms of the new stack.
 5. When a rule or a test looks wrong, stop and report it to the reviewer, in the words of the specs. Never change it.
 6. After the fix reaches the trunk, bring the new trunk into the slice branch. Continue from the new rule and the new test.
-7. Record each choice of the new project in its own decision records, as a fresh project does.
-8. Run the check command of the new repository, and commit on the slice branch. A test of a later slice still fails, and the check command does not run it.
+7. When a tool renders one of its files again, such as `flake.lock`, commit its output alone. Never edit such a file by hand.
+8. Record each choice of the new project in its own decision records, as a fresh project does.
+9. Run the check command of the new repository, and commit on the slice branch. A test of a later slice still fails, and the check command does not run it.
 
 The closing slice adds the command of the acceptance tests to the hooks and CI of the new repository. Take it only when the brief names it.
