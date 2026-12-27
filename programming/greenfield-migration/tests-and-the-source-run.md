@@ -21,6 +21,14 @@ The test writer lands the tests in the new repository before the first build sli
 
 Builders never change the tests. For each slice, the diff of the test folder between the slice base and the slice head must be empty. The reviewer enforces this rule by reading that diff, and no hook does it. A test that a builder finds wrong goes back to the test writer through the reviewer.
 
+## The tests of a later slice
+
+Every test lands before the first slice, so the tests of the later slices fail until their code exists. The reviewer requires a pass for each test of the slice under review and of each merged slice. The reviewer names each test that still fails, with the later slice that owns it. A failure that no later slice owns rejects the slice.
+
+The acceptance tests have their own command. It stays outside the hooks and CI of the new repository, because they would otherwise refuse each push until the last slice. One closing slice adds the command to the hooks and CI, before the workspace is deleted. The builder writes that slice, and the reviewer judges it with every test passing. No earlier slice adds the command, because a new slice can still follow it, and the tests of that slice land before its code.
+
+The handbook refuses a skip marker on the tests of a later slice. The reviewer rejects a skip, and the builder cannot remove one.
+
 ## One setting for the program under test
 
 The tests take the program under test from one generic setting, which the new project also uses for its own runs. A black-box CLI test reads the binary path from an environment variable, with the build output as its default. An HTTP test reads the base URL the same way.
@@ -33,17 +41,31 @@ The spec auditor runs the new black-box tests against the source program before 
 
 1. The auditor sets the one setting from the workspace, so that it points at the source program.
 2. Where the source program carries an old name, the auditor applies the name map in the workspace, for example with a wrapper script that maps each new name to its old form.
-3. The auditor runs the tests. A test that fails on the source program means a wrong bundle, or a wrong test.
-4. The bundle and its tests change before the build starts, and the auditor runs again.
+3. The auditor writes the test of each row in the `Test` column of the parity map. A row with no test returns to the test writer, who adds the test before the first build slice.
+4. The auditor runs the tests. If the wrapper is wrong, the auditor fixes it. Any other failure means a wrong rule or a wrong test.
+5. A wrong rule takes the return path below. A wrong test goes to the test writer. The auditor then runs the tests again.
 
 The auditor only runs the source program. It reads nothing across into the new repository, and nothing of the name map or of the source run enters the bundle or the new repository.
+
+## The return path of a wrong rule
+
+A wrong rule takes the same path before the build and during it:
+
+1. Before the build, the spec auditor returns the failed rule to the spec writer. During the build, the builder stops and reports the rule to the reviewer, and the reviewer returns it to the spec writer. The report describes the gap in the words of the specs.
+2. The spec writer fixes the rule in the workspace. `sdd verify` and `exobrain deny-scan` pass there.
+3. The runner repeats the copy of the specs and the scan of the new repository, by [`runbook.md`](./runbook.md). The repeated copy also removes a spec file that the workspace no longer holds.
+4. The test writer fixes the test on the trunk from the new text of the rule.
+5. The spec auditor updates the row of the rule in the parity map, and repeats the source run.
+6. During the build, the builder brings the new trunk into the slice branch, and continues from the new rule and the new test. The new base of the slice includes both, so the reviewer still finds no change of the test folder by the builder.
+
+A wrong test with a correct rule goes directly to step 4 of this path. If the wrong rule belongs to a merged slice, a new slice changes its code.
 
 ## An optional mutation run
 
 A mutation run proves that a suite catches a fault. A mutation tool changes the program at one point, and a good suite fails on that change. [TestSuiteBench](https://arxiv.org/abs/2610.13065) found that agent suites written from specs are weak, so the mutation run is worth its cost on a large bundle.
 
 - On the new project, a mutation tool of its stack runs on the new code: cargo-mutants for Rust, mutmut for Python, Stryker for JavaScript, or PIT for Java.
-- In the workspace, the spec auditor can run a mutation run on the source program, beside the source run. A surviving mutant names a behavior that no test checks, and the test writer adds a test from the bundle.
+- In the workspace, the spec auditor can run a mutation run on the source program, beside the source run. A surviving mutant names a behavior that no test checks. If a rule states the behavior, the test writer adds a test from it. If no rule states it, the spec writer adds the rule first.
 
 ## No differential run during the build
 
@@ -61,7 +83,7 @@ The new project `notewell` is a Rust CLI. Its tests read the binary from `NOTEWE
    NOTEWELL_BIN="$PWD/bin/notewell" cargo test --manifest-path ../notewell/Cargo.toml --test cli
    ```
 
-4. One test fails. The source sorts the notes by title, not by id. The bundle was wrong, so the spec writer fixes the rule, the test writer fixes the test, and the run passes.
+4. One test fails. The source sorts the notes by title, not by id. The rule was wrong, so the spec writer fixes it in the workspace. The runner copies the specs again, the test writer fixes the test, and the run passes.
 5. The build starts with a bundle that matches the program.
 
 ## References

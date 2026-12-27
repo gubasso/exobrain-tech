@@ -1,6 +1,6 @@
 # Contamination
 
-Contamination is any trace of the source project in the bundle or in the new repository: an identifier, a path, an old name, a copied structure, or a word that tells the new project it comes from a migration. Four records in the clean-room workspace guard against it, and two audits read them.
+Contamination is any trace of the source project in the bundle or in the new repository: an identifier, a path, an old name, a copied structure, or a word that tells the new project it comes from a migration. Five records in the clean-room workspace guard against it, and two audits read them.
 
 ## The deny list
 
@@ -20,16 +20,44 @@ The deny list names the source, so it never enters the new repository. It lives 
 
 ## The deny-list scan
 
-`exobrain deny-scan --list <file> [<path>...]` matches the deny list against the files that git tracks under each path. It prints each match as `<file>:<line>: <entry>` on stderr, and it exits 0 with no match and 1 with a match. `--exclude <pathspec>` leaves a path out.
+`exobrain deny-scan --list <file> [--exclude <pathspec>...] [<path>...]` matches the deny list against the files that git tracks under each path. It prints each match as `<file>:<line>: <entry>` on stderr, and it exits 0 with no match and 1 with a match.
 
 The scan runs at two points:
 
 - In the workspace, the published `deny-scan` hook runs it on each commit over the bundle and the stack sheet.
-- On the new repository, the reviewer runs it from the workspace on each slice and once at the close. The list stays outside the new repository.
+- On the new repository, the reviewer runs it from the workspace on each slice and once at the close, with the slice head checked out. The list stays outside the new repository.
+
+## The scan excludes
+
+The specs, the skills, and the configuration that sdd installs hold words of the migration vocabulary, such as "original" and "rewrite". A scan that reads them fails on a clean repository. `scan-excludes.txt` in the workspace therefore lists each file that sdd installed, one `--exclude=<path>` per line, and each scan command passes the list. The list leaves out `AGENTS.md` and `.pre-commit-config.yaml`, which each project edits, and the manifest of sdd, which holds the time of the landing.
+
+An excluded file is a hole in the guard as soon as somebody edits it, so these conditions hold:
+
+- The list holds only the exact paths of files that sdd installed. It never holds a folder or a glob.
+- An excluded file stays as sdd installed it. A role that edits one removes its line first, from the list and from the `args` of the workspace hook, and the scan then reads the file. A role that never writes the workspace asks the spec auditor to remove the line.
+- The spec auditor in the workspace and the reviewer in the new repository make sure that no listed file differs from the commit that landed sdd. `sdd verify` does not prove it, because it passes when an adopted spec changed.
+- The two repositories land the same sdd version. Otherwise, each repository has its own list, and the comparison reads the landing commit of that repository.
+- The list stays in the workspace and never enters the new repository.
+
+This command runs in the workspace and prints each listed file that differs from the landing. The workspace tags its landing commit `sdd-landed`. The reviewer writes `../<new-project>` for `<repository>`, and the spec auditor writes `.`:
+
+```sh
+sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do git show "sdd-landed:$f" | cmp -s - "<repository>/$f" || echo "$f"; done
+```
+
+The handbook refuses a shorter default vocabulary, because that weakens the guard of every migration.
 
 ## The parity map
 
 The parity map maps each source feature to its bundle feature, with the test that proves it. The spec auditor fills it and proves with it that every feature made it. [`templates/parity-map.md`](./templates/parity-map.md) is its skeleton.
+
+The spec auditor names the test of each row before the build, and marks each row as proven after the last slice:
+
+1. At the audit of the bundle, the auditor writes one row per source feature and sets it to `open`.
+2. At the source run, the auditor writes the test of each row. A row with no test returns to the test writer.
+3. After the last slice, a fresh auditor session runs every test on the new program, and sets each row with passing tests to `proven`. A row that stays `open` starts another slice.
+
+The map names the source, so the builder and the reviewer cannot edit it. The handbook refuses an auditor session after each slice. The reviewer already runs the tests on each slice, so the extra session finds little.
 
 The parity map lives only in the workspace, never in the bundle, because it names the source. A notation of added, modified, and removed rows fits here, and only here. The name map, [`templates/name-map.md`](./templates/name-map.md), sits beside it.
 
@@ -57,7 +85,7 @@ The reviewer of `notewell` judges a slice of the `list` command.
 1. The reviewer runs the scan from the workspace:
 
    ```sh
-   exobrain deny-scan --list deny-list.txt ../notewell
+   exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../notewell
    ```
 
 2. The scan prints one match and exits 1:

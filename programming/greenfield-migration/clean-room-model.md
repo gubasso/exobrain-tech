@@ -6,13 +6,15 @@ A clean-room migration rebuilds a program on a new tech stack from a written sta
 
 The method keeps three spaces apart. Each space has its own readers.
 
-| Space                    | Holds                                                                                           | Who reads it                                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| The source project       | The program, its code, its tests, and its docs                                                  | The spec writer reads it. The spec auditor reads it and runs it. |
-| The clean-room workspace | The spec bundle, the stack sheet, the deny list, the parity map, the name map, and the read log | The spec roles write it. The reviewer runs the scan from it.     |
-| The new repository       | The specs, the tests, the code, and the docs of the new project                                 | The test writer, the builders, and the reviewer.                 |
+| Space                    | Holds                                                                                                              | Who reads it                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| The source project       | The program, its code, its tests, and its docs                                                                     | The spec writer reads it. The spec auditor reads it and runs it.                  |
+| The clean-room workspace | The spec bundle, the stack sheet, the deny list, the scan excludes, the parity map, the name map, and the read log | The spec roles write it. The reviewer runs the scan from it.                      |
+| The new repository       | A copy of the specs, and the tests, the code, and the docs of the new project                                      | The test writer, the builders, and the reviewer. The spec auditor runs its tests. |
 
-The workspace is `<new-project>.ws/clean-room/`, a local git repository that nobody pushes. It carries its own sdd instance, so the bundle passes the same documentation gates as any spec. After the scaffold of the new repository, the specs move into the sdd instance of the new repository, and the workspace keeps only what names the source. At the end of the migration, the workspace is deleted.
+The workspace is `<new-project>.ws/clean-room/`, a local git repository that nobody pushes. It carries its own sdd instance, so the bundle passes the same documentation gates as any spec. After the scaffold of the new repository, the runner copies the specs into its sdd instance. At the end of the migration, the workspace is deleted.
+
+The workspace copy of the specs is the master until the workspace is deleted. Nobody edits the copied specs in the new repository. A build can show that a rule is wrong, and only the spec writer can fix it, because only the spec roles know the source. The spec writer fixes the rule in the workspace, and the runner copies the specs again. [Tests and the source run](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule) states each step of this path. The handbook refuses an edit by the spec writer in the new repository, because a session that read the source would then write in the new project.
 
 No sandbox enforces the walls between the spaces. Fresh agent sessions with hard instructions carry them, and the scans and reviews of [Contamination](./contamination.md) catch a breach.
 
@@ -33,9 +35,9 @@ A clean room also gives a record. The read log names what each session read, the
 
 1. Spec agents read the source project and write the spec bundle in the workspace. The spec auditor fills the parity map.
 2. A stack sheet names the new tech stack, with one line per exobrain-tech shelf that the stack uses.
-3. The new repository bootstraps, and the specs move into its sdd instance in the new name.
-4. A fresh test writer lands the acceptance tests and the static checks. The spec auditor runs them against the source program, and a failure sends the bundle back.
-5. Fresh builders build one feature slice at a time, with the tests as their target. A reviewer judges each slice.
+3. The new repository bootstraps, and it receives a copy of the specs. The workspace keeps the master.
+4. A fresh test writer lands the acceptance tests and the static checks. The spec auditor runs them against the source program, and a wrong rule returns to the spec writer.
+5. Fresh builders build one feature slice at a time, with the tests as their target. A reviewer judges each slice. After the last slice, the spec auditor closes the parity map.
 6. The deny-list scan runs over the bundle and over the new repository. The workspace is deleted at the end.
 
 [`runbook.md`](./runbook.md) turns the six steps into commands.
@@ -65,7 +67,7 @@ A team migrates `jotter`, a bash CLI that keeps notes, to a Rust CLI named `note
 2. A spec-writer session reads `jotter` and writes the bundle: goals, a feature inventory of seven commands, EARS requirements, and the interface contract of each command. The bundle says `notewell` everywhere.
 3. The spec auditor maps each `jotter` command to its bundle feature in the parity map. One command, `jotter archive`, has no bundle feature. The auditor sends the bundle back, and the spec writer adds `notewell archive` as a plain feature.
 4. The deny-list scan over the bundle prints one match, a stray function name of the bash source in a scenario. The spec writer rewrites the scenario in behavior terms, and the scan exits 0.
-5. The new repository bootstraps by the Rust overlay, the specs move in, and the test writer lands the tests. Builders then build one command per slice.
+5. The new repository bootstraps by the Rust overlay and receives a copy of the specs, and the test writer lands the tests. Builders then build one command per slice.
 
 ## References
 

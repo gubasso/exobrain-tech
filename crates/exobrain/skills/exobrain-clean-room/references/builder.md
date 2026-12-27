@@ -16,7 +16,8 @@ Build one feature slice of the new repository, with its tests as the TDD target.
 
 - The source project: never read it, never run it, and never search for it.
 - The workspace, except `stack-sheet.md` and the line of this session in `read-log.md`.
-- The test folder of the new repository.
+- The test folder of the new repository, except to restore it to the slice base.
+- The copied specs of the new repository.
 
 ## Execution
 
@@ -24,6 +25,9 @@ Build one feature slice of the new repository, with its tests as the TDD target.
 2. Write code until the tests of the slice pass. Follow the idioms, the layout, and the tools of the new stack.
 3. Implement each behavior in full. Never stub a function, skip a test, or mark a test as ignored to pass.
 4. Name each item by the specs and the idioms of the new stack.
-5. When a test looks wrong, stop and report it to the reviewer. Never change it.
-6. Record each choice of the new project in its own decision records, as a fresh project does.
-7. Run the check command of the new repository, and commit on the slice branch.
+5. When a rule or a test looks wrong, stop and report it to the reviewer, in the words of the specs. Never change it.
+6. After the fix reaches the trunk, bring the new trunk into the slice branch. Continue from the new rule and the new test.
+7. Record each choice of the new project in its own decision records, as a fresh project does.
+8. Run the check command of the new repository, and commit on the slice branch. A test of a later slice still fails, and the check command does not run it.
+
+The closing slice adds the command of the acceptance tests to the hooks and CI of the new repository. Take it only when the brief names it.

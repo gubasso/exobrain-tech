@@ -1,6 +1,6 @@
 # Task: spec-auditor
 
-Judge the bundle against the source, fill the parity map, tune the deny list, and run the new black-box tests against the source program. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "Spec auditor", and `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`.
+Judge the bundle against the source, fill the parity map, tune the deny list, run the new black-box tests against the source program, and close the parity map. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "Spec auditor", and `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`.
 
 ## Reads
 
@@ -11,7 +11,7 @@ Judge the bundle against the source, fill the parity map, tune the deny list, an
 ## Writes
 
 - `parity-map.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/parity-map.md`.
-- `deny-list.txt` of the workspace, tuned.
+- `deny-list.txt` of the workspace, tuned, and each line of `scan-excludes.txt` to remove.
 - The wrapper of the source run, in the workspace.
 
 ## Never touches
@@ -21,19 +21,32 @@ Judge the bundle against the source, fill the parity map, tune the deny list, an
 
 ## Execution
 
-The runbook calls the auditor twice: once for the audit of the bundle, and once for the source run after the test writer landed the tests. Run the part that the brief names.
+The runbook calls the auditor three times: for the audit of the bundle, for the source run after the test writer landed the tests, and for the close of the parity map after the last slice. Run the part that the brief names.
 
 ### The audit
 
-1. Fill one row of `parity-map.md` per source feature, with its bundle feature. A source feature with no bundle feature is a finding for the spec writer.
+1. Fill one row of `parity-map.md` per source feature, with its bundle feature and its rule ID, and set `State` to `open`. A source feature with no bundle feature is a finding for the spec writer.
 2. Judge each requirement on its abstraction level: it states what a caller sees, never how the program works.
 3. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format.
-4. Run `exobrain deny-scan --list deny-list.txt _docs/specs` in the workspace. A match is a finding for the spec writer.
+4. Make sure that each excluded file is as sdd installed it. The command prints nothing:
+
+   ```sh
+   sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do git show "sdd-landed:$f" | cmp -s - "$f" || echo "$f"; done
+   ```
+
+5. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. A match is a finding for the spec writer.
 
 ### The source run
 
 1. Read the one setting of the program under test from the stack sheet, such as an environment variable for the binary path.
 2. Write a wrapper of the source program in the workspace, which applies `name-map.md`: each new name maps to its old form.
-3. Set the setting to the wrapper, and run the black-box tests of the new repository against it.
-4. A test that fails names a wrong bundle or a wrong test. Return the finding to the spec writer or to the test writer, and run again after the fix.
-5. Optionally, run a mutation tool on the source program in the workspace. A surviving mutant names a behavior that no test checks, and it returns to the test writer.
+3. Write the test of each row in the `Test` column of `parity-map.md`. A row with no test returns to the test writer.
+4. Set the setting to the wrapper, and run the black-box tests of the new repository against it.
+5. A test that fails names a wrong rule or a wrong test. Return a wrong rule to the spec writer, and a wrong test to the test writer, in the words of the specs. After the fix, update the row of the rule, and run again.
+6. Optionally, run a mutation tool on the source program in the workspace. A surviving mutant names a behavior that no test checks. It returns to the test writer where a rule states the behavior, and to the spec writer where no rule does.
+
+### The close of the parity map
+
+1. Run every test of the new repository on the new program, with the default of the one setting.
+2. Set `State` to `proven` on each row whose tests pass.
+3. Report each row that stays `open` with its rule ID. The row starts another slice.

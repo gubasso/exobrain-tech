@@ -1,22 +1,32 @@
 # Roles
 
-A clean-room migration runs five roles, each in its own fresh agent session. A session holds one role for its whole life, so no context carries the source from one role to the next. `exobrain skill show exobrain-clean-room` prints the instructions of each role.
+A clean-room migration runs five roles, each in its own fresh agent session. A session holds one role for its whole life, so no context carries the source from one role to the next.
+
+The runner is the person or the session that follows [`runbook.md`](./runbook.md). It holds no role: it opens the sessions, copies the specs, scaffolds the new repository, and merges the slices. It writes no spec, no test, and no feature code.
+
+## How a session gets its role
+
+The skill `exobrain-clean-room` holds the instructions of each role. `exobrain skill install --scope host` lands it at the host scope, so every session lists it. The brief of a session names only the role, the folder of the work, and the slice where there is one. Only the brief of a spec role names the source.
+
+The skill never lands in the new repository, because its name alone tells the new project that it comes from a migration. On a host with no landing, `exobrain skill show exobrain-clean-room` prints the instructions.
 
 ## What each role reads, writes, and never touches
 
-| Role         | Reads                                                                                 | Writes                                                                                   | Never touches                                               |
-| ------------ | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Spec writer  | The source project, and the bundle                                                    | The bundle, the name map, and the first deny list, in the workspace                      | The new repository                                          |
-| Spec auditor | The source project, the bundle, and the new tests                                     | The parity map, the tuned deny list, and the wrapper of the source run, in the workspace | The code of the new repository. It only runs the new tests. |
-| Test writer  | The bundle and the stack sheet                                                        | The acceptance tests and the static checks, in the new repository                        | The source project, and every map and list of the workspace |
-| Builder      | The bundle, the stack sheet, the tests, and the code of the new repository            | The code, the docs, and the decision records of one feature slice                        | The source project, the workspace, and the test folder      |
-| Reviewer     | The specs, the tests, the code, and the docs of the new repository, and the deny list | A verdict per slice, and its line in the read log                                        | The source project, and every file that it judges           |
+| Role         | Reads                                                                                                        | Writes                                                                                                      | Never touches                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Spec writer  | The source project, and the bundle                                                                           | The bundle, the name map, and the first deny list, in the workspace                                         | The new repository                                                                                                                      |
+| Spec auditor | The source project, the bundle, and the new tests                                                            | The parity map, the tuned deny list, the scan excludes, and the wrapper of the source run, in the workspace | The code of the new repository. It only runs the new tests and the new program.                                                         |
+| Test writer  | The bundle and the stack sheet                                                                               | The acceptance tests and the static checks, in the new repository                                           | The source project, every map and list of the workspace, and the feature code                                                           |
+| Builder      | The bundle, the stack sheet, the tests, and the code of the new repository                                   | The code, the docs, and the decision records of one feature slice                                           | The source project, and the workspace except the stack sheet and the read log. The test folder, except to restore it to the slice base. |
+| Reviewer     | The specs, the tests, the code, and the docs of the new repository, and the deny list with its scan excludes | A verdict per slice, and its line in the read log                                                           | The source project, and every file that it judges                                                                                       |
 
 Every session adds its own line to the read log of the workspace.
 
 ## Spec writer
 
 The spec writer turns the source into the bundle of [Spec bundle](./spec-bundle.md). It states behavior at the public API line, in the new name, with no implementation detail and no migration mark. It writes the contract of a callee before the contracts of its callers.
+
+The workspace copy of the specs is the master until the workspace is deleted. When a source run or a build shows a wrong rule, the spec writer fixes it there, by [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
 
 ## Spec auditor
 
@@ -26,7 +36,9 @@ The spec auditor judges the bundle on three points:
 - Contamination: the deny-list scan over the bundle exits 0, and no requirement leaks a source structure.
 - The source run: the new black-box tests pass against the source program, through the name map.
 
-The auditor also fills the parity map, so that every source feature has its bundle feature, and tunes the migration vocabulary of the deny list. [Tests and the source run](./tests-and-the-source-run.md) states the source run and the optional mutation run.
+The auditor returns a wrong rule to the spec writer and a wrong test to the test writer, in the words of the specs. It never changes the specs or the tests.
+
+The auditor owns the parity map. It names the test of each row before the build, and marks each row as proven after the last slice. It also tunes the migration vocabulary of the deny list, and makes sure that each file of the scan excludes is as sdd installed it. [Tests and the source run](./tests-and-the-source-run.md) states the source run and the optional mutation run.
 
 ## Test writer
 
@@ -34,19 +46,39 @@ The test writer lands the acceptance tests and the static checks in the new repo
 
 ## Builder
 
-A builder takes one feature slice, reads its rules and its tests, and writes code until the tests of that slice pass. It follows the idioms of the new stack. It never reads the source, never runs the source, and never changes a test. When a test looks wrong, the builder stops and reports it to the reviewer.
+A builder takes one feature slice, reads its rules and its tests, and writes code until the tests of that slice pass. It follows the idioms of the new stack. It never reads the source, never runs the source, and never changes a test or a spec. When a rule or a test looks wrong, the builder stops and reports it to the reviewer, in the words of the specs. After the fix, the builder brings the new trunk into the slice branch and continues.
+
+The closing slice adds the command of the acceptance tests to the hooks and CI.
 
 ## Reviewer
 
 The reviewer judges each slice and fails it on any of these findings:
 
 - The diff of the test folder between the slice base and the slice head is not empty.
-- A test fails.
+- A test of this slice or of a merged slice fails, or no later slice owns a test that fails.
 - A test is a stub, a skip, or an ignored test.
+- A file of the scan excludes differs from the landing of sdd.
 - `exobrain deny-scan`, run from the workspace over the new repository, prints a match.
 - The code, the specs, or the docs do not match the bundle, or do not follow the conventions of the stack sheet.
 
-The reviewer runs the scan once more at the close, over the whole new repository.
+The reviewer names each test that still fails, with the later slice that owns it. In the closing slice, every test passes. After that slice is merged, the reviewer runs the close scan over the whole new repository.
+
+The reviewer also receives each report of a wrong rule or a wrong test from the builder. It returns a wrong rule to the spec writer and a wrong test to the test writer.
+
+## Who fixes each finding
+
+| Finding                                                                                                                         | Role that fixes it                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| A source feature with no bundle feature, a requirement that states the implementation, or a wrong rule                          | Spec writer, in the workspace                                                                                                    |
+| A wrong entry of the name map                                                                                                   | Spec writer                                                                                                                      |
+| A wrong wrapper of the source run, a word of the deny list that the new project needs, or a line of the scan excludes to remove | Spec auditor                                                                                                                     |
+| A row of the parity map with no test, a wrong test, or a test that is a stub or a skip                                          | Test writer                                                                                                                      |
+| A failed test of a correct rule, or code and docs that do not match the specs or the stack sheet                                | Builder                                                                                                                          |
+| A test folder that the builder changed                                                                                          | Builder, who restores it to the slice base                                                                                       |
+| A row of the parity map that stays `open` after the last slice, or a pair above the similarity threshold                        | Builder, in a new slice                                                                                                          |
+| A match of the deny-list scan                                                                                                   | The role that writes the file: the spec writer for a spec, the test writer for a test, and the builder for the code and the docs |
+| A defect of the scaffold, before the first slice                                                                                | Runner                                                                                                                           |
+| A file of the scan excludes that changed                                                                                        | The role that changed it, which restores it or has its line removed                                                              |
 
 ## Worked scenario
 
@@ -60,7 +92,7 @@ A builder of `notewell` finishes the slice for `notewell list` on the branch `fe
 
 2. The diff prints one line, `tests/cli.rs | 2 +-`. The builder changed an expected line of a test.
 3. The reviewer fails the slice and states the finding. The builder reverts the test change and fixes the code instead.
-4. The reviewer runs the diff again, and it prints nothing. The tests pass, no test carries `#[ignore]`, and the deny-list scan exits 0. The reviewer passes the slice.
+4. The reviewer runs the diff again, and it prints nothing. The tests pass, no test carries `#[ignore]`, and the deny-list scan exits 0. The tests that still fail all belong to later slices, and the reviewer names each one. The reviewer passes the slice.
 
 ## References
 
