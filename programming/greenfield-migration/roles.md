@@ -67,7 +67,7 @@ The specs say what the program does. The plan says how the build gets there: the
 
 The runbook names the folder of the plan. That folder is outside every git repository, and it holds nothing but the plan.
 
-The folder can lie beside other plans, with rules and a queue that they share. The other plans and their queue items can name the source, so the build side opens none of them, and never the queue. The build lead gives the text of the queue item in the words of the new project, and the runner writes it, keeps it current, and deletes it. The build lead reads the shared rules only after the deny-list scan finds nothing in them. Otherwise, the runner passes on the rules that apply.
+The folder can lie beside other plans, with rules and a queue that they share. The other plans and their queue items can name the source, so the build side opens none of them, and never the queue. The build lead gives the text of the queue item in the words of the new project, and the runner writes it, keeps it current, and deletes it. A coding agent can load the shared rules without a request. The runner scans them for the source names before the build side opens the folder. If the scan prints a match, the operator rewords the text or moves the file out first.
 
 ## Test writer
 

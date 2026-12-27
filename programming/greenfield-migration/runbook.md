@@ -4,6 +4,8 @@ This runbook takes a source project to a new project on a new tech stack, from a
 
 The steps use `<source>` for the checkout of the source project, `<new-project>` for the new name, and `<new-project>.ws/` for the folder that holds the workspace and the new repository. Each command runs in `<new-project>.ws/clean-room/` unless the step names another folder. The steps write `_docs/` for the documentation root of the `knowledge-base` profile of sdd. With the `codebase` profile, write `docs/` instead.
 
+The steps use `<source-paths>` for the paths of the source that the migration covers, relative to `<source>`. Write `.` for the whole source, or a list such as `app docs/guide.md`. If it is not `.`, name the paths in the brief of each spec role too.
+
 The steps use `<plan-folder>` for `<new-project>.ws/_pending-plans/<plan>/`, the one folder that holds only the plan of the build. `<plan>` is a short name that no other plan uses, such as `build-<new-project>`. Write `<source>`, `<new-project>.ws/`, and `<plan-folder>` as full paths, because the steps and the sessions run in different folders.
 
 `_pending-plans/` is a permanent folder of the project. It can hold its own `AGENTS.md`, a queue, and other plans, and no step changes or deletes them, except the queue item of the build and each line that names it.
@@ -15,6 +17,7 @@ The runner is the person or the session that follows this runbook. It opens each
 ## Prerequisites
 
 - A checkout of the source project at `<source>`, which builds and runs.
+- The name and the email address that the commits of the new project carry.
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
 - The host tools `git`, `prek`, `sdd`, Universal Ctags, and an `exobrain` CLI with `exobrain deny-scan`. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
@@ -50,23 +53,50 @@ The runner is the person or the session that follows this runbook. It opens each
 
 ## Steps
 
-1. Create the clean-room workspace as a local git repository. Nobody pushes it. The command also accepts an existing empty folder.
+1. Create the clean-room workspace as a local git repository. Nobody pushes it.
 
-   ```sh
-   git init <new-project>.ws/clean-room
-   ```
+   - Create the repository. The command also accepts an existing empty folder:
 
-   Expected: `Initialized empty Git repository in .../clean-room/.git/`. If it prints `Reinitialized existing Git repository`, the folder was not empty. Return to the prerequisites.
+     ```sh
+     git init <new-project>.ws/clean-room
+     ```
 
-2. Land an sdd instance in the workspace by the sdd-setup skill. Use the profile that the new repository will use. The workspace takes the version of the `sdd` of the host.
+     Expected: `Initialized empty Git repository in .../clean-room/.git/`. If it prints `Reinitialized existing Git repository`, the folder was not empty. Return to the prerequisites.
 
-   - Read the skill, and run it:
+   - Set the commit identity of the repository. Without one, each commit fails on a host that has no global identity:
+
+     ```sh
+     git config user.name "<name>" && git config user.email "<email>"
+     ```
+
+     Expected: `git config --get-regexp '^user\.'` prints both values.
+
+2. Land an sdd instance in the workspace by the sdd-setup skill. Use the profile that the new repository will use: `knowledge-base`, unless the project has a reason for `codebase`. The workspace takes the version of the `sdd` of the host.
+
+   - Read the skill:
 
      ```sh
      sdd skill show sdd-setup
      ```
 
-     Expected: `sdd verify` in the workspace prints a line that starts with `OK` after the skill runs.
+     Expected: the instructions of the skill.
+
+   - Run the skill with its flag `--no-plan`. The order to follow this runbook is the confirmation that the skill asks for, for its plan and for each task. A failed probe or a refusal of `sdd` still stops the run. Render a stage, and preview the landing:
+
+     ```sh
+     sdd stage --target . --profile knowledge-base --docs-scratch none --writing-style builtin
+     sdd init --stage <stage-root> --dry-run
+     ```
+
+     Expected: the first command prints `<stage-root>`, a folder outside the workspace. The second one lists the files to write, and `git status --short` prints nothing. Without `--dry-run`, `sdd init` writes at once in an empty repository.
+
+   - Apply the landing:
+
+     ```sh
+     sdd init --stage <stage-root> --apply && sdd verify
+     ```
+
+     Expected: a line that starts with `OK`. Then finish the post-flight of the skill, which removes the stage.
 
    - Commit the landing, and tag it. The second tag marks the last copy of the specs:
 
@@ -74,15 +104,15 @@ The runner is the person or the session that follows this runbook. It opens each
      git add -A && git commit -m "docs: land the sdd instance" && git tag sdd-landed && git tag specs-copied
      ```
 
-     Expected: `git tag` prints `sdd-landed` and `specs-copied`.
+     Expected: `git tag` prints `sdd-landed` and `specs-copied`. If the commit fails with `Author identity unknown`, return to step 1.
 
    - List the files that sdd installed. The scans leave them out. See [Contamination](./contamination.md#the-scan-excludes).
 
      ```sh
-     git ls-tree -r --name-only sdd-landed | grep -vxE 'AGENTS\.md|\.markdownlint-cli2\.jsonc|\.pre-commit-config\.yaml|\.spec-driven-docs/manifest\.json' | sed 's/^/--exclude=/' > scan-excludes.txt
+     git rev-parse --verify refs/tags/sdd-landed > /dev/null && git ls-tree -r --name-only sdd-landed | grep -vxE 'AGENTS\.md|\.markdownlint-cli2\.jsonc|\.pre-commit-config\.yaml|\.spec-driven-docs/manifest\.json' | sed 's/^/--exclude=/' > scan-excludes.txt
      ```
 
-     Expected: each line of `scan-excludes.txt` is `--exclude=` with the exact path of one file.
+     Expected: `wc -l scan-excludes.txt` prints a count above 0, and each line is `--exclude=` with the exact path of one file. If the command prints `fatal: Needed a single revision`, the tag does not exist. Return to the commit of the landing.
 
 3. Copy the templates of this shelf into the workspace.
 
@@ -102,29 +132,71 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 4 insertions.
 
-4. Append the symbols of the source to the deny list.
+4. Append the symbols of the source to the deny list. `<languages>` is the list of the programming languages of the source, such as `Sh,Python`, with the names that `ctags --list-languages` prints. Leave out Markdown, JSON, and other text formats, because their headings and keys are not symbols.
 
    ```sh
-   ctags -R -f - <source> | grep -v '^!_TAG_' | cut -f1 | sort -u >> deny-list.txt
+   git -C <source> ls-files -z --error-unmatch -- <source-paths> | tr '\0' '\n' | (cd <source> && ctags --languages=<languages> -f - -L -) | grep -v '^!_TAG_' | cut -f1 | sort -u >> deny-list.txt
    ```
 
-   Expected: `wc -l deny-list.txt` prints a count above the default entries of the template.
+   Expected: `wc -l deny-list.txt` prints a count above the default entries of the template. If the command prints `did not match any file`, `Unknown language`, or `cannot open input file`, correct the paths or the languages. Then copy the template again, and repeat this step.
 
 5. Append the path parts of the source to the deny list.
 
    ```sh
-   git -C <source> ls-files | tr '/' '\n' | sort -u >> deny-list.txt
+   git -C <source> ls-files -z --error-unmatch -- <source-paths> | tr '\0/' '\n\n' | sort -u >> deny-list.txt
    ```
 
    Expected: `grep -c . deny-list.txt` grows by the count of distinct path parts.
 
-6. Edit the deny list by hand. Add the name of the source project and each old name-bearing item. If common words contain a short source name, replace its plain line with the whole-word form of the deny list. Delete each common word that every program uses, such as `main`, `run`, or `src`. Keep the migration vocabulary, and delete a word of it only when it is a real feature of the new project. See [Contamination](./contamination.md#the-deny-list).
+6. Tune the deny list. Keep each distinctive name, and delete each name that any program can use. Keep the line `# Source names` in its place, with every source name below it, because some scans read only the part below it. Never sort the file. See [Contamination](./contamination.md#tune-a-long-deny-list).
 
-   ```sh
-   "$EDITOR" deny-list.txt
-   ```
+   - Write the candidates for deletion to a file: the names of one plain word, and the names of test functions.
 
-   Expected: no entry in the file is a word that the new project needs.
+     ```sh
+     sed '1,/^# Source names/d' deny-list.txt | grep -xE '[._]*([A-Z]?[a-z]+|[A-Z]+|[0-9]+)([.][A-Za-z0-9]+)*|[Tt]est[A-Z_].*|.*_test' > common-names.txt
+     ```
+
+     Expected: `common-names.txt` holds names such as `run`, `src`, `README.md`, and `test_adds_a_note`.
+
+   - Rescue the distinctive names. Delete from `common-names.txt` each name that only the source uses, such as its own name:
+
+     ```sh
+     "$EDITOR" common-names.txt
+     ```
+
+     Expected: every name that remains in the file is common.
+
+   - Delete the common names from the deny list. The command keeps the migration vocabulary:
+
+     ```sh
+     awk 'FILENAME == ARGV[1] { common[$0]; next } /^# Source names/ { names = 1 } !(names && $0 in common)' common-names.txt deny-list.txt > deny-list.new && mv deny-list.new deny-list.txt && rm common-names.txt
+     ```
+
+     Expected: `wc -l deny-list.txt` prints a smaller count.
+
+   - Add the name of the source project and each old name-bearing item, below the line `# Source names`. If a longer common word contains a short source name, replace its plain line with `word:<name>`. The short name stays in the list. Delete a word of the migration vocabulary only when it is a real feature of the new project.
+
+     ```sh
+     "$EDITOR" deny-list.txt
+     ```
+
+     Expected: the list holds the name of the source.
+
+   - Make sure that no source name is above the line `# Source names`:
+
+     ```sh
+     diff <(sed '/^# Source names/q' "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/deny-list.txt) <(sed '/^# Source names/q' deny-list.txt)
+     ```
+
+     Expected: no output, or only the words of the migration vocabulary that you deleted or added. If a line that starts with `>` holds a source name, move the name below the line. If the output shows most of the file, restore the line `# Source names` to its place.
+
+   - Find the common names that remain. Scan the shelf of the new language, which holds ordinary text of the new stack:
+
+     ```sh
+     exobrain deny-scan --list <(sed '1,/^# Source names/d' deny-list.txt) "$EXOBRAIN_TECH"/languages/<language> 2>&1 | sed 's/.*: //' | sort | uniq -c | sort -rn
+     ```
+
+     Expected: no output. For each name that it prints, delete the entry, or give a short source name the form `word:<name>`. Then run the scan again. An entry can stay when the shelf names the source itself.
 
 7. Add the published `deny-scan` hook to the workspace, over the bundle and the stack sheet. Pin the `rev` at the exobrain-tech tag that the host runs.
 
@@ -164,7 +236,23 @@ The runner is the person or the session that follows this runbook. It opens each
 
    The spec writer lists every feature of the source in plain words. The operator decides in the conversation what to keep, change, drop, or add. The conversation is free. See [Clean-room model](./clean-room-model.md#the-two-conversations).
 
-   Expected: each feature has a row in `parity-map.md` with its `Source feature` and its `Decision`. The spec writer saves each decision when the operator makes it. `grep -c '| undecided ' parity-map.md` prints `0`.
+   Expected: each feature has a row in `parity-map.md` with its `Source feature` and its `Decision`. The spec writer saves each decision when the operator makes it.
+
+   - Count the features with no decision:
+
+     ```sh
+     grep -cE '[^\]\| *undecided *\|' parity-map.md
+     ```
+
+     Expected: `0`.
+
+   - Find each broken row. A pipe inside a cell is written `\|`:
+
+     ```sh
+     sed 's/\\|//g' parity-map.md | awk -F'|' '/^\|/ && NF != 8 { print NR ": " $0 }'
+     ```
+
+     Expected: no output. If it prints a row, the spec writer escapes the pipes of its cells.
 
 9. Write the specs in the same conversation. A fresh spec-writer session can continue from `parity-map.md`.
 
@@ -204,14 +292,15 @@ The runner is the person or the session that follows this runbook. It opens each
 
 13. Write the plan of the build in `<plan-folder>`, in the same conversation. The build lead writes it from the specs and the stack sheet: the slices, their order, and the rule IDs that each slice delivers. See [Roles](./roles.md#the-plan-of-the-build).
 
-    - If `_pending-plans/` has an `AGENTS.md`, the runner scans it before the build lead reads it:
+    - Scan the `AGENTS.md` and the `CLAUDE.md` of `_pending-plans/`, before a session of the build side opens that folder. Many coding agents load them without a request. The scan reads only the source names of the deny list, because ordinary rules hold words of the migration vocabulary:
 
       ```sh
-      exobrain deny-scan --list deny-list.txt <new-project>.ws/_pending-plans/AGENTS.md
+      for f in <new-project>.ws/_pending-plans/{AGENTS,CLAUDE}.md; do [ ! -e "$f" ] || exobrain deny-scan --list <(sed '1,/^# Source names/d' deny-list.txt) "$f"; done
       ```
 
-      Expected: no output, and the exit code is 0. The build lead then reads the file, and follows its rules for the name and the form of the plan. If the scan prints a match, the build lead does not open the file. The runner tells it the rules that apply, in the words of the new project.
+      Expected: no output. If it prints `holds no entry`, the deny list lost its line `# Source names`. Return to step 6. If it prints another line, stop. The operator rewords the text, or moves the file out of the folder. Then run the scan again.
 
+    - If the folder has an `AGENTS.md`, the build lead follows its rules for the name and the form of the plan.
     - Create the folder of the plan, and write the plan in it:
 
       ```sh
@@ -262,10 +351,18 @@ The runner is the person or the session that follows this runbook. It opens each
 
 16. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. The folder can exist already, if it is empty. Give the acceptance tests their own command, outside the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
 
-    - Create the repository, and follow the bootstrap in it. Pin `sdd` as a dev dependency of the new repository, at the version that this command prints in the workspace:
+    - Create the repository, with the commit identity of step 1:
 
       ```sh
-      git init ../<new-project> && grep '"canon_version"' .spec-driven-docs/manifest.json
+      git init ../<new-project> && git -C ../<new-project> config user.name "<name>" && git -C ../<new-project> config user.email "<email>"
+      ```
+
+      Expected: `git -C ../<new-project> config --get-regexp '^user\.'` prints both values.
+
+    - Follow the bootstrap in it. Pin `sdd` as a dev dependency of the new repository, at the version that this command prints in the workspace:
+
+      ```sh
+      grep '"canon_version"' .spec-driven-docs/manifest.json
       ```
 
       Expected: the new repository passes its own check command, with an sdd instance and no feature code.
@@ -413,7 +510,7 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the spec auditor of the clean-room migration in <new-project>.ws/. Close the parity map.
     ```
 
-    Expected: `grep -c '| open ' parity-map.md` prints `0`. If a row stays `open`, the build lead adds a slice for its rule in step 13. Repeat step 14, and continue from step 21.
+    Expected: `grep -cE '[^\]\| *open *\|' parity-map.md` prints `0`. If a row stays `open`, the build lead adds a slice for its rule in step 13. Repeat step 14, and continue from step 21.
 
 25. Run the similarity audit if the source and the new project share a language. Skip this step for a new language. See [Contamination](./contamination.md#the-similarity-audit).
 

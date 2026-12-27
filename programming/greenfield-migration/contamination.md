@@ -8,11 +8,11 @@ The deny list holds the words that must never appear in the bundle or in the new
 
 A script generates the first list from the source:
 
-- the symbols, from universal-ctags or tree-sitter
+- the symbols, from universal-ctags or tree-sitter, for the programming languages of the source only
 - the paths and the file names, from `git ls-files`
 - the name-bearing items, from the name map
 
-A person then edits it. A generated list holds common words, such as `main` or `run`, that every program uses, and a person deletes them.
+Both read only the tracked files that the migration covers, so a build folder and the rest of a larger repository stay out. A person then tunes the list, as [Tune a long deny list](#tune-a-long-deny-list) says.
 
 A short source name needs the whole-word form. A source named `aim` gives the entry `aim`, which also matches "claim", and the scan then fails on clean text. Replace the plain line with `word:aim`. A plain line that stays in the list still matches "claim".
 
@@ -25,6 +25,22 @@ A whole-word entry matches where no letter and no digit touches it. An underscor
 The list carries the migration vocabulary by default: rewrite, legacy, original, source project, and their kin. A short word such as port matches support, and it is a common word on its own too, so it enters only inside a phrase. The spec auditor tunes that part, because a word like "migration" can be a real feature of the new project, for example in a database tool.
 
 The deny list names the source, so it never enters the new repository. It lives in the workspace and goes when the workspace goes.
+
+### Tune a long deny list
+
+A source can give more than a thousand names, and nobody reads such a list well line by line. Two questions decide each name:
+
+- Is the name distinctive? Keep it. `jot_index` and `NoteStore` say where they come from.
+- Can any program use the name? Delete it. Examples are `run`, `src`, `README.md`, and `parse_args`. The name of a test function that holds only plain words, such as `test_adds_a_note`, is common too.
+
+The line `# Source names` of the list splits the migration vocabulary above it from the source names below it. The scan of the shared rules beside the plan reads only the names, so a source name above the line escapes that scan. If the line is missing, the scan has no entry to match, and it exits 2.
+
+A short name is no reason to delete an entry, because `word:<name>` keeps it out of longer words.
+
+The runbook finds the common names in two passes, so that a person reads only the likely ones:
+
+1. A pattern picks the names of one plain word and the names of test functions. The person rescues the distinctive ones, and a command deletes the rest.
+2. A scan of the exobrain-tech shelf for the new language reports each entry that ordinary text of the new stack holds. It finds common names of more than one word, such as `parse_args`, and short names that longer words contain.
 
 ## The deny-list scan
 

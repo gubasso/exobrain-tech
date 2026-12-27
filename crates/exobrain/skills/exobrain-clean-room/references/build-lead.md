@@ -7,7 +7,7 @@ Hold the second conversation with the operator, write the stack sheet and the pl
 - The bundle in `_docs/specs/` of the workspace.
 - `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
 - The specs, the tests, the code, and the docs of the new repository.
-- The `AGENTS.md` in the folder above the plan, only when the runner says that its deny-list scan printed nothing. Otherwise, take the rules from the runner.
+- The `AGENTS.md` in the folder above the plan, where one exists. Open that folder only after the runner says that its scan for the source names printed nothing.
 
 ## Writes
 

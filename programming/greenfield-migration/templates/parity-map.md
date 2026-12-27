@@ -4,6 +4,8 @@ The parity map records the decision of each feature of the source project. It ma
 
 Each source feature has a row. A feature that the operator adds has a row with `-` as its source feature. A feature with several rules can take one row per rule. A dropped feature has `-` in each column after its decision.
 
+Write a pipe inside a cell as `\|`, also inside backquotes, such as `list \| head`. A plain pipe starts a new column and breaks the row.
+
 - In the first conversation, the spec writer writes `Source feature` and `Decision`. The decision is `undecided` until the operator makes it, and the spec writer saves it at once. It is `kept`, `dropped`, `changed: <the wanted behavior>`, or `added: <the wanted behavior>`.
 - At the audit of the bundle, the spec auditor writes `Bundle feature` and `Rule ID`, and sets `State` to `open`.
 - At the source run, before the build, the spec auditor writes `Test`. The failed test of a changed or added feature is an expected difference.
