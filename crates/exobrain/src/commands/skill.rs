@@ -23,31 +23,62 @@ pub struct Skill {
 }
 
 /// Every skill that the binary carries.
-pub const SKILLS: &[Skill] = &[Skill {
-    name: "exobrain-hooks-setup",
-    files: &[
-        (
-            "SKILL.md",
-            include_str!("../../skills/exobrain-hooks-setup/SKILL.md"),
-        ),
-        (
-            "references/gate.md",
-            include_str!("../../skills/exobrain-hooks-setup/references/gate.md"),
-        ),
-        (
-            "references/host-cli.md",
-            include_str!("../../skills/exobrain-hooks-setup/references/host-cli.md"),
-        ),
-        (
-            "references/runner.md",
-            include_str!("../../skills/exobrain-hooks-setup/references/runner.md"),
-        ),
-        (
-            "references/sets.md",
-            include_str!("../../skills/exobrain-hooks-setup/references/sets.md"),
-        ),
-    ],
-}];
+pub const SKILLS: &[Skill] = &[
+    Skill {
+        name: "exobrain-clean-room",
+        files: &[
+            (
+                "SKILL.md",
+                include_str!("../../skills/exobrain-clean-room/SKILL.md"),
+            ),
+            (
+                "references/builder.md",
+                include_str!("../../skills/exobrain-clean-room/references/builder.md"),
+            ),
+            (
+                "references/reviewer.md",
+                include_str!("../../skills/exobrain-clean-room/references/reviewer.md"),
+            ),
+            (
+                "references/spec-auditor.md",
+                include_str!("../../skills/exobrain-clean-room/references/spec-auditor.md"),
+            ),
+            (
+                "references/spec-writer.md",
+                include_str!("../../skills/exobrain-clean-room/references/spec-writer.md"),
+            ),
+            (
+                "references/test-writer.md",
+                include_str!("../../skills/exobrain-clean-room/references/test-writer.md"),
+            ),
+        ],
+    },
+    Skill {
+        name: "exobrain-hooks-setup",
+        files: &[
+            (
+                "SKILL.md",
+                include_str!("../../skills/exobrain-hooks-setup/SKILL.md"),
+            ),
+            (
+                "references/gate.md",
+                include_str!("../../skills/exobrain-hooks-setup/references/gate.md"),
+            ),
+            (
+                "references/host-cli.md",
+                include_str!("../../skills/exobrain-hooks-setup/references/host-cli.md"),
+            ),
+            (
+                "references/runner.md",
+                include_str!("../../skills/exobrain-hooks-setup/references/runner.md"),
+            ),
+            (
+                "references/sets.md",
+                include_str!("../../skills/exobrain-hooks-setup/references/sets.md"),
+            ),
+        ],
+    },
+];
 
 /// Run one skill command, returning the exit code.
 ///

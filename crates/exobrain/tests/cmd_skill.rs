@@ -114,3 +114,29 @@ fn skill_prints_the_embedded_skills_refuses_an_unknown_file() {
     assert!(err.contains("references/none.md"), "{err}");
     assert!(err.contains("references/runner.md"), "{err}");
 }
+
+#[test]
+fn skill_prints_the_embedded_skills_carries_each_clean_room_role() {
+    let listed = String::from_utf8(exobrain(&["skill", "list"]).stdout).unwrap();
+    assert!(
+        listed.lines().any(|l| l == "exobrain-clean-room"),
+        "{listed}"
+    );
+    for role in [
+        "spec-writer",
+        "spec-auditor",
+        "test-writer",
+        "builder",
+        "reviewer",
+    ] {
+        let rel = format!("references/{role}.md");
+        let out = exobrain(&["skill", "show", "exobrain-clean-room", "--file", &rel]);
+        assert!(out.status.success(), "{rel}");
+        let skill =
+            String::from_utf8(exobrain(&["skill", "show", "exobrain-clean-room"]).stdout).unwrap();
+        assert!(
+            skill.contains(&format!("`{rel}`")),
+            "SKILL.md routes to {rel}"
+        );
+    }
+}

@@ -1,0 +1,27 @@
+# Task: test-writer
+
+Land the acceptance tests and the static checks of the new repository, before the first build slice. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`.
+
+## Reads
+
+- The specs in `_docs/specs/` of the new repository.
+- `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
+
+## Writes
+
+- The acceptance tests and the static checks, in the test folder of the new repository.
+
+## Never touches
+
+- The source project, and any output of it.
+- The parity map, the name map, the deny list, and the code of the new repository.
+
+## Execution
+
+1. Write each test in the language of the new stack, from the English text of the specs only. Never reuse, port, or mirror a test of another project.
+2. Test high-level behavior and APIs only: run the program as a caller does, through its CLI or its HTTP interface.
+3. Name the rule ID that each test checks, with a `VERIFIES <rule-id>` marker.
+4. Take the program under test from one generic setting, which the new project also uses for its own runs: an environment variable for the binary path, or the base URL, with the build output as its default. Name the setting in the new name. It names nothing else.
+5. Write no golden master and no recording of another program. A snapshot tool serves only a test that the specs fully state.
+6. Run the tests. Each one fails, because no feature code exists. A test that passes on an empty project checks nothing, so rewrite it.
+7. Commit the tests to the new repository by its workflow.

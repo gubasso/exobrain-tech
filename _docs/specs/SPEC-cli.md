@@ -212,7 +212,7 @@ The binary MUST carry each skill of `crates/exobrain/skills/<name>/` and print i
 - `exobrain skill list` prints the name of each skill, one per line.
 - `exobrain skill show <name> [--file <path>]` prints the `SKILL.md` of the skill, or the file at `<path>` relative to its folder, byte for byte.
 
-An unknown name or path prints its reason on stderr, prints nothing on stdout, and exits 2. A skill names each set and chapter of exobrain-tech that it reads as `$EXOBRAIN_TECH/<path>`, and the hook `skill-sources` fails on each such path that the checkout does not hold. `exobrain-hooks-setup` sets up the git hooks of a project from the reference sets, as chapter 04 of `programming/project-bootstrap/` says.
+An unknown name or path prints its reason on stderr, prints nothing on stdout, and exits 2. A skill names each set and chapter of exobrain-tech that it reads as `$EXOBRAIN_TECH/<path>`, and the hook `skill-sources` fails on each such path that the checkout does not hold. `exobrain-hooks-setup` sets up the git hooks of a project from the reference sets, as chapter 04 of `programming/project-bootstrap/` says. `exobrain-clean-room` gives each role of a clean-room migration its instructions, as `programming/greenfield-migration/` says, with one reference file per role.
 
 #### Scenario: A skill gains a reference file
 
