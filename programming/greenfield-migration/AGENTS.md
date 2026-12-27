@@ -1,7 +1,7 @@
 ---
 digest-of: programming/greenfield-migration
 last-synced: 2026-12-27
-token-estimate: 2600
+token-estimate: 2750
 ---
 
 # AGENTS
@@ -24,7 +24,7 @@ This tree is the handbook of a clean-room migration. A coding agent moves a proj
 - The workspace copy of the specs is the master until the workspace is deleted. Nobody edits the copied specs in the new repository. A wrong rule returns to the spec writer, in the words of the specs, before the build and during it. The spec writer fixes the workspace, the runner copies and scans again, the test writer fixes the test, and the spec auditor repeats the source run.
 - The operator shapes the program in two free, live conversations. On side 1, the operator and the spec writer decide each source feature, and the spec writer writes the bundle. The spec auditor judges the bundle, and the operator approves it. On side 2, the operator and the build lead agree on the design and the plan, and no code exists before the operator approves both. The build does not wait for the operator. The operator tries the finished program, and the workspace stays until the operator accepts it.
 - On side 2, the operator describes the wanted behavior and never refers to the source. A choice of code or design changes the plan. A change of behavior goes to the spec writer by the return path, and the plan changes after the specs.
-- The specs say what the program does, and the plan says how the build gets there. The specs never refer to the plan, and they win when the two disagree. Every rule ID is in exactly one slice. The plan uses only the words of the new project, and it is deleted when its work is merged. `runbook.md` names its folder, which is a temporary location.
+- The specs say what the program does, and the plan says how the build gets there. The specs never refer to the plan, and they win when the two disagree. Every rule ID is in exactly one slice. The plan uses only the words of the new project, and it is deleted when its work is merged. It has a folder of its own, which can lie beside other plans with a shared queue. The scan and the deletion act on that folder alone. The other plans and the queue can name the source, so the build side never opens them. The runner writes and deletes the queue item of the build, and gives its text to the reviewer. `runbook.md` names the location, which is temporary.
 - The new project is full greenfield. It matches each kept feature at the public API line, copies no implementation detail, follows the conventions of its own stack, and writes its docs, specs, and decisions from scratch.
 - The new project takes a new name. The binary name, the configuration paths, and the environment variable prefix follow it, and the bundle states each item only in the new form. The name map in the workspace holds the old forms.
 - The public API line: flags, exit codes, file formats, configuration keys, environment variables, machine output, and error codes are behavior and must match. Prose for humans is free. An item that does not fit the idioms of the new stack can change.
@@ -36,6 +36,7 @@ This tree is the handbook of a clean-room migration. A coding agent moves a proj
 - The parity map, the name map, and the read log live only in the workspace. The spec writer records the decision of each feature in the parity map: kept, changed, dropped, or added. The spec auditor writes the rule of each row at the audit, the test of each row at the source run, and `proven` after the last slice. JPlag or Dolos runs a similarity audit when both projects share a language, and only that case needs JPlag.
 - Six roles run in separate fresh sessions: spec writer, spec auditor, build lead, test writer, builder, and reviewer. The runner opens the sessions and holds no role. `exobrain skill install --scope host` lands the skill of the roles, so a brief names only the role. The skill never lands in the new repository. `roles.md` names the role that fixes each finding. Builders never read the source and never change a test.
 - The reviewer fails a slice whose test folder changed between the slice base and the slice head, a slice with a stubbed or skipped test or a failing test that no later slice owns, and a slice that the deny-list scan rejects.
+- The folder `<new-project>.ws/` starts empty, or with empty folders for the workspace and the new repository and with the permanent folder of the plans. A sandbox that opens only existing folders needs all three.
 - `runbook.md` runs the work in order: the workspace, the deny list, the inventory, the bundle, the audit, the design, the plan, the scaffold, the copy of the specs, the tests, the source run, the slices with their reviews, the close of the parity map, the acceptance, the closing slice, the close scan, and the removal of the plan and the workspace.
 
 ## Maintenance Notes

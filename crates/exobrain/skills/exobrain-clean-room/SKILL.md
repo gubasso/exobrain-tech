@@ -7,7 +7,7 @@ compatibility: Needs git, prek, sdd, Universal Ctags, and the exobrain CLI on th
 
 # exobrain-clean-room
 
-Run one role of a clean-room migration, as the handbook `$EXOBRAIN_TECH/programming/greenfield-migration/README.md` states it. A session holds one role for its whole life. The brief of the session names the role and the folder `<new-project>.ws/`, and the folder of the plan where the role reads it. That folder holds the workspace `clean-room/` and the new repository `<new-project>/`. On a host where the skill is not landed, `exobrain skill show exobrain-clean-room --file <path>` prints it, for example `--file references/builder.md`.
+Run one role of a clean-room migration, as the handbook `$EXOBRAIN_TECH/programming/greenfield-migration/README.md` states it. A session holds one role for its whole life. The brief of the session names the role and the folder `<new-project>.ws/`, and the folder of the plan where the role reads it. `<new-project>.ws/` holds the workspace `clean-room/` and the new repository `<new-project>/`. On a host where the skill is not landed, `exobrain skill show exobrain-clean-room --file <path>` prints it, for example `--file references/builder.md`.
 
 ## Sources
 
@@ -38,7 +38,7 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 1. Read only what the reference of the role lets the role read. Each other path stays closed for the whole session, even when a tool or a person offers it.
 2. Write only what the reference of the role lets the role write.
 3. Add one line for this session to `read-log.md` of the workspace before the session ends: the date, the role, each path read, and each path written. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The read log", gives the form.
-4. The specs say what the program does. The plan says how the build gets there. The plan refers to the specs, and the specs never refer to the plan. When they disagree, the specs win.
+4. The specs say what the program does. The plan says how the build gets there. The plan refers to the specs, and the specs never refer to the plan. When they disagree, the specs win. The folder of the plan holds only the plan of the build. Never open another plan or the queue beside it, because they can name the source.
 5. State every feature and API as a plain feature of the new project, in the new name. Never mark an item as changed, redesigned, new, or kept.
 6. Never copy the deny list, the scan excludes, the rendered commit, the parity map, the name map, or the read log into the new repository. Never land this skill there.
 7. The specs in the workspace are the master until the workspace is deleted. Never edit the copied specs in the new repository. A wrong rule takes the return path of `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule".

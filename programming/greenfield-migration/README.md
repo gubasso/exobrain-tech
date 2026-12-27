@@ -6,7 +6,7 @@ The handbook drives the work through fresh agent sessions, one role each. The op
 
 ## How to use this shelf
 
-1. Read [`runbook.md`](./runbook.md) first. It is the ordered recipe from an empty workspace to the last build slice and the removal of the workspace.
+1. Read [`runbook.md`](./runbook.md) first. It is the ordered recipe from an empty clean-room workspace to the last build slice and the removal of the workspace.
 2. Read the chapter behind a step when you need its reason.
 3. Copy the templates of [`templates/`](./templates/README.md) into the workspace when the runbook asks for them.
 4. Land the `exobrain-clean-room` skill with `exobrain skill install --scope host`. Each role session then finds its instructions, and its brief names only the role. On a host with no landing, `exobrain skill show exobrain-clean-room` prints them.

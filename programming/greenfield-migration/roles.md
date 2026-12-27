@@ -2,11 +2,11 @@
 
 A clean-room migration runs six roles, each in its own fresh agent session. A session holds one role for its whole life, so no context carries the source from one role to the next.
 
-The runner is the person or the session that follows [`runbook.md`](./runbook.md). It holds no role: it opens the sessions, copies the specs, scaffolds the new repository, and merges the slices. It writes no spec, no test, and no feature code.
+The runner is the person or the session that follows [`runbook.md`](./runbook.md). It holds no role: it opens the sessions, copies the specs, scaffolds the new repository, merges the slices, and keeps the queue item of the build. It writes no spec, no test, and no feature code.
 
 ## How a session gets its role
 
-The skill `exobrain-clean-room` holds the instructions of each role. `exobrain skill install --scope host` lands it at the host scope, so every session lists it. The brief of a session names only the role, the folder of the work, and the plan and the slice where there is one. Only the brief of a spec role names the source.
+The skill `exobrain-clean-room` holds the instructions of each role. `exobrain skill install --scope host` lands it at the host scope, so every session lists it. The brief of a session names only the role, the folder of the work, and the plan, its queue item, and the slice where there is one. Only the brief of a spec role names the source.
 
 The skill never lands in the new repository, because its name alone tells the new project that it comes from a migration. On a host with no landing, `exobrain skill show exobrain-clean-room` prints the instructions.
 
@@ -62,9 +62,12 @@ The specs say what the program does. The plan says how the build gets there: the
 - Every rule ID of the specs is in exactly one slice, so that no rule is left out. When a changed rule needs a new slice, its ID moves there.
 - The last slice is the closing slice, which adds the acceptance tests to the hooks and CI.
 - The plan uses only the words of the new project. It says nothing of the source or of a migration.
-- One plan or several can hold the work. A plan is deleted when its work is merged, and the specs stay.
+- One plan holds the whole build, in a folder of its own. It can have several files.
+- The plan is deleted when its work is merged, and the specs stay.
 
-The runbook names the folder of the plan. That folder is outside every git repository.
+The runbook names the folder of the plan. That folder is outside every git repository, and it holds nothing but the plan.
+
+The folder can lie beside other plans, with rules and a queue that they share. The other plans and their queue items can name the source, so the build side opens none of them, and never the queue. The build lead gives the text of the queue item in the words of the new project, and the runner writes it, keeps it current, and deletes it. The build lead reads the shared rules only after the deny-list scan finds nothing in them. Otherwise, the runner passes on the rules that apply.
 
 ## Test writer
 
@@ -78,7 +81,7 @@ The closing slice adds the command of the acceptance tests to the hooks and CI.
 
 ## Reviewer
 
-The reviewer judges the plan before the first slice and after each change of the plan. It runs `exobrain deny-scan` over the plan folder, and makes sure that every rule ID of the specs is in exactly one slice.
+The reviewer judges the plan before the first slice and after each change of the plan. It runs `exobrain deny-scan` over the folder of the plan, and makes sure that every rule ID of the specs is in exactly one slice. It also reads the queue item of the build, which the runner puts in its brief.
 
 The reviewer judges each slice and fails it on any of these findings:
 
@@ -95,23 +98,23 @@ The reviewer also receives each report of a wrong rule or a wrong test from the 
 
 ## Who fixes each finding
 
-| Finding                                                                                                                                                                      | Role that fixes it                                                                                                                                            |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A source feature with no bundle feature, a requirement that states the implementation, or a wrong rule                                                                       | Spec writer, in the workspace                                                                                                                                 |
-| A wrong entry of the name map                                                                                                                                                | Spec writer                                                                                                                                                   |
-| A wrong wrapper of the source run, a word of the deny list that the new project needs, a line of the scan excludes to remove, or a new commit of a rendered file to record   | Spec auditor                                                                                                                                                  |
-| A row of the parity map with no test, a wrong test, or a test that is a stub or a skip                                                                                       | Test writer                                                                                                                                                   |
-| A failed test of a correct rule, or code and docs that do not match the specs or the stack sheet                                                                             | Builder                                                                                                                                                       |
-| A test folder that the builder changed                                                                                                                                       | Builder, who restores it to the slice base                                                                                                                    |
-| A row of the parity map that stays `open` after the last slice, or a pair above the similarity threshold                                                                     | Build lead, who adds a slice, and then the builder                                                                                                            |
-| A source feature with no decision                                                                                                                                            | Spec writer, who asks the operator                                                                                                                            |
-| A defect of the stack sheet, a plan that disagrees with the specs, a rule ID in no slice or in two, a denied word in the plan, or an entry of the plan that the scan skipped | Build lead                                                                                                                                                    |
-| A behavior that the operator wants to change                                                                                                                                 | Spec writer, from the words of the build lead                                                                                                                 |
-| A match of the deny-list scan                                                                                                                                                | The role that writes the file: the spec writer for a spec, the test writer for a test, the runner for the scaffold, and the builder for the code and the docs |
-| A defect of the scaffold, before the first slice                                                                                                                             | Runner                                                                                                                                                        |
-| A scan that exits 2                                                                                                                                                          | The role that ran it, which corrects the call                                                                                                                 |
-| A match in a file that a tool rendered whole                                                                                                                                 | Runner in the scaffold, and the spec auditor later, who adds the exact path to the scan excludes                                                              |
-| A file of the scan excludes that changed                                                                                                                                     | The role that changed it, which restores it or has its line removed                                                                                           |
+| Finding                                                                                                                                                                                           | Role that fixes it                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A source feature with no bundle feature, a requirement that states the implementation, or a wrong rule                                                                                            | Spec writer, in the workspace                                                                                                                                 |
+| A wrong entry of the name map                                                                                                                                                                     | Spec writer                                                                                                                                                   |
+| A wrong wrapper of the source run, a word of the deny list that the new project needs, a line of the scan excludes to remove, or a new commit of a rendered file to record                        | Spec auditor                                                                                                                                                  |
+| A row of the parity map with no test, a wrong test, or a test that is a stub or a skip                                                                                                            | Test writer                                                                                                                                                   |
+| A failed test of a correct rule, or code and docs that do not match the specs or the stack sheet                                                                                                  | Builder                                                                                                                                                       |
+| A test folder that the builder changed                                                                                                                                                            | Builder, who restores it to the slice base                                                                                                                    |
+| A row of the parity map that stays `open` after the last slice, or a pair above the similarity threshold                                                                                          | Build lead, who adds a slice, and then the builder                                                                                                            |
+| A source feature with no decision                                                                                                                                                                 | Spec writer, who asks the operator                                                                                                                            |
+| A defect of the stack sheet, a plan that disagrees with the specs, a rule ID in no slice or in two, a denied word in the plan or in its queue item, or an entry of the plan that the scan skipped | Build lead                                                                                                                                                    |
+| A behavior that the operator wants to change                                                                                                                                                      | Spec writer, from the words of the build lead                                                                                                                 |
+| A match of the deny-list scan                                                                                                                                                                     | The role that writes the file: the spec writer for a spec, the test writer for a test, the runner for the scaffold, and the builder for the code and the docs |
+| A defect of the scaffold, before the first slice                                                                                                                                                  | Runner                                                                                                                                                        |
+| A scan that exits 2                                                                                                                                                                               | The role that ran it, which corrects the call                                                                                                                 |
+| A match in a file that a tool rendered whole                                                                                                                                                      | Runner in the scaffold, and the spec auditor later, who adds the exact path to the scan excludes                                                              |
+| A file of the scan excludes that changed                                                                                                                                                          | The role that changed it, which restores it or has its line removed                                                                                           |
 
 ## Worked scenario
 

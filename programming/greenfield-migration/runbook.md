@@ -1,10 +1,14 @@
 # Runbook: migrate a project to a new stack in a clean room
 
-This runbook takes a source project to a new project on a new tech stack, from an empty workspace to the last build slice and the removal of the workspace. It covers the clean-room procedure only. The scaffold of the new repository follows [project bootstrap](../project-bootstrap/runbook.md), and the chapters of this shelf hold the reasons.
+This runbook takes a source project to a new project on a new tech stack, from an empty clean-room workspace to the last build slice and the removal of the workspace. It covers the clean-room procedure only. The scaffold of the new repository follows [project bootstrap](../project-bootstrap/runbook.md), and the chapters of this shelf hold the reasons.
 
-The steps use `<source>` for the checkout of the source project, `<new-project>` for the new name, and `<new-project>.ws/` for the folder that holds the workspace and the new repository. They use `<plan-folder>` for `<new-project>.ws/_pending-plans/`, which holds the plan of the build. Each command runs in `<new-project>.ws/clean-room/` unless the step names another folder. The steps write `_docs/` for the documentation root of the `knowledge-base` profile of sdd. With the `codebase` profile, write `docs/` instead.
+The steps use `<source>` for the checkout of the source project, `<new-project>` for the new name, and `<new-project>.ws/` for the folder that holds the workspace and the new repository. Each command runs in `<new-project>.ws/clean-room/` unless the step names another folder. The steps write `_docs/` for the documentation root of the `knowledge-base` profile of sdd. With the `codebase` profile, write `docs/` instead.
 
-Warning: the location of `<plan-folder>` is temporary. A proper place or tool will replace it, and this page is the only one that names it.
+The steps use `<plan-folder>` for `<new-project>.ws/_pending-plans/<plan>/`, the one folder that holds only the plan of the build. `<plan>` is a short name that no other plan uses, such as `build-<new-project>`. Write `<source>`, `<new-project>.ws/`, and `<plan-folder>` as full paths, because the steps and the sessions run in different folders.
+
+`_pending-plans/` is a permanent folder of the project. It can hold its own `AGENTS.md`, a queue, and other plans, and no step changes or deletes them, except the queue item of the build and each line that names it.
+
+Warning: this location of the plan is temporary. A proper place or tool will replace it, and this page is the only one that names it.
 
 The runner is the person or the session that follows this runbook. It opens each role session and does each step that names no role. The operator is the person who owns the new project and makes its decisions.
 
@@ -24,17 +28,35 @@ The runner is the person or the session that follows this runbook. It opens each
 - The setup that `exobrain doctor` checks. It exits 0, and the lines `source-checkout`, `source-tag`, and `skills-host` say `OK`. Set `EXOBRAIN_TECH` to a checkout of exobrain-tech for the first two. Land the `exobrain-clean-room` skill with `exobrain skill install --scope host` for the third. The line `skills-project` says `NOTE`, because the skill never lands in a project.
 - JPlag, only when the source and the new project share a language. See [Contamination](./contamination.md#get-jplag).
 - A coding agent that can open a fresh session for each role.
-- An empty folder `<new-project>.ws/`.
+- A folder `<new-project>.ws/` that lies outside every git repository. It is empty, or it holds only these folders:
+  - `clean-room/`, empty
+  - `<new-project>/`, empty
+  - `_pending-plans/`, empty or with its own files
+
+  If the sessions run in a sandbox that opens only existing folders, create all three before the start:
+
+  ```sh
+  mkdir -p <new-project>.ws/{clean-room,<new-project>,_pending-plans}
+  ```
+
+  This check prints nothing:
+
+  ```sh
+  git -C <new-project>.ws rev-parse --show-toplevel 2> /dev/null
+  find <new-project>.ws -mindepth 1 -maxdepth 2 -not -path '*/_pending-plans*' -not -path '*/clean-room' -not -path '*/<new-project>'
+  ```
+
+  If it prints a path, stop. The folder lies in a repository, or it holds files that the steps do not expect.
 
 ## Steps
 
-1. Create the clean-room workspace as a local git repository. Nobody pushes it.
+1. Create the clean-room workspace as a local git repository. Nobody pushes it. The command also accepts an existing empty folder.
 
    ```sh
    git init <new-project>.ws/clean-room
    ```
 
-   Expected: `Initialized empty Git repository in .../clean-room/.git/`
+   Expected: `Initialized empty Git repository in .../clean-room/.git/`. If it prints `Reinitialized existing Git repository`, the folder was not empty. Return to the prerequisites.
 
 2. Land an sdd instance in the workspace by the sdd-setup skill. Use the profile that the new repository will use. The workspace takes the version of the `sdd` of the host.
 
@@ -96,7 +118,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
    Expected: `grep -c . deny-list.txt` grows by the count of distinct path parts.
 
-6. Edit the deny list by hand. Add the name of the source project and each old name-bearing item. Delete each common word that every program uses, such as `main`, `run`, or `src`. Keep the migration vocabulary, and delete a word of it only when it is a real feature of the new project. See [Contamination](./contamination.md#the-deny-list).
+6. Edit the deny list by hand. Add the name of the source project and each old name-bearing item. If common words contain a short source name, replace its plain line with the whole-word form of the deny list. Delete each common word that every program uses, such as `main`, `run`, or `src`. Keep the migration vocabulary, and delete a word of it only when it is a real feature of the new project. See [Contamination](./contamination.md#the-deny-list).
 
    ```sh
    "$EDITOR" deny-list.txt
@@ -182,9 +204,21 @@ The runner is the person or the session that follows this runbook. It opens each
 
 13. Write the plan of the build in `<plan-folder>`, in the same conversation. The build lead writes it from the specs and the stack sheet: the slices, their order, and the rule IDs that each slice delivers. See [Roles](./roles.md#the-plan-of-the-build).
 
-    ```sh
-    mkdir -p <plan-folder>
-    ```
+    - If `_pending-plans/` has an `AGENTS.md`, the runner scans it before the build lead reads it:
+
+      ```sh
+      exobrain deny-scan --list deny-list.txt <new-project>.ws/_pending-plans/AGENTS.md
+      ```
+
+      Expected: no output, and the exit code is 0. The build lead then reads the file, and follows its rules for the name and the form of the plan. If the scan prints a match, the build lead does not open the file. The runner tells it the rules that apply, in the words of the new project.
+
+    - Create the folder of the plan, and write the plan in it:
+
+      ```sh
+      mkdir -p <plan-folder>
+      ```
+
+    - If `_pending-plans/` has a queue, the build lead gives the text of the queue item, in the words of the new project. The runner adds the item to the queue. The build lead never opens the queue, because the items of other plans can name the source.
 
     Expected: each slice lists its rule IDs as list items, and each item holds only one rule ID in backquotes. The last slice is the closing slice, which has no rule ID.
 
@@ -193,6 +227,8 @@ The runner is the person or the session that follows this runbook. It opens each
     ```text
     You are the reviewer of the clean-room migration in <new-project>.ws/. Judge the plan in <plan-folder>.
     ```
+
+    If the build has a queue item, the runner adds its full text to this brief.
 
     - Scan the plan:
 
@@ -210,7 +246,11 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output, because every rule ID is in exactly one slice.
 
-    If a check fails, the build lead corrects the plan in step 13.
+    - Read the queue item in the brief, if there is one. The reviewer never opens the queue, because the items of other plans can name the source.
+
+      Expected: the item uses only the words of the new project.
+
+    If a check fails, the build lead corrects the plan or the text of the queue item in step 13.
 
 15. Approve the design and the plan. The operator reads both, and tags the commit of the stack sheet. No code exists before this step.
 
@@ -220,7 +260,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: `git tag` prints `design-approved`. If the operator wants another design, return to step 12. If the operator wants another plan, return to step 13.
 
-16. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. Give the acceptance tests their own command, outside the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
+16. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. The folder can exist already, if it is empty. Give the acceptance tests their own command, outside the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
 
     - Create the repository, and follow the bootstrap in it. Pin `sdd` as a dev dependency of the new repository, at the version that this command prints in the workspace:
 
@@ -439,13 +479,24 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: no output, and the exit code is 0. If the scan prints a match, return to step 27 with the finding.
 
-31. Delete the plan. `rm -rf` deletes the plan with no prompt. Its work is merged, and the specs stay in the new repository. Make sure that step 30 passed first.
+31. Delete the plan of the build. Its work is merged, and the specs stay in the new repository. Make sure that step 30 passed first.
 
-    ```sh
-    rm -rf <plan-folder>
-    ```
+    - Delete the folder of the plan. `rm -rf` deletes it with no prompt. Make sure that the path ends in `<plan>`, because its parent holds the other plans.
 
-    Expected: no output.
+      ```sh
+      rm -rf <plan-folder>
+      ```
+
+      Expected: no output.
+
+    - Delete the queue item of the build, if there is one. Follow the `AGENTS.md` of the folder for each item that waits for it. Leave every other item and plan.
+    - Make sure that nothing names the deleted plan:
+
+      ```sh
+      grep -rnwF -e '<plan>' <new-project>.ws/_pending-plans
+      ```
+
+      Expected: no output. If it prints a line, correct that line by the `AGENTS.md` of the folder.
 
 32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, and the read log with no prompt. Make sure that step 30 passed first.
 
@@ -453,7 +504,7 @@ The runner is the person or the session that follows this runbook. It opens each
     rm -rf clean-room
     ```
 
-    Expected: no output.
+    Expected: no output. In a sandbox that mounts the folder itself, `rm` deletes the content and then prints `Device or resource busy`. In that case, run `rmdir clean-room` outside the sandbox.
 
 33. Verify the result from `<new-project>.ws/`.
 
@@ -461,7 +512,7 @@ The runner is the person or the session that follows this runbook. It opens each
     ls
     ```
 
-    Expected: only `<new-project>` remains, and its own check command passes.
+    Expected: `<new-project>` and `_pending-plans`, and no `clean-room`. The check command of the new repository passes.
 
 ## Reference
 
