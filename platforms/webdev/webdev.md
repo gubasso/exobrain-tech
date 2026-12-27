@@ -127,7 +127,7 @@ CSS tip: Use the `aspect-ratio` CSS property to create elements that maintain pr
 Savio ⚡️ @saviomartin7 Top CSS Generators for web developers! Save 10+ hours on researching every week. A Thread 🧵👇
 
 1. https://getwaves.io Make beautiful looking svg waves for your projects with a lot of editing options.
-2. http://glassmorphism.com Glassmorphism was a killer trend of 2021 and this useful tool will help you create glassmorphic styles super easy.
+2. https://css.glass Glassmorphism was a killer trend of 2021 and this useful tool will help you create glassmorphic styles super easy.
 3. https://shadows.brumm.af Create smooth beautiful shadows for web development projects super easy. Adjust the shadown width and size and copy css code.
 4. https://cssgrid-generator.netlify.app CSS Grid generator helps you to generate css grid just my adding or selecting it in the interactive playground.
 5. https://cssbuttons.io Amazing collection of eye catching css buttons ready to copy css.

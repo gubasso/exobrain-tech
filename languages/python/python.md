@@ -2,7 +2,7 @@
 
 ## Run shell command with python
 
-[How to Execute Shell Commands with Python](https://janakiev.com/blog/python-shell-commands/)
+[subprocess — Subprocess management](https://docs.python.org/3/library/subprocess.html)
 
 - Using the os Module
 - Using the subprocess Module
