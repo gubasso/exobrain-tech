@@ -6,7 +6,7 @@ Judge the plan of the build, one slice of the new repository, or the close of th
 
 - The specs, the tests, the code, and the docs of the new repository.
 - The plan of the build, in the folder that the brief names.
-- `stack-sheet.md`, `deny-list.txt`, `scan-excludes.txt`, and `rendered-commit.txt` of the workspace.
+- `stack-sheet.md`, `deny-list.txt`, `scan-excludes.txt`, and `rendered-commit.txt` of the workspace. If the workspace holds `scan-excludes-new.txt`, the new repository landed another version of sdd. Then read that list for the new repository, and compare by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "Two versions of sdd".
 
 ## Writes
 

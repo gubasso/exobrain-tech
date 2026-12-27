@@ -43,7 +43,7 @@ Stop and ask the operator in each of these cases. State the evidence, and write 
 
 1. Route, never restate. The chapters own the reason for each rule, and the sets own each hook. Copy a hook from its set at the tag, never from memory.
 2. Leave each rendered block as its tool wrote it. Never edit a line between `# BEGIN release-kit` and `# END release-kit`, or between `# BEGIN spec-driven-docs` and `# END spec-driven-docs`. `exobrain hooks sync` skips them too.
-3. Give each tool one owner, as chapter 03 says. The devshell holds no hook runner and no `exobrain`. Never install a project tool on the host.
+3. Give each tool one owner, as chapter 03 says. The devshell holds no hook runner and no `exobrain`. Never install a tool on the host for the use of the project. A copy on the host that serves a host tool stays, and the project never uses it.
 4. Keep each value of the project as it stands, with no reason comment, and never ask about a value that differs from a set. `hook-revisions` reads only the `rev`, so `args`, `stages`, `files`, `exclude`, and every other field stay the project's. `exobrain hooks sync` owns only the `rev` of each hook that the project adopted from a set.
 5. Keep each hook of the project that no set holds. A `language: system` hook carries the `# owner:` comment of chapter 04.
 6. Work on the branch that the workflow of the project names. Never pass `--no-verify`, and never set `SKIP`. Where a hook cannot run in CI, or runs only in CI, give it the group of `$EXOBRAIN_TECH/programming/project-bootstrap/04-quality-gates.md`, "Hook scopes", with its reason in the comment above it, and never a `SKIP`.

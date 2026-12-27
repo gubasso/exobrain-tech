@@ -2,7 +2,7 @@
 name: exobrain-clean-room
 description: Gives one role of a clean-room migration its instructions, for a project that moves to a new tech stack and grows from an empty repository as if the source never existed. The roles are spec writer, spec auditor, build lead, test writer, builder, and reviewer, each in its own fresh session. Use when a session is the spec writer, the spec auditor, the build lead, the test writer, the builder, or the reviewer of a clean-room migration, or when asked to decide which source features to keep, to plan a build from a spec bundle, to rewrite a project from a spec bundle, to audit a bundle against its source, to write acceptance tests from a bundle, to build a slice from a bundle, or to review a slice with exobrain deny-scan. Triggers include clean room, clean-room migration, greenfield migration, spec bundle, parity map, name map, deny list, deny-scan, source run, and read log.
 license: MIT
-compatibility: Needs git, sdd, and the exobrain CLI on the host. Land it at the host scope only. Reads the handbook of exobrain-tech at the tag that the host runs. Each role writes only the files that its reference names.
+compatibility: Needs git, prek, sdd, Universal Ctags, and the exobrain CLI on the host. Land it at the host scope only. Reads the handbook of exobrain-tech at the tag that the host runs. Each role writes only the files that its reference names.
 ---
 
 # exobrain-clean-room
@@ -23,7 +23,14 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 1. Read the role in the brief. The brief carries no other instruction of the role. A brief that names no role, or two roles, stops the run. Ask the operator for one role.
 2. Make sure that the workspace exists: `git -C <new-project>.ws/clean-room rev-parse --show-toplevel`.
 3. Run `exobrain doctor` in the folder of the work. A `FAIL` line stops the run. Report its cause and its next action to the operator, and never carry the action out yourself. A `NOTE` stops nothing. The `skills-project` line is a `NOTE`, because this skill lands at the host scope only.
-4. Make sure that the host has the other tools: `command -v sdd` names it, and `exobrain deny-scan --help` succeeds.
+4. Make sure that the host has the other tools. This check prints nothing. Exuberant Ctags has the same command name, and it does not serve:
+
+   ```sh
+   for t in git prek sdd exobrain; do command -v "$t" > /dev/null || echo "missing: $t"; done
+   ctags --version 2> /dev/null | grep -q '^Universal Ctags' || echo "missing: Universal Ctags"
+   ```
+
+   A line of output stops the run. Name each missing tool to the operator, and never install it yourself.
 5. Read `read-log.md` of the workspace. If an earlier line of this session names another role, stop: this session is not fresh.
 
 ## General rules
@@ -37,7 +44,8 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 7. The specs in the workspace are the master until the workspace is deleted. Never edit the copied specs in the new repository. A wrong rule takes the return path of `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule".
 8. State a finding for another role in the words of the specs. Never name the source in it, except between the two spec roles.
 9. An excluded file of `scan-excludes.txt` stays as its tool rendered it. If the role must edit one, its line leaves the list first, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
-10. Commit with the workflow of the repository that the role writes, and never pass `--no-verify`.
+10. In the workspace, run the `sdd` of the host. In the new repository, run the `sdd` that it pins, and each other tool, in its own dev environment, for example `nix develop --command sdd verify`. Never run the `sdd` of the host there.
+11. Commit with the workflow of the repository that the role writes, and never pass `--no-verify`.
 
 ## Gate
 
