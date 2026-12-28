@@ -45,8 +45,8 @@ SSH_ORIGINAL_COMMAND  # the original way
 These rules bind each exception:
 
 - Only the spec auditor adds it.
-- It holds one exact name that another program or the stack fixes. It never holds a common phrase or a source name.
-- A comment line directly above it names the program.
+- It holds one exact name that another program or the stack fixes, or one whole line of the official text of a license. It never holds a common phrase or a source name.
+- A comment line directly above it names the program or the license.
 - It stands above the line `# Source names`, so a scan that reads only the source names does not read it.
 - The bare word stays in the list.
 
@@ -166,7 +166,14 @@ A license file with a filled-in copyright line is not the unchanged text. For Ap
 The runner then does one of these:
 
 - If the license does not need the line in this file, the runner puts the official text back, and the copyright line goes in another file, such as `NOTICE` or `README.md`. The appendix of Apache-2.0 is a template for the header of a source file, so its text stays as it is. Then the runner repeats the comparison.
-- If the line must stay, the file never enters the list, and the scan reads it. If the scan reports a word of the license, the spec auditor tunes the deny list.
+- If the line must stay, the file never enters the list, and the scan reads it. For each line of the official text that the scan reports, the spec auditor [adds an exception](#allow-an-exact-name) that holds the whole line. Copy the line from the official text, not from the file. For Apache-2.0 and the entry `original`, these are the lines:
+
+  ```text
+  # Apache-2.0, a line of the official text.
+  allow:represent, as a whole, an original work of authorship. For the purposes
+  # Apache-2.0, a line of the official text.
+  allow:the original version of the Work and any modifications or additions
+  ```
 
 ### Two versions of sdd
 

@@ -20,10 +20,11 @@ The runner is the person or the session that follows this runbook. It opens each
 - The name and the email address that the commits of the new project carry.
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
-- The host tools `git`, `prek`, `curl`, `sdd` 0.20.2 or newer, Universal Ctags, and an `exobrain` CLI with `exobrain deny-scan`. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
+- The host tools `git`, `prek`, `curl`, `sdd` 0.20.2 or newer, Universal Ctags, and `exobrain` 4.0.0 or newer. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
 
   ```sh
   for t in git prek curl sdd exobrain; do command -v "$t" > /dev/null || echo "missing: $t"; done
+  printf '%s\n' 4.0.0 "$(exobrain --version 2> /dev/null | cut -d' ' -f2)" | sort -CV || echo "missing: exobrain 4.0.0 or newer"
   ctags --version 2> /dev/null | grep -q '^Universal Ctags' || echo "missing: Universal Ctags"
   ```
 
@@ -545,7 +546,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. Then add the exact path to the list, by the command above, and run the scan again. If it prints a word, the file is not the unchanged text, for example because its copyright line is filled in. Do not add it. Follow [Contamination](./contamination.md#compare-a-license-with-the-official-text). If you put the official text back on this first run, commit it to the trunk, and record the trunk commit again.
 
-    - If a match is a word of the migration vocabulary inside the name of another program or of the stack, such as `legacyPackages` in a flake, the spec auditor [adds an exception](./contamination.md#allow-an-exact-name). On the first run of this step, the match waits for the auditor of step 20 and does not block step 19.
+    - If a match is a word of the migration vocabulary inside the name of another program or of the stack, such as `legacyPackages` in a flake, or in a license that keeps its filled-in copyright line, the spec auditor [adds an exception](./contamination.md#allow-an-exact-name). On the first run of this step, the match waits for the auditor of step 20 and does not block step 19.
 
     If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it.
 
@@ -567,7 +568,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     - For each match, find its kind and the role that acts:
       - A word of the migration vocabulary in the words of the test writer: the test writer rewords it. The runner gives the file, the line, and the word.
-      - A word of the migration vocabulary inside the name of another program or of the stack: the spec auditor of step 20 [adds an exception](./contamination.md#allow-an-exact-name).
+      - A word of the migration vocabulary inside the name of another program or of the stack, or in a license that keeps its filled-in copyright line: the spec auditor of step 20 [adds an exception](./contamination.md#allow-an-exact-name).
       - An entry below the line `# Source names`: the spec auditor of step 20 judges it first. The runner tells the test writer nothing about it before that.
 
 20. Open a fresh spec-auditor session for the source run. It fills the `Test` column of `parity-map.md`. It sets the one setting for the program under test to a wrapper of the source program, which applies the name map, and runs the new black-box tests. If the source commands live things on the host, the wrapper starts it in isolation, and the auditor [proves the isolation](./tests-and-the-source-run.md#the-isolation-of-the-source) before the first test. No proof, no run.
@@ -580,7 +581,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: every row of `parity-map.md` with a rule ID names a test and the way that judged it, except a row that the operator accepts below. A row that [only a reviewer proves](./tests-and-the-source-run.md#a-row-that-only-a-reviewer-proves) holds `reviewer` in the place of the test. For a kept feature, the test passes against the source program, a command shows the behavior, or the auditor compares the rule with the source by reading. A changed or added feature can take `expected difference`. See [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row).
 
-    - Before the first test runs, settle each match that step 19 left for the auditor, because a changed test needs a new run. The auditor adds an exception for the name of another program or of the stack. A source name that any program can use leaves the list. For a distinctive one, the test writer picks another name. The runner then gives only the file and the line, and never says that the word is a source name.
+    - Before the first test runs, settle each match that step 19 left for the auditor, because a changed test needs a new run. The auditor adds an exception for the name of another program or of the stack, or for a line of a license. A source name that any program can use leaves the list. For a distinctive one, the test writer picks another name. The runner then gives only the file and the line, and never says that the word is a source name.
 
     - Count the rows of each way, and find each row with none:
 

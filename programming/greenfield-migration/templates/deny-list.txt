@@ -10,9 +10,9 @@
 # and it does not match "claim". It also misses "aimList" and "aim2", so give
 # such a name its own entry.
 #
-# The prefix allow: makes a line an exception for one exact name. A match that
-# lies completely inside that name does not count, and each other match on the
-# line still counts. For example, allow:SSH_ORIGINAL_COMMAND keeps the entry
+# The prefix allow: makes a line an exception for one exact name, or for one
+# whole line of an official license text. A match that lies completely inside
+# that text does not count, and each other match on the line still counts. For example, allow:SSH_ORIGINAL_COMMAND keeps the entry
 # "original" in force everywhere else. contamination.md of the handbook, "Allow
 # an exact name", states who adds one and when.
 #
