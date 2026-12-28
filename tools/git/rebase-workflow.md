@@ -212,11 +212,13 @@ git add <fixed-file>
 git rebase --continue     # continue replaying remaining commits
 ```
 
-If you get lost or break something:
+If you get lost or break something, you can cancel the rebase. `git rebase --abort` puts the branch and its original commits back. It also deletes, with no prompt, every edit that you made to a tracked file during the rebase and did not commit, such as the solution of the current conflict. If you want to keep a solution, copy the file out of the repository first.
 
 ```bash
-git rebase --abort        # undo everything, go back to before rebase
+git rebase --abort        # restore the branch, drop the conflict solutions
 ```
+
+A solution that `git rebase --continue` already committed leaves the branch too. Its commit stays in `git reflog` until git expires the entry.
 
 ### 7. Force-push your rebased branch
 
@@ -355,7 +357,7 @@ REBASE ONTO THE TRUNK:
   git fetch origin
   git rebase origin/master
   # fix conflicts: edit file → git add → git rebase --continue
-  # abort if stuck: git rebase --abort
+  # abort if stuck (drops your conflict solutions): git rebase --abort
   git push origin feat/my-thing --force-with-lease
 
 LAND (after PR approval):
@@ -384,7 +386,7 @@ git rebase origin/master
 git stash pop
 ```
 
-**Panicking during conflict resolution:** `git rebase --abort` always takes you back to exactly where you were before the rebase. No damage done. Use it freely.
+**Panicking during conflict resolution:** `git rebase --abort` puts the branch and its commits back where they were before the rebase. It drops the conflict solutions of that rebase, and the next rebase stops at the same conflicts. Before you abort, copy each solved file that you want to keep out of the repository.
 
 ---
 
@@ -504,15 +506,21 @@ No merge commits. Clean `git log`.
 
 `reflog` records every position HEAD was at, including before the rebase started.
 
+`git reset --hard` deletes the uncommitted changes of tracked files, staged or not, with no prompt. The reflog does not hold them. Run `git status` first. If it lists changes, run `git stash push -u`, and run `git stash pop` after the reset. Stash before you read the reflog, because the stash adds an entry and shifts the index.
+
 ```bash
+git status                  # must show a clean working tree
 git reflog                  # find the SHA labeled before the rebase
 git reset --hard HEAD@{3}   # replace 3 with the correct index
 ```
 
 ### Accidentally committed on master
 
+`git reset --hard` deletes the uncommitted changes of tracked files here too, and `git switch` carries them over to `master`. If `git status` lists changes, commit them on `fix/rescue` before you switch back.
+
 ```bash
 git switch -c fix/rescue          # save your commits on a new branch first
+git status                        # must show a clean working tree before you go on
 git switch master
 git reset --hard upstream/master  # restore master to upstream state exactly
 ```
