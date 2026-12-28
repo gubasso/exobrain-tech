@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::cli::doctor::{DoctorArgs, Group};
+use crate::cli::doctor::{Category, DoctorArgs};
 use crate::commands::skill::SKILLS;
 use crate::error::Error;
 use crate::landing::{
@@ -57,7 +57,7 @@ struct Finding {
     /// The stable name of the check.
     id: &'static str,
     #[serde(skip)]
-    group: Group,
+    category: Category,
     status: Status,
     message: String,
     /// The next action of a failure.
@@ -68,26 +68,26 @@ struct Finding {
 #[derive(Debug, Clone, Copy)]
 struct Check {
     id: &'static str,
-    group: Group,
+    category: Category,
 }
 
-const GIT: Check = Check::new("tool-git", Group::Tools);
-const GH: Check = Check::new("tool-gh", Group::Tools);
-const CHECKOUT: Check = Check::new("source-checkout", Group::Sources);
-const TAG: Check = Check::new("source-tag", Group::Sources);
-const HOST: Check = Check::new("skills-host", Group::Skills);
-const PROJECT: Check = Check::new("skills-project", Group::Skills);
-const OWNER: Check = Check::new("skills-owner", Group::Skills);
+const GIT: Check = Check::new("tool-git", Category::Tools);
+const GH: Check = Check::new("tool-gh", Category::Tools);
+const CHECKOUT: Check = Check::new("source-checkout", Category::Sources);
+const TAG: Check = Check::new("source-tag", Category::Sources);
+const HOST: Check = Check::new("skills-host", Category::Skills);
+const PROJECT: Check = Check::new("skills-project", Category::Skills);
+const OWNER: Check = Check::new("skills-owner", Category::Skills);
 
 impl Check {
-    const fn new(id: &'static str, group: Group) -> Self {
-        Self { id, group }
+    const fn new(id: &'static str, category: Category) -> Self {
+        Self { id, category }
     }
 
     fn finding(self, status: Status, message: impl Into<String>, next: Option<String>) -> Finding {
         Finding {
             id: self.id,
-            group: self.group,
+            category: self.category,
             status,
             message: message.into(),
             next,
@@ -132,8 +132,9 @@ pub fn run(args: &DoctorArgs) -> u8 {
     findings.extend(sources(has_git));
     findings.extend(skills(has_git));
     findings.retain(|found| {
-        args.scope.is_none_or(|group| group == found.group)
-            || (found.group == Group::Tools && found.status == Status::Fail)
+        args.category
+            .is_none_or(|category| category == found.category)
+            || (found.category == Category::Tools && found.status == Status::Fail)
     });
     let failed = findings
         .iter()

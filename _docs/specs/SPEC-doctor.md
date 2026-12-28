@@ -34,7 +34,7 @@ These rules govern `exobrain doctor`, the verb of the `exobrain` binary that che
 
 `exobrain doctor` MUST run every check before it exits, and MUST print each finding as one line on stdout with the ID of the check, a status, and a message. A check that finds several causes prints one line for each. The IDs are stable, and they print in this order:
 
-| Group     | ID                | What it checks                                           |
+| Category  | ID                | What it checks                                           |
 | --------- | ----------------- | -------------------------------------------------------- |
 | `tools`   | `tool-git`        | `git` is on the `PATH`                                   |
 | `tools`   | `tool-gh`         | `gh` is on the `PATH`, when `EXOBRAIN_TECH` is not set   |
@@ -50,7 +50,7 @@ The status is one of these:
 - `NOTE`: there is nothing to check, or a failure of another line stops the check.
 - `FAIL`: a skill can fail or read a wrong text. The line names the cause and ends with `Next:` and the next action.
 
-The last line holds the version of the binary and the count of failures. `--scope <tools|sources|skills>` prints one group. A `FAIL` of the group `tools` prints in every group, because the other checks need the tools. `--json` prints one object with these keys:
+The last line holds the version of the binary and the count of failures. `exobrain doctor <tools|sources|skills>` prints one category. A `FAIL` of the category `tools` prints in every category, because the other checks need the tools. With or without a category, `--json` prints one object with these keys:
 
 - `schema_version`, which is 1, the version of this form
 - `version`, the version of the binary

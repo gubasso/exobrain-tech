@@ -438,14 +438,42 @@ fn doctor_reports_every_failure_in_one_run() {
 }
 
 #[test]
-fn doctor_reports_one_group_and_the_missing_tools() {
+fn doctor_reports_one_category_and_the_missing_tools() {
     let scratch = Scratch::new();
-    let report = scratch.doctor_in(&scratch.project(), &["--scope", "skills"]);
+    let report = scratch.doctor_in(&scratch.project(), &["skills"]);
     assert_eq!(report.text.lines().count(), 4, "{report:#?}");
     assert_eq!(report.code, 0);
     scratch.without("git");
-    let report = scratch.doctor_in(&scratch.project(), &["--scope", "skills"]);
+    let report = scratch.doctor_in(&scratch.project(), &["skills"]);
     report.assert_only_failure("tool-git", &[]);
+}
+
+#[test]
+fn doctor_reports_one_category_as_json() {
+    let scratch = Scratch::new();
+    let report = scratch.doctor_in(&scratch.project(), &["tools", "--json"]);
+    assert_eq!(report.code, 0);
+    let value: Value = serde_json::from_str(&report.text).unwrap();
+    let checks = value["checks"].as_array().unwrap();
+    let ids: Vec<_> = checks.iter().map(|c| c["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["tool-git", "tool-gh"]);
+}
+
+#[test]
+fn doctor_reports_usage_errors_with_exit_code_two() {
+    let scratch = Scratch::new();
+    for (args, named) in [
+        (&["doctor", "--scope", "tools"][..], "--scope"),
+        (&["doctor", "network"][..], "network"),
+    ] {
+        let output = scratch.exobrain(&scratch.project(), args);
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        assert!(output.stdout.is_empty(), "{output:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains(named),
+            "{output:?}"
+        );
+    }
 }
 
 #[test]
