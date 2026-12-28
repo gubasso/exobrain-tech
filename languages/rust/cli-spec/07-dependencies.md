@@ -250,7 +250,7 @@ Trim aggressively for very small CLIs (drop `tokio`, `figment`, `directories` if
 
 Both work. Pick figment because:
 
-- It tracks per-key source provenance. Errors say _"`timeout` in `./app.toml` (line 12) was negative"_ instead of _"invalid config"_.
+- It records the source of each value. An error or a command can name the file that set `timeout`. It does not record the line, and [05 — Config](./05-config.md) shows how to add it.
 - Its provider model maps cleanly onto our layered precedence (defaults → user → project → env → CLI).
 - `config-rs` requires more glue for the same outcome and has noisier errors.
 

@@ -1,170 +1,727 @@
 # 05 — Config (Rust)
 
-> Prerequisite: [General principles — Config Precedence](../../../programming/cli-design/03-config-precedence.md) for the `CLI > env > project > user > defaults` rule and XDG paths. This chapter is the Rust implementation.
+> Prerequisites: [General principles — Config Precedence](../../../programming/cli-design/03-config-precedence.md) for the `CLI > env > project > user > defaults` rule and the XDG paths, and [Config inspection](../../../programming/cli-design/14-config-inspection.md) for the commands that show the configuration. This chapter is the Rust implementation of both.
 
 ## Crate stack
 
-| Concern               | Crate                           |
-| --------------------- | ------------------------------- |
-| Layered config loader | `figment` (`env`, `toml`)       |
-| Serialization         | `serde` + `serde_derive`        |
-| TOML format           | `toml` (transitive via figment) |
-| XDG path resolution   | `directories`                   |
-| UTF-8 paths           | `camino`                        |
+| Concern                     | Crate                         |
+| --------------------------- | ----------------------------- |
+| Layered config loader       | `figment` (`env`, `toml`)     |
+| Serialization               | `serde` (`derive`)            |
+| Position of a key in a file | `toml`                        |
+| List of the settings        | `schemars` (`preserve_order`) |
+| XDG path resolution         | `directories`                 |
+| JSON output                 | `serde_json`                  |
 
 ## Rust-specific rules
 
-(The 5-layer precedence chain, provenance contract, and XDG path semantics are canonical in the [general chapter](../../../programming/cli-design/03-config-precedence.md). This file is the Rust implementation.)
+The general chapter owns the precedence chain, the provenance contract, and the XDG semantics.
 
-- One `Config` struct represents the resolved, merged config. **Immutable after construction.**
-- Use `figment` for the merge — its per-key provenance satisfies the general contract.
-- Use `directories` for XDG paths. Never hand-roll `$XDG_CONFIG_HOME` logic.
+- One `Config` struct holds the resolved configuration. It is immutable after construction.
+- `figment` does the merge. It records the source of each value.
+- `directories` finds the XDG paths. Never hand-roll `$XDG_CONFIG_HOME` logic.
+- Every command reads the same `Sources` value: the commands that do the work, and the commands that show the configuration.
+
+The files below are one complete program. It builds with these dependencies:
+
+```sh
+cargo add anyhow directories serde_json thiserror toml
+cargo add clap --features derive
+cargo add figment@0.10 --features env,toml
+cargo add schemars --features preserve_order
+cargo add serde --features derive
+```
 
 ## `src/config/mod.rs`
 
 ```rust
 //! Config loading. Figment merges defaults < user < project < env < CLI.
 
-use figment::{Figment, providers::{Env, Format, Serialized, Toml}};
-use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+use figment::providers::{Env, Format, Serialized, Toml};
+use figment::value::{Dict, Map, UncasedStr};
+use figment::{Figment, Metadata, Profile, Provider, error::Kind};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use toml::de::{DeTable, DeValue};
+
+/// The doc comment of each field is its text in `config options`.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
-    pub log_format: LogFormat,
+    /// The program that opens a file for editing.
     pub editor: String,
+    /// The number of seconds before a request fails.
     pub timeout_secs: u64,
+    /// The token for the remote service.
+    #[schemars(extend("writeOnly" = true))]
+    pub api_token: Option<String>,
+    pub log: Log,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Log {
+    /// The format of each log line.
+    pub format: LogFormat,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum LogFormat {
+    #[default]
+    Text,
+    Json,
 }
 
 impl Default for Config {
     fn default() -> Self {
         Self {
-            log_format: LogFormat::Text,
-            editor: std::env::var("EDITOR").unwrap_or_else(|_| "vi".into()),
+            editor: "vi".into(),
             timeout_secs: 30,
+            api_token: None,
+            log: Log::default(),
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum LogFormat { Text, Json }
-
-#[derive(Debug, thiserror::Error)]
-pub enum ConfigError {
-    #[error("config error: {0}")]
-    Figment(#[from] figment::Error),
+/// Which project file applies.
+pub enum Context {
+    CurrentFolder,
+    General,
+    Project(PathBuf),
 }
 
-pub fn load(
-    cli_overrides: &impl Serialize,
-    project_config: Option<&Path>,
-) -> Result<Config, ConfigError> {
-    let user_path = user_config_path();
-    let project_path = project_config.map(PathBuf::from);
-
-    let mut fig = Figment::new()
-        .merge(Serialized::defaults(Config::default()));
-
-    if let Some(p) = user_path.as_ref() {
-        fig = fig.merge(Toml::file(p));
-    }
-    if let Some(p) = project_path.as_ref() {
-        fig = fig.merge(Toml::file(p));
-    }
-
-    fig.merge(Env::prefixed("APP_").split("__"))
-        .merge(Serialized::defaults(cli_overrides))
-        .extract::<Config>()
-        .map_err(Into::into)
+/// One problem, with no value in its text.
+#[derive(Debug, Clone, Serialize, thiserror::Error)]
+#[error("{}: {message}", place(origin, *line))]
+pub struct Problem {
+    pub origin: String,
+    pub line: Option<usize>,
+    pub message: String,
+    pub next: &'static str,
 }
 
-fn user_config_path() -> Option<PathBuf> {
-    directories::ProjectDirs::from("com", "you", "app")
+/// `file:line`, or the origin alone.
+pub fn place(origin: &str, line: Option<usize>) -> String {
+    match line {
+        Some(line) => format!("{origin}:{line}"),
+        None => origin.to_owned(),
+    }
+}
+
+/// A provider that puts the name of its level into the figment metadata.
+struct Level<P>(&'static str, P);
+
+impl<P: Provider> Provider for Level<P> {
+    fn metadata(&self) -> Metadata {
+        let mut metadata = self.1.metadata();
+        metadata.name = self.0.into();
+        metadata
+    }
+
+    fn data(&self) -> figment::error::Result<Map<Profile, Dict>> {
+        self.1.data()
+    }
+}
+
+/// The merged configuration, and each level on its own, lowest first.
+pub struct Sources {
+    pub project: Option<PathBuf>,
+    pub merged: Figment,
+    pub levels: Vec<Figment>,
+    pub problems: Vec<Problem>,
+}
+
+impl Sources {
+    fn add(&mut self, level: &'static str, provider: impl Provider) {
+        let level = Figment::from(Level(level, provider));
+        self.merged = self.merged.clone().merge(&level);
+        self.levels.push(level);
+    }
+
+    /// A file that does not parse becomes a problem, and the other levels stay.
+    fn add_file(&mut self, level: &'static str, path: &Path) {
+        if !path.is_file() {
+            return;
+        }
+        match std::fs::read_to_string(path) {
+            Err(e) => self.problems.push(Problem {
+                origin: path.display().to_string(),
+                line: None,
+                message: e.to_string(),
+                next: "Make the file readable.",
+            }),
+            Ok(text) => match DeTable::parse(&text) {
+                Err(e) => self.problems.push(Problem {
+                    origin: path.display().to_string(),
+                    line: e.span().map(|s| line_at(&text, s.start)),
+                    message: e.message().to_owned(),
+                    next: "Correct the TOML syntax at this place.",
+                }),
+                Ok(_) => self.add(level, Toml::file(path)),
+            },
+        }
+    }
+}
+
+pub fn sources(context: &Context, flags: &impl Serialize) -> Sources {
+    let mut s = Sources {
+        project: project_folder(context),
+        merged: Figment::new(),
+        levels: Vec::new(),
+        problems: Vec::new(),
+    };
+    s.add("default", Serialized::defaults(Config::default()));
+    if let Some(path) = user_file() {
+        s.add_file("user", &path);
+    }
+    if let Some(folder) = s.project.clone() {
+        s.add_file("project", &folder.join(PROJECT_FILE));
+    }
+    let keys: Vec<String> = crate::settings::all().into_iter().map(|o| o.key).collect();
+    let known = move |k: &UncasedStr| keys.iter().any(|key| k == key);
+    s.add("env", Env::prefixed("MYAPP_").split("__").filter(known));
+    s.add("flag", Serialized::defaults(flags));
+
+    if let Err(errors) = s.merged.extract::<Config>() {
+        s.problems.extend(errors.into_iter().map(describe));
+    }
+    s
+}
+
+/// The configuration of every other command, from the same sources.
+pub fn load(sources: Sources) -> Result<Config, Problem> {
+    if let Some(problem) = sources.problems.into_iter().next() {
+        return Err(problem);
+    }
+    sources.merged.extract().map_err(describe)
+}
+
+/// Names the key and the origin, and never the value, which can be a secret.
+fn describe(error: figment::Error) -> Problem {
+    let mut key = error.path.join(".");
+    let message = match &error.kind {
+        Kind::InvalidType(_, expected) | Kind::InvalidValue(_, expected) => {
+            format!("{key} must be {expected}")
+        }
+        Kind::UnknownVariant(_, accepted) => {
+            format!("{key} must be one of {}", accepted.join(", "))
+        }
+        Kind::UnknownField(name, _) => {
+            if !key.ends_with(name.as_str()) {
+                key = [error.path.as_slice(), std::slice::from_ref(name)]
+                    .concat()
+                    .join(".");
+            }
+            format!("{key} is not a setting")
+        }
+        _ => format!("{key} is not valid"),
+    };
+    let (origin, line) = match &error.metadata {
+        Some(metadata) => origin(metadata, &key),
+        None => (None, None),
+    };
+    Problem {
+        origin: origin.unwrap_or_else(|| "configuration".into()),
+        line,
+        message,
+        next: "Run `myapp config options` to see what each setting accepts.",
+    }
+}
+
+/// Where the level of `metadata` sets `key`: a file and its line, a variable,
+/// or a flag. A default has no origin.
+pub fn origin(metadata: &Metadata, key: &str) -> (Option<String>, Option<usize>) {
+    if let Some(file) = metadata.source.as_ref().and_then(|s| s.file_path()) {
+        return (Some(file.display().to_string()), line_of(file, key));
+    }
+    let name = match metadata.name.as_ref() {
+        "env" => format!("MYAPP_{}", key.replace('.', "__").to_uppercase()),
+        "flag" => format!("--{}", key.replace(['.', '_'], "-")),
+        _ => return (None, None),
+    };
+    (Some(name), None)
+}
+
+/// Figment gives the file of a value and not its line, so this reads the
+/// position of the key from the file. It never reads the value.
+fn line_of(file: &Path, key: &str) -> Option<usize> {
+    let text = std::fs::read_to_string(file).ok()?;
+    let document = DeTable::parse(&text).ok()?;
+    let mut table = document.get_ref();
+    let mut start = None;
+    let mut parts = key.split('.').peekable();
+    while let Some(part) = parts.next() {
+        let (name, value) = table.get_key_value(part)?;
+        start = Some(name.span().start);
+        if parts.peek().is_some() {
+            let DeValue::Table(inner) = value.get_ref() else {
+                return None;
+            };
+            table = inner;
+        }
+    }
+    start.map(|s| line_at(&text, s))
+}
+
+fn line_at(text: &str, offset: usize) -> usize {
+    text[..offset].matches('\n').count() + 1
+}
+
+fn user_file() -> Option<PathBuf> {
+    directories::ProjectDirs::from("com", "you", "myapp")
         .map(|d| d.config_dir().join("config.toml"))
+}
+
+const PROJECT_FILE: &str = ".myapp/config.toml";
+
+/// The closest folder with a project file, from the current folder up.
+fn project_folder(context: &Context) -> Option<PathBuf> {
+    match context {
+        Context::General => None,
+        Context::Project(folder) => std::path::absolute(folder).ok(),
+        Context::CurrentFolder => std::env::current_dir()
+            .ok()?
+            .ancestors()
+            .find(|folder| folder.join(PROJECT_FILE).is_file())
+            .map(Path::to_owned),
+    }
 }
 ```
 
-`deny_unknown_fields` makes typos in TOML fail loudly — a developer who writes `timeut_secs` gets an error instead of a silently-ignored value.
+`deny_unknown_fields` makes a typo in a TOML file fail. A developer who writes `timeut_secs` gets an error that names the file and the line. The `filter` on the `Env` provider ignores an unknown `MYAPP_*` variable.
 
 ## Canonical-layer → Rust mapping
 
-| Canonical layer (general chapter) | Rust source                                                      |
-| --------------------------------- | ---------------------------------------------------------------- |
-| Defaults                          | `Config::default()`                                              |
-| User file                         | `directories::ProjectDirs::config_dir().join("config.toml")`     |
-| Project file                      | `./.<app>/config.toml` (or your convention)                      |
-| Env vars                          | `Env::prefixed("APP_").split("__")` (double-underscore = nested) |
-| CLI flags                         | `clap` `GlobalArgs` serialized into `figment`                    |
+| Canonical layer (general chapter) | Rust source                                                        |
+| --------------------------------- | ------------------------------------------------------------------ |
+| Defaults                          | `Config::default()`                                                |
+| User file                         | `directories::ProjectDirs::config_dir().join("config.toml")`       |
+| Project file                      | `./.myapp/config.toml`, from the current folder up                 |
+| Env vars                          | `Env::prefixed("MYAPP_").split("__")` (double-underscore = nested) |
+| CLI flags                         | `clap` `Flags`, serialized into `figment`                          |
 
 ## XDG path resolution
 
 ```rust
 use directories::ProjectDirs;
 
-let dirs = ProjectDirs::from("com", "you", "app")
+let dirs = ProjectDirs::from("com", "you", "myapp")
     .ok_or_else(|| anyhow::anyhow!("no home directory"))?;
 
-let config_dir = dirs.config_dir();   // $XDG_CONFIG_HOME/app
-let state_dir  = dirs.state_dir().unwrap_or(dirs.data_dir());  // $XDG_STATE_HOME/app or fallback
-let cache_dir  = dirs.cache_dir();    // $XDG_CACHE_HOME/app
-let data_dir   = dirs.data_dir();     // $XDG_DATA_HOME/app
+let config_dir = dirs.config_dir();   // $XDG_CONFIG_HOME/myapp
+let state_dir  = dirs.state_dir().unwrap_or(dirs.data_dir());  // $XDG_STATE_HOME/myapp or fallback
+let cache_dir  = dirs.cache_dir();    // $XDG_CACHE_HOME/myapp
+let data_dir   = dirs.data_dir();     // $XDG_DATA_HOME/myapp
 ```
 
-The `state_dir()` call returns `None` on platforms without a distinct state dir (older Windows / macOS) — fall back to `data_dir()`.
-
-## CLI overrides via clap
-
-```rust
-#[derive(Debug, clap::Parser, serde::Serialize)]
-pub struct GlobalArgs {
-    #[arg(long, global = true)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub timeout_secs: Option<u64>,
-
-    #[arg(long, value_name = "PATH", global = true)]
-    #[serde(skip)]
-    pub config: Option<std::path::PathBuf>,
-}
-```
-
-The `Serialize` impl on the args struct lets you feed it directly into figment's `Serialized::defaults` at the top of the merge chain. `skip_serializing_if` ensures `None` values don't override real config — only the flags the user passed are merged.
+The `state_dir()` call returns `None` on platforms without a distinct state dir (Windows and macOS). Fall back to `data_dir()`.
 
 ## Why `figment` over `config-rs` or `confy`
 
-- `figment` tracks per-key source provenance — errors say _"`timeout_secs` from `./app.toml` (line 12) was negative"_, not just _"invalid value"_.
-- `config-rs` works but its error messages are vaguer.
-- `confy` can't layer multiple files; it's fine for tiny CLIs and nothing else.
+- `figment` records the source of each value: the name of the provider, and the file of a file provider. It does not record the line. `line_of` in `src/config/mod.rs` adds the line.
+- `config-rs` works, but its error messages are vaguer.
+- `confy` cannot layer multiple files. It fits only a tiny CLI.
 
-## `--print-config`
+## `config list`, `config get`, `config options`, and `doctor config`
 
-A debug subcommand that dumps the resolved value with source annotations is indispensable for support:
+[Config inspection](../../../programming/cli-design/14-config-inspection.md) defines these commands and their output. This section gives the Rust code.
+
+### `src/settings.rs`
+
+The list of the settings comes from the `Config` type. The doc comment of a field is its description. `writeOnly` is the JSON Schema keyword that marks a secret.
 
 ```rust
-pub fn run(ctx: &AppContext) -> Result<(), AppError> {
-    let toml = toml::to_string_pretty(&*ctx.config)?;
-    println!("{toml}");
-    Ok(())
+//! The settings that exist, read from the configuration types.
+
+use schemars::generate::SchemaSettings;
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::config::Config;
+
+#[derive(Debug, Serialize)]
+pub struct Setting {
+    pub key: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub accepted: Vec<Value>,
+    pub default: Value,
+    pub description: String,
+    pub secret: bool,
+}
+
+pub fn all() -> Vec<Setting> {
+    let schema = SchemaSettings::draft2020_12()
+        .with(|s| s.inline_subschemas = true)
+        .into_generator()
+        .into_root_schema_for::<Config>();
+    let mut settings = Vec::new();
+    collect("", schema.as_value(), &mut settings);
+    settings
+}
+
+fn collect(prefix: &str, schema: &Value, settings: &mut Vec<Setting>) {
+    let Some(properties) = schema["properties"].as_object() else {
+        return;
+    };
+    for (name, field) in properties {
+        let key = format!("{prefix}{name}");
+        if field["properties"].is_object() {
+            collect(&format!("{key}."), field, settings);
+            continue;
+        }
+        settings.push(Setting {
+            kind: match &field["type"] {
+                Value::Array(kinds) => kinds[0].as_str().unwrap_or("any").to_owned(),
+                kind => kind.as_str().unwrap_or("any").to_owned(),
+            },
+            accepted: field["enum"].as_array().cloned().unwrap_or_default(),
+            default: field["default"].clone(),
+            description: field["description"].as_str().unwrap_or_default().to_owned(),
+            secret: field["writeOnly"] == true,
+            key,
+        });
+    }
 }
 ```
 
-For real source-tracking output, walk figment's `Metadata` directly.
+### `src/commands/mod.rs`
+
+```rust
+pub mod config;
+```
+
+### `src/commands/config.rs`
+
+```rust
+//! `config list`, `config get`, `config options`, and `doctor config`.
+
+use anyhow::{Context as _, Result, bail};
+use figment::Figment;
+use serde::Serialize;
+use serde_json::{Value, json};
+
+use crate::config::{self, Sources, place};
+use crate::settings::{self, Setting};
+
+/// The value of one setting at one level.
+#[derive(Serialize)]
+struct Reading {
+    key: String,
+    value: Value,
+    secret: bool,
+    level: String,
+    origin: Option<String>,
+    line: Option<usize>,
+    #[serde(skip)]
+    shown: String,
+}
+
+/// Reads one setting from the merged figment, or from the figment of a level.
+fn read(figment: &Figment, setting: &Setting) -> Option<Reading> {
+    let found = figment.find_value(&setting.key).ok()?;
+    let metadata = figment.get_metadata(found.tag())?;
+    let (origin, line) = config::origin(metadata, &setting.key);
+    let value = serde_json::to_value(&found).ok()?;
+    let shown = match toml::Value::try_from(&found) {
+        _ if value.is_null() => "<unset>".into(),
+        _ if setting.secret => "<set>".into(),
+        Ok(value) => value.to_string(),
+        Err(_) => value.to_string(),
+    };
+    Some(Reading {
+        key: setting.key.clone(),
+        value: if setting.secret { Value::Null } else { value },
+        secret: setting.secret,
+        level: metadata.name.to_string(),
+        origin,
+        line,
+        shown,
+    })
+}
+
+fn read_all(sources: &Sources) -> Vec<Reading> {
+    let settings = settings::all();
+    settings
+        .iter()
+        .filter_map(|s| read(&sources.merged, s))
+        .collect()
+}
+
+fn print(sources: &Sources, readings: &[Reading], as_json: bool) {
+    if as_json {
+        let context = json!({ "project": sources.project });
+        println!("{:#}", json!({ "context": context, "settings": readings }));
+        return;
+    }
+    for r in readings {
+        let origin = place(r.origin.as_deref().unwrap_or("-"), r.line);
+        println!("{}\t{origin}\t{}={}", r.level, r.key, r.shown);
+    }
+}
+
+/// A command that shows values stops when the program itself cannot start.
+fn require_valid(sources: &Sources) -> Result<()> {
+    if let Some(problem) = sources.problems.first() {
+        bail!("{problem}\nRun `myapp doctor config` to see every problem.");
+    }
+    Ok(())
+}
+
+fn find(key: &str) -> Result<Setting> {
+    let found = settings::all().into_iter().find(|s| s.key == key);
+    found.with_context(|| format!("{key} is not a setting. Run `myapp config options`."))
+}
+
+pub fn list(sources: &Sources, as_json: bool) -> Result<()> {
+    require_valid(sources)?;
+    print(sources, &read_all(sources), as_json);
+    Ok(())
+}
+
+pub fn get(sources: &Sources, key: &str, all_levels: bool, as_json: bool) -> Result<()> {
+    let setting = find(key)?;
+    require_valid(sources)?;
+    let readings: Vec<Reading> = if all_levels {
+        let highest_first = sources.levels.iter().rev();
+        highest_first
+            .filter_map(|level| read(level, &setting))
+            .collect()
+    } else {
+        read(&sources.merged, &setting).into_iter().collect()
+    };
+    print(sources, &readings, as_json);
+    Ok(())
+}
+
+pub fn options(key: Option<&str>, as_json: bool) -> Result<()> {
+    let settings = match key {
+        Some(key) => vec![find(key)?],
+        None => settings::all(),
+    };
+    if as_json {
+        println!("{:#}", json!({ "options": settings }));
+        return Ok(());
+    }
+    for s in settings {
+        let accepted: Vec<String> = s.accepted.iter().map(Value::to_string).collect();
+        let accepted = if accepted.is_empty() {
+            "-".into()
+        } else {
+            accepted.join("|")
+        };
+        let default = if s.default.is_null() {
+            "-".into()
+        } else {
+            s.default.to_string()
+        };
+        println!(
+            "{}\t{}\t{accepted}\t{default}\t{}",
+            s.key, s.kind, s.description
+        );
+    }
+    Ok(())
+}
+
+/// Shows the values that load, then each problem. Returns true with no problem.
+pub fn doctor(sources: &Sources, as_json: bool) -> bool {
+    let readings = read_all(sources);
+    if as_json {
+        let context = json!({ "project": sources.project });
+        let problems = &sources.problems;
+        println!(
+            "{:#}",
+            json!({ "context": context, "settings": readings, "problems": problems })
+        );
+    } else {
+        print(sources, &readings, false);
+        for problem in &sources.problems {
+            println!(
+                "problem\t{}\t{}",
+                place(&problem.origin, problem.line),
+                problem.message
+            );
+            println!("next\t-\t{}", problem.next);
+        }
+    }
+    sources.problems.is_empty()
+}
+```
+
+### `src/main.rs`
+
+```rust
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Args, Parser, Subcommand};
+use serde::Serialize;
+
+mod commands;
+mod config;
+mod settings;
+
+#[derive(Parser)]
+struct Cli {
+    #[command(flatten)]
+    context: ContextArgs,
+    #[command(flatten)]
+    flags: Flags,
+    /// Print JSON.
+    #[arg(long, global = true)]
+    json: bool,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Args)]
+struct ContextArgs {
+    /// Apply no project.
+    #[arg(long, global = true, conflicts_with = "project")]
+    general: bool,
+    /// Apply the project in this folder.
+    #[arg(long, global = true, value_name = "FOLDER")]
+    project: Option<PathBuf>,
+}
+
+/// The flags that set a configuration value. A flag that the user did not pass
+/// is absent from the flag level.
+#[derive(Args, Serialize)]
+struct Flags {
+    #[arg(long, global = true)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    timeout_secs: Option<u64>,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Do the work of the program.
+    Sync,
+    /// Show the configuration.
+    #[command(subcommand)]
+    Config(ConfigCommand),
+    /// Find problems.
+    #[command(subcommand)]
+    Doctor(DoctorCommand),
+}
+
+#[derive(Subcommand)]
+enum ConfigCommand {
+    /// Show each value in use and its source.
+    List,
+    /// Show one value and its source.
+    Get {
+        key: String,
+        /// Show each level that sets the key, highest first.
+        #[arg(long)]
+        all_levels: bool,
+    },
+    /// Show the settings that exist.
+    Options { key: Option<String> },
+}
+
+#[derive(Subcommand)]
+enum DoctorCommand {
+    /// Examine the configuration.
+    Config,
+}
+
+fn main() -> anyhow::Result<ExitCode> {
+    let cli = Cli::parse();
+    let context = match (cli.context.general, cli.context.project) {
+        (true, _) => config::Context::General,
+        (false, Some(folder)) => config::Context::Project(folder),
+        (false, None) => config::Context::CurrentFolder,
+    };
+    let sources = config::sources(&context, &cli.flags);
+    match cli.command {
+        Command::Sync => {
+            let config = config::load(sources)?;
+            println!("sync with a timeout of {} seconds", config.timeout_secs);
+        }
+        Command::Config(ConfigCommand::List) => commands::config::list(&sources, cli.json)?,
+        Command::Config(ConfigCommand::Get { key, all_levels }) => {
+            commands::config::get(&sources, &key, all_levels, cli.json)?;
+        }
+        Command::Config(ConfigCommand::Options { key }) => {
+            commands::config::options(key.as_deref(), cli.json)?;
+        }
+        Command::Doctor(DoctorCommand::Config) => {
+            if !commands::config::doctor(&sources, cli.json) {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+```
+
+`skip_serializing_if` keeps a `None` out of the flag level. Only a flag that the user passed can win.
+
+### The output
+
+The user file sets three values:
+
+```toml
+editor = "nvim"
+timeout_secs = 45
+
+[log]
+format = "json"
+```
+
+The project file replaces one of them:
+
+```toml
+# This project has slow requests.
+timeout_secs = 60
+```
+
+In `/repo`, the program prints the level, the origin, and the value, with a tab between them:
+
+```text
+$ myapp config list
+user	/home/you/.config/myapp/config.toml:1	editor="nvim"
+project	/repo/.myapp/config.toml:2	timeout_secs=60
+default	-	api_token=<unset>
+user	/home/you/.config/myapp/config.toml:5	log.format="json"
+
+$ myapp config get timeout_secs --all-levels
+project	/repo/.myapp/config.toml:2	timeout_secs=60
+user	/home/you/.config/myapp/config.toml:2	timeout_secs=45
+default	-	timeout_secs=30
+```
+
+### Where each part comes from
+
+- The level is `Metadata::name`. The `Level` provider sets it, because `figment` names a file provider only `TOML file`.
+- The file is `Metadata::source`. `Figment::get_metadata` finds the metadata from the tag of the value that won, so the output cannot name a file that lost.
+- The line comes from the `toml` crate. `line_of` takes the file from the metadata and reads the position of the key. It does not read the value, so it is not a second resolver.
+- `--all-levels` reads the figment of each level. `merged` is the merge of those same figments.
+
+### Limits
+
+- `figment` stops at the first value that does not fit the type. After the user corrects it, `doctor config` shows the next one. A file with a syntax error does not hide the problems of the other levels.
+- Do not print a `figment` error or a `toml` error with `Display`. The text can quote the wrong value or its source line, which can be a secret. `describe` builds the message from the key and the expected type.
 
 ## Anti-patterns specific to Rust
 
-- Storing `Config` in a `static`. Build it in `main`; thread `&Config` (or `Arc<Config>` on `AppContext`) everywhere.
-- Mutating `Config` after construction. Make every field non-public and expose getters if you must — but better: make the type `Clone` and reconstruct if you need a derived version.
-- Using `dirs` instead of `directories`. `dirs` is deprecated; the maintenance moved to `directories`.
-- Bringing in `serde_yaml`. The crate is unmaintained — prefer TOML, or use `serde_yaml_ng`.
+- Storing `Config` in a `static`. Build it in `main`, and pass `&Config` (or `Arc<Config>` on `AppContext`) everywhere.
+- Mutating `Config` after construction. If you need a derived version, clone the value and build a new one.
+- Using `dirs` instead of `directories`. `directories` gives the paths of one application.
+- Bringing in `serde_yaml`. The crate is unmaintained. Prefer TOML, or use `serde_yaml_ng`.
 
 ## See also
 
 - [General principle — Config Precedence](../../../programming/cli-design/03-config-precedence.md)
+- [General principle — Config inspection](../../../programming/cli-design/14-config-inspection.md)
 - [04 — Logging (Rust)](./04-logging.md) — log destination uses the same precedence
 - [07 — Dependencies (Rust)](./07-dependencies.md) — figment + directories rationale
 
 ## References
 
-- [`figment`](https://docs.rs/figment/) · [`directories`](https://docs.rs/directories/) · [`camino`](https://docs.rs/camino/)
+- [`figment`](https://docs.rs/figment/) · [`directories`](https://docs.rs/directories/) · [`schemars`](https://docs.rs/schemars/) · [`toml`](https://docs.rs/toml/)
 - [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir/latest/index.html)
