@@ -30,7 +30,7 @@ xwallpapers
   - A material you color generation tool
 - wallust - Generate colors from an image
   - <https://codeberg.org/explosion-mental/wallust>
-  - "a better pywal", but it's more than that :) <https://explosion-mental.codeberg.page/wallust>
+  - "a better pywal", but it's more than that :) <https://docs.rs/crate/wallust/latest>
 
 - pywall and generate colors
   - generate material you colors from wallpaper
