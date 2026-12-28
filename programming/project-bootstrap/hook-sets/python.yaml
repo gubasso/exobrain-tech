@@ -43,6 +43,14 @@ repos:
   # `additional_dependencies`, and moves the two together. A mypy plugin that
   # must load the versions of uv.lock runs mypy through `uv run` as a local
   # `project-environment` hook.
+  #
+  # A project whose functions return `Result` types with mypy and keeps this
+  # hook too, for the one rule `reportUnusedCallResult`. mypy and ruff pass a
+  # call that ignores its `Result`. Its pyrightconfig.json turns the other
+  # rules off and keeps `reportMissingImports`: without the packages of the
+  # project, pyright resolves no `Result`, and the hook passes and finds
+  # nothing. languages/python/project-bootstrap-spec/01-quality-gates.md gives
+  # the file.
   - repo: https://github.com/RobertCraigie/pyright-python
     rev: v1.1.414
     hooks:
