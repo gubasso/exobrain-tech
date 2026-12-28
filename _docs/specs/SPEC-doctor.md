@@ -52,7 +52,8 @@ The status is one of these:
 
 The last line holds the version of the binary and the count of failures. `--scope <tools|sources|skills>` prints one group. A `FAIL` of the group `tools` prints in every group, because the other checks need the tools. `--json` prints one object with these keys:
 
-- `version`
+- `schema_version`, which is 1, the version of this form
+- `version`, the version of the binary
 - `failed`, the count of failures
 - `checks`, with `id`, `status` in lowercase, `message`, and `next` for each finding, where `next` is `null` without a failure
 

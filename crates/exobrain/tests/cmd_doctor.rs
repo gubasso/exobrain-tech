@@ -455,6 +455,11 @@ fn doctor_reports_one_json_object() {
     let report = scratch.doctor_in(&scratch.project(), &["--json"]);
     assert_eq!(report.code, 1);
     let value: Value = serde_json::from_str(&report.text).unwrap();
+    assert!(
+        report.text.starts_with("{\n  \"schema_version\": 1,\n"),
+        "{report:#?}"
+    );
+    assert_eq!(value["schema_version"], 1);
     assert_eq!(value["version"], VERSION);
     assert_eq!(value["failed"], 1);
     let checks = value["checks"].as_array().unwrap();

@@ -40,9 +40,15 @@ pub struct Unattributed {
     pub reason: String,
 }
 
+/// The version of the JSON form. A renamed or removed key, or a changed
+/// meaning, raises it. An added key does not.
+const SCHEMA_VERSION: u32 = 1;
+
 /// What one scan found.
 #[derive(Debug, Clone, Serialize)]
 pub struct Report {
+    /// The version of the JSON form.
+    pub schema_version: u32,
     /// The canonical top level of the checkout.
     pub checkout: std::path::PathBuf,
     /// The copies of this checkout at or over the minimum size.
@@ -380,6 +386,7 @@ pub fn scan(checkout: &Checkout, min_size: u64) -> Result<Report, Error> {
         .collect();
     let total_nar_size = copies.iter().map(|copy| copy.nar_size).sum();
     Ok(Report {
+        schema_version: SCHEMA_VERSION,
         checkout: checkout.root.clone(),
         copies,
         unattributed,

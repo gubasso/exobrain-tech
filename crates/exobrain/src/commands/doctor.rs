@@ -107,9 +107,16 @@ impl Check {
     }
 }
 
+/// The version of the JSON form. A renamed or removed key, or a changed
+/// meaning, raises it. An added key does not.
+const SCHEMA_VERSION: u32 = 1;
+
 /// The result of `--json`.
 #[derive(Serialize)]
 struct Report<'a> {
+    /// The version of this JSON form, not of the binary.
+    schema_version: u32,
+    /// The version of the binary.
     version: &'static str,
     failed: usize,
     checks: &'a [Finding],
@@ -134,6 +141,7 @@ pub fn run(args: &DoctorArgs) -> u8 {
         .count();
     output::result(&if args.json {
         let report = Report {
+            schema_version: SCHEMA_VERSION,
             version: VERSION,
             failed,
             checks: &findings,

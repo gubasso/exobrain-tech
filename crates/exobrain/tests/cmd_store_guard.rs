@@ -1014,8 +1014,17 @@ fn output_is_human_or_json() {
     keys.sort_unstable();
     assert_eq!(
         keys,
-        ["checkout", "copies", "total_nar_size", "unattributed"]
+        [
+            "checkout",
+            "copies",
+            "schema_version",
+            "total_nar_size",
+            "unattributed"
+        ]
     );
+    let json = stdout_of(&out);
+    assert!(json.starts_with("{\n  \"schema_version\": 1,\n"), "{json}");
+    assert_eq!(value["schema_version"], 1);
     assert_eq!(value["checkout"], repo.display().to_string());
     assert_eq!(value["total_nar_size"], BIG);
     let copies = value["copies"].as_array().unwrap();
