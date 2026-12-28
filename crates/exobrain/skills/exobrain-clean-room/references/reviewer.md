@@ -13,6 +13,7 @@ Judge the plan of the build, one slice of the new repository, or the close of th
 ## Writes
 
 - A verdict on the plan and on each slice, and the line of this session in `read-log-build.md`.
+- One line in `reviewed-rules.txt` of the workspace for each rule that no test proves, when its slice passes.
 
 ## Never touches
 
@@ -66,7 +67,8 @@ Check out the slice head in the new repository, and run each check from the work
    ```
 
 6. List each behavior that the slice adds, with the rule ID that it satisfies, and put the list in the verdict. Read the diff for a command, a flag, an output, a file, a default, and an error that a caller sees. A behavior with no rule ID is a finding, also when the scan prints nothing. A choice of structure traces to the stack sheet.
-7. Read the code and the docs of the slice. They match the specs and the interface contracts, they do nothing that the overview names as a non-goal, and they follow the conventions of the stack sheet.
+7. Confirm each rule of the slice whose `Verify:` line names a reviewer and no command. Name its rule ID in the verdict, with what you confirmed. If the slice passes, add one line per rule to `reviewed-rules.txt`, in the form of `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The reviewed rules", and commit that file by path. If you cannot confirm the rule, the slice fails.
+8. Read the code and the docs of the slice. They match the specs and the interface contracts, they do nothing that the overview names as a non-goal, and they follow the conventions of the stack sheet.
 
 After the closing slice is merged, run the scan of step 5 once more over the trunk of the new repository.
 

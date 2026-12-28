@@ -13,8 +13,9 @@ Write a pipe inside a cell as `\|`, also inside backquotes, such as `list \| hea
   - `: command` and the command in backquotes, if a direct command showed the behavior.
   - `: read` and `<path>:<line>` in backquotes, if the auditor compared the rule and the test with the source by reading.
   - `: expected difference` for a changed or added feature only.
-- A test ID alone means that no way judged the row. After the source run, that is correct only for a row that the operator accepted and that `accepted-limits.md` records. When the rule or the test changes, the auditor takes the way out again.
-- After the last slice, a fresh spec-auditor session runs every test on the new program, and sets `State` to `proven` where the tests of the row pass.
+- Where only a reviewer proves each rule of the row, `Test` holds the word `reviewer` with no backquotes. In a row of a kept feature, `: read` and `<path>:<line>` in backquotes follow it. In a changed or added row, it stands alone.
+- A test ID alone, or `reviewer` alone in a row of a kept feature, means that no way judged the row. After the source run, that is correct only for a row that the operator accepted and that `accepted-limits.md` records. When the rule or the test changes, the auditor takes the way out again.
+- After the last slice, a fresh spec-auditor session runs every test on the new program, and sets `State` to `proven` where the tests of the row pass. Each rule that only a reviewer proves also needs its line in `reviewed-rules.txt`.
 
 The workspace is deleted only when no row is `open`.
 

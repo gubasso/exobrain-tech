@@ -8,6 +8,7 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 - The bundle in `_docs/specs/` of the workspace: `SPEC-program/overview.md` first, then each spec with its interface contract. Also `name-map.md`.
 - The tests of the new repository, which the auditor runs, and compares with the source where the source run does not reach a rule.
 - `accepted-limits.md` of the workspace, where one exists, for the rows that the operator accepted.
+- `reviewed-rules.txt` of the workspace, which the reviewer writes. Never change it.
 
 ## Writes
 
@@ -64,16 +65,16 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
    - For a word of the migration vocabulary inside the name of another program or of the stack, tune `deny-list.txt` by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list".
    - For a source name, judge it first. If any program can use the name, delete its entry. If it is distinctive, keep it, and give the runner the file and the line. The test writer then picks another name.
    - Commit `deny-list.txt` by path. Then run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>`, and report each match that remains.
-5. Write the test of each row in the `Test` column of `parity-map.md`. A row with a rule ID and no test returns to the test writer.
+5. Write the test of each row in the `Test` column of `parity-map.md`. A row with a rule ID and no test returns to the test writer, unless the `Verify:` line of each of its rules names a reviewer and no command. For such a row, judge first whether a test can decide the rule. If it can, return the rule to the spec writer for a testable line. If not, write `reviewer` with no backquotes in the cell. For a kept feature, compare the rule with the source by reading, and write `reviewer: read` with `<path>:<line>` in backquotes.
 6. Set the setting to the wrapper, and run the black-box tests of the new repository against it.
-7. List each failed test of a changed or added feature as an expected difference, by its row, and make sure that the failure is the decided difference. A test that stopped before its assertion takes the next step. Any other failed test names a wrong rule or a wrong test. Return a wrong rule to the spec writer, and a wrong test to the test writer, in the words of the specs. After the fix, update the row of the rule, take its way out of the `Test` cell, and run again.
+7. List each failed test of a changed or added feature as an expected difference, by its row, and make sure that the failure is the decided difference. A test that stopped before its assertion takes the next step. Any other failed test names a wrong rule or a wrong test. Return a wrong rule to the spec writer, and a wrong test to the test writer, in the words of the specs. After the fix, update the row of the rule, take its way out of the `Test` cell, and run again. Judge a rule that only a reviewer proves again too.
 8. Judge each row of a kept feature whose test stopped before its assertion, by `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The ways of a kept row". Make sure first that the wrapper is not the cause. Then show the behavior with a direct command in the isolated copy of the source. If that is not possible, compare the rule and its test with the source by reading. A difference is a wrong rule or a wrong test. If neither way works, report the row as a finding for the operator, and leave its test ID alone in the cell. The runner records an accepted row in `accepted-limits.md`.
 9. Record the way of each row in its `Test` cell, after the test ID in backquotes: `: passed`, `: command` with the command in backquotes, `: read` with `<path>:<line>` in backquotes, or `: expected difference` for a changed or added feature. Write a pipe as `\|`.
-10. Count each way with the command of step 20 of `$EXOBRAIN_TECH/programming/greenfield-migration/runbook.md`. Report each count apart, and each row with no way. A `no way` line is correct only for a row whose rule ID stands in `accepted-limits.md`. Never report a row shown by a command or compared by reading as a pass.
+10. Count each way with the command of step 20 of `$EXOBRAIN_TECH/programming/greenfield-migration/runbook.md`. Report each count apart, and each row with no way. A `no way` line is correct only for a row whose rule ID stands in `accepted-limits.md`. Never report a row shown by a command, compared by reading, or left to a reviewer as a pass.
 11. Optionally, run a mutation tool on the source program in the workspace, in the same isolation. A surviving mutant names a behavior that no test checks. It returns to the test writer where a rule states the behavior, and to the spec writer where no rule does.
 
 ### The close of the parity map
 
 1. Run every test of the new repository on the new program, with the default of the one setting.
-2. Set `State` to `proven` on each row whose tests pass. Leave the way in the `Test` cell as it is, because it speaks of the source and not of the new program.
+2. Set `State` to `proven` on each row whose tests pass. Each rule of the row whose `Verify:` line names a reviewer and no command also needs its line in `reviewed-rules.txt`. Never confirm such a rule yourself. Leave the way in the `Test` cell as it is, because it speaks of the source and not of the new program.
 3. Report each row that stays `open` with its rule ID. The row starts another slice.

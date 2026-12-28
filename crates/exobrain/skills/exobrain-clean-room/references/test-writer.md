@@ -21,7 +21,7 @@ Land the acceptance tests and the static checks of the new repository, before th
 
 ## Execution
 
-1. Write each test in the language of the new stack, from the English text of the specs only: a requirement, with the interface contract that it links. The overview holds no rule, so write no test from it. Never reuse, port, or mirror a test of another project.
+1. Write each test in the language of the new stack, from the English text of the specs only: a requirement, with the interface contract that it links. The overview holds no rule, so write no test from it. A rule whose `Verify:` line names a reviewer and no command gets no test. Never reuse, port, or mirror a test of another project.
 2. Test high-level behavior and APIs only: run the program as a caller does, through its CLI or its HTTP interface.
 3. Name the rule ID that each test checks, with a `VERIFIES <rule-id>` marker.
 4. Take the program under test from one generic setting, which the new project also uses for its own runs: an environment variable for the binary path, or the base URL, with the build output as its default. Name the setting in the new name. It names nothing else.

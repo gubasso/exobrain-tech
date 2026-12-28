@@ -42,8 +42,8 @@ The spec auditor runs the new black-box tests against the source program before 
 1. The auditor sets the one setting from the workspace, so that it points at the source program.
 2. Where the source program carries an old name, the auditor applies the name map in the workspace, for example with a wrapper script that maps each new name to its old form.
 3. If the source program commands live things on the host, the wrapper starts it [in isolation](#the-isolation-of-the-source). The auditor proves the isolation before the first test.
-4. The auditor writes the test of each row in the `Test` column of the parity map. A row with no test returns to the test writer, who adds the test before the first build slice.
-5. The auditor runs the tests. If the wrapper is wrong, the auditor fixes it. Each row of a kept feature must end with [one of three ways](#the-ways-of-a-kept-row): its test passes, a command shows the behavior, or the auditor compares the rule with the source by reading.
+4. The auditor writes the test of each row in the `Test` column of the parity map. A row with no test returns to the test writer, who adds the test before the first build slice, unless [only a reviewer proves its rules](#a-row-that-only-a-reviewer-proves).
+5. The auditor runs the tests. If the wrapper is wrong, the auditor fixes it. Each row of a kept feature that has a test must end with [one of three ways](#the-ways-of-a-kept-row): its test passes, a command shows the behavior, or the auditor compares the rule with the source by reading.
 6. The auditor lists each failed test of a changed or added feature as an expected difference, by its row in the parity map. The auditor makes sure that the failure is the decided difference. A test that stops before its assertion proves neither, so [the ways](#the-ways-of-a-kept-row) judge its row. Any other failure means a wrong rule or a wrong test. A dropped feature has no bundle feature and no test.
 7. A wrong rule takes the return path below. A wrong test goes to the test writer. The auditor then runs the tests again.
 
@@ -72,26 +72,39 @@ A test can stop before its assertion, because the isolated source cannot do a st
 
 If the command or the reading shows that the source does something else, the rule or the test is wrong, and it takes the return path. If neither way works, the row is a finding for the operator, who decides on it before the build.
 
-If the operator accepts the row, its `Test` cell keeps the test ID alone. The runner records the rule ID and the reason in `accepted-limits.md`, in the form that [Contamination](./contamination.md#the-rules-of-the-host) gives. If the rule or its test changes later, the runner removes the line, and the next source run judges the row again.
+If the operator accepts the row, its `Test` cell keeps the test ID alone, or `reviewer` alone. The runner records the rule ID and the reason in `accepted-limits.md`, in the form that [Contamination](./contamination.md#the-rules-of-the-host) gives. If the rule or its test changes later, the runner removes the line, and the next source run judges the row again.
 
 The auditor records the way in the `Test` cell of the parity map, after the test ID. The map lives only in the workspace, so the command and the place never reach the build side. The strongest way comes first:
 
-| `Test` cell                             | Meaning                                                                                                      |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `` `<test id>`: passed ``               | The test passed against the source program.                                                                  |
-| `` `<test id>`: command `<command>` ``  | The command showed the behavior in the isolated copy.                                                        |
-| `` `<test id>`: read `<path>:<line>` `` | The auditor compared the rule and the test with this place in the source.                                    |
-| `` `<test id>`: expected difference ``  | The source lacks the behavior that a changed or added feature decides. A kept feature never takes this form. |
-| `` `<test id>` ``                       | No way judged the row. After the source run, this is correct only for a row that the operator accepted.      |
+| `Test` cell                             | Meaning                                                                                                         |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `` `<test id>`: passed ``               | The test passed against the source program.                                                                     |
+| `` `<test id>`: command `<command>` ``  | The command showed the behavior in the isolated copy.                                                           |
+| `` `<test id>`: read `<path>:<line>` `` | The auditor compared the rule and the test with this place in the source.                                       |
+| `` `<test id>`: expected difference ``  | The source lacks the behavior that a changed or added feature decides. A kept feature never takes this form.    |
+| `` reviewer: read `<path>:<line>` ``    | Only a reviewer proves the rules of this kept row, and the auditor compared them with this place in the source. |
+| `reviewer`                              | Only a reviewer proves the rules of this changed or added row. In a kept row, no way judged it yet.             |
+| `` `<test id>` ``                       | No way judged the row. After the source run, this is correct only for a row that the operator accepted.         |
 
 - The backquotes around each test ID, command, and place are part of the form. A pipe in a command is written `\|`.
 - A row with several tests names them all, with a comma between them. The lowest line of the table that fits one of them counts for the row.
 - If the test of a changed or added feature stops before its assertion, the auditor shows the decided difference by a command or by reading. A rule of a changed feature that the source already follows takes one of the three ways.
-- When a rule or its test changes, its row goes back to the test ID alone until the next source run.
+- When a rule or its test changes, its row goes back to the test ID alone, or to `reviewer` alone, until the next source run.
 
-The report of the source run counts each way apart, with the command of step 20 of [`runbook.md`](./runbook.md). It never calls a row shown by a command or compared by reading a pass. It names each accepted row apart too.
+The report of the source run counts each way apart, with the command of step 20 of [`runbook.md`](./runbook.md). It never calls a row shown by a command, compared by reading, or left to a reviewer a pass. It names each accepted row apart too.
 
 A test that stopped before its assertion proved nothing about itself. It can be wrong, and then it fails in the build on correct code. The builder reports it, and it goes to the test writer as any wrong test does.
+
+### A row that only a reviewer proves
+
+Some rules have the line `Verify: reviewer confirms <what>`, because no test can decide them. A row takes the word `reviewer` in the place of the test ID only when the `Verify:` line of each of its rules names a reviewer and no command. The word has no backquotes, so it differs from a test with the ID `` `reviewer` ``.
+
+1. The auditor first judges whether a test can decide the rule. If it can, the rule returns to the spec writer, who gives it a testable `Verify:` line.
+2. A row of a changed or added feature takes `reviewer` alone. For a row of a kept feature, the auditor also compares the rule with the source by reading, and records the place.
+3. The reviewer of the slice that owns the rule confirms it, and names the rule ID in the verdict with what it confirmed. When the slice passes, the reviewer adds that line to `reviewed-rules.txt` of the workspace, by [Contamination](./contamination.md#the-reviewed-rules).
+4. After the last slice, the auditor sets the row to `proven` only when each of its rule IDs has a line there.
+
+A row with both kinds of rules names its tests, and the ways above judge it. Each of its reviewer rules also needs its line in `reviewed-rules.txt` before the row is `proven`.
 
 ## The return path of a wrong rule
 
@@ -99,8 +112,8 @@ A wrong rule takes the same path before the build and during it. A change of beh
 
 1. Before the build, the spec auditor returns the failed rule to the spec writer. During the build, the builder stops and reports the rule to the reviewer, and the reviewer returns it to the spec writer. The report describes the gap in the words of the specs.
 2. The spec writer fixes the rule in the workspace. For a change of behavior, the spec writer also records the decision in the parity map. If a feature or a rule ID is new or gone, the spec writer updates the feature inventory of `SPEC-program/overview.md` too. `sdd verify` and `exobrain deny-scan` pass there.
-3. The runner repeats the copy of the specs and the scan of the new repository, by [`runbook.md`](./runbook.md). The repeated copy also removes a spec file that the workspace no longer holds.
-4. The test writer fixes the test on the trunk from the new text of the rule.
+3. The runner repeats the copy of the specs and the scan of the new repository, by [`runbook.md`](./runbook.md). The repeated copy also removes a spec file that the workspace no longer holds. If `reviewed-rules.txt` has a line for the changed rule, the runner removes it.
+4. The test writer fixes the test on the trunk from the new text of the rule. A rule that only a reviewer proves has no test to fix.
 5. The spec auditor judges the changed rule, updates its row in the parity map, takes the way out of its `Test` cell, sets the row to `open`, and repeats the source run.
 6. If a rule ID is new or gone, or a merged slice holds the changed rule, the build lead updates the plan. The changed rule moves to a new slice. The reviewer judges the plan again.
 7. During the build, the builder brings the new trunk into the slice branch, and continues from the new rule and the new test. The new base of the slice includes both, so the reviewer still finds no change of the test folder by the builder.

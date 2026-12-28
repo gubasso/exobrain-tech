@@ -125,13 +125,13 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: `ls` also prints `deny-list.txt`, `name-map.md`, `parity-map.md`, and `stack-sheet.md`.
 
-   - Create the two read logs, one for each side. The hook of step 7 fails on a path that does not exist:
+   - Create the two read logs, one for each side, and the file of the reviewed rules. The hook of step 7 fails on a path that does not exist:
 
      ```sh
-     touch read-log-build.md read-log-spec.md
+     touch read-log-build.md read-log-spec.md reviewed-rules.txt
      ```
 
-     Expected: `ls` also prints `read-log-build.md` and `read-log-spec.md`. See [Contamination](./contamination.md#the-read-log).
+     Expected: `ls` also prints `read-log-build.md`, `read-log-spec.md`, and `reviewed-rules.txt`. See [the read log](./contamination.md#the-read-log) and [the reviewed rules](./contamination.md#the-reviewed-rules).
 
    - Take the records out of the Markdown linter of the workspace. Their long lines and their placeholders fail its default rules. `accepted-limits.md` does not exist yet:
 
@@ -207,7 +207,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: no output. For each name that it prints, delete the entry, or give a short source name the form `word:<name>`. Then run the scan again. An entry can stay when the shelf names the source itself.
 
-7. Add the published `deny-scan` hook to the workspace, over the bundle, the stack sheet, and the read log of the build side. Pin the `rev` at the exobrain-tech tag that the host runs.
+7. Add the published `deny-scan` hook to the workspace, over the bundle, the stack sheet, the read log of the build side, and the reviewed rules. Pin the `rev` at the exobrain-tech tag that the host runs.
 
    - Append the hook to `.pre-commit-config.yaml`:
 
@@ -217,7 +217,7 @@ The runner is the person or the session that follows this runbook. It opens each
          rev: <tag>
          hooks:
            - id: deny-scan
-             args: [--list, deny-list.txt, $(grep '_docs/specs/' scan-excludes.txt | paste -sd,), _docs/specs, stack-sheet.md, read-log-build.md]
+             args: [--list, deny-list.txt, $(grep '_docs/specs/' scan-excludes.txt | paste -sd,), _docs/specs, stack-sheet.md, read-log-build.md, reviewed-rules.txt]
      EOF
      ```
 
@@ -480,7 +480,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. If the versions differ, follow [Contamination](./contamination.md#two-versions-of-sdd) before step 18.
 
-17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, the accepted limits, or a read log.
+17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, the accepted limits, the reviewed rules, or a read log.
 
     - Copy each spec file and each companion file that changed since the last copy:
 
@@ -553,7 +553,7 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the test writer of the clean-room migration in <new-project>.ws/.
     ```
 
-    Expected: the tests of the new repository run and fail, because no feature code exists. Each test names the rule ID that it checks.
+    Expected: the tests of the new repository run and fail, because no feature code exists. Each test names the rule ID that it checks. A rule whose `Verify:` line names a reviewer and no command has no test.
 
     - After the tests land on the trunk, the runner scans the new repository from the workspace:
 
@@ -576,14 +576,14 @@ The runner is the person or the session that follows this runbook. It opens each
 
     If the scan of step 19 left a match for the auditor, the runner adds its line to this brief.
 
-    Expected: every row of `parity-map.md` with a rule ID names a test and the way that judged it, except a row that the operator accepts below. For a kept feature, the test passes against the source program, a command shows the behavior, or the auditor compares the rule with the source by reading. A changed or added feature can take `expected difference`. See [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row).
+    Expected: every row of `parity-map.md` with a rule ID names a test and the way that judged it, except a row that the operator accepts below. A row that [only a reviewer proves](./tests-and-the-source-run.md#a-row-that-only-a-reviewer-proves) holds `reviewer` in the place of the test. For a kept feature, the test passes against the source program, a command shows the behavior, or the auditor compares the rule with the source by reading. A changed or added feature can take `expected difference`. See [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row).
 
     - Before the first test runs, settle each match that step 19 left for the auditor, because a changed test needs a new run. The auditor tunes the deny list for the name of another program. A source name that any program can use leaves the list. For a distinctive one, the test writer picks another name. The runner then gives only the file and the line, and never says that the word is a source name.
 
     - Count the rows of each way, and find each row with none:
 
       ```sh
-      sed 's/\\|//g' parity-map.md | awk -F' *[|] *' '$3 !~ /^(kept|changed|added)/ { next } { w = $6; sub(/^`[^`]*`(, *`[^`]*`)*/, "", w); k = "no way" } w == ": passed" { k = "passed" } w ~ /^: command `.+`$/ { k = "command" } w ~ /^: read `.+:[0-9]+`$/ { k = "read" } w == ": expected difference" && $3 != "kept" { k = "expected difference" } { n[k]++ } k == "no way" { print NR ": " $0 } END { for (k in n) print k ": " n[k] }'
+      sed 's/\\|//g' parity-map.md | awk -F' *[|] *' '$3 !~ /^(kept|changed|added)/ { next } { w = $6; sub(/^`[^`]*`(, *`[^`]*`)*/, "", w); k = "no way" } w == ": passed" { k = "passed" } w ~ /^: command `.+`$/ { k = "command" } w ~ /^: read `.+:[0-9]+`$/ { k = "read" } w == ": expected difference" && $3 != "kept" { k = "expected difference" } w == "reviewer" && $3 != "kept" { k = "reviewer" } w ~ /^reviewer: read `.+:[0-9]+`$/ && $3 == "kept" { k = "reviewer" } { n[k]++ } k == "no way" { print NR ": " $0 } END { for (k in n) print k ": " n[k] }'
       ```
 
       Expected: one count for each way in use, and no `no way` line except for an accepted row, for example:
@@ -593,6 +593,7 @@ The runner is the person or the session that follows this runbook. It opens each
       command: 4
       read: 2
       expected difference: 3
+      reviewer: 1
       ```
 
       The order of the lines can differ. Each row that the command prints has no way, or a cell in another form. Correct the form. A `no way` line is correct only for a row whose rule ID stands in `accepted-limits.md`.
@@ -608,7 +609,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: the commit passes, and `git show --stat` names only `accepted-limits.md`.
 
-    - If a row has no test, return to step 19 with the row in the words of the specs.
+    - If a row has no test, and a test can decide its rule, return to step 19 with the row in the words of the specs. If its `Verify:` line names only a reviewer, return the rule to the spec writer first. If no test can decide it, the row takes `reviewer`.
     - If a test stops before its assertion, the auditor makes sure that the wrapper is not the cause. The row then takes another way.
     - If any other test fails, or another way shows a difference, and the rule is wrong, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
     - If the rule is right and the test is wrong, return to step 19 with the test. Then run this step again.
@@ -639,6 +640,14 @@ The runner is the person or the session that follows this runbook. It opens each
       Expected: no output.
 
     - Run the acceptance tests of the new repository. Expected: every test of this slice and of each merged slice passes, and none is a stub, a skip, or an ignored test. The reviewer names each test that still fails, with the later slice of the plan that owns its rule ID.
+    - Confirm each rule of the slice whose `Verify:` line names a reviewer and no command. The verdict names the rule ID with what the reviewer confirmed. If the slice passes, the reviewer adds one line per rule to the workspace, in the form of [the reviewed rules](./contamination.md#the-reviewed-rules):
+
+      ```sh
+      git add reviewed-rules.txt && git commit -m "docs: record the reviewed rules" -- reviewed-rules.txt
+      ```
+
+      Expected: the commit passes the `deny-scan` hook. With no such rule in the slice, there is no commit.
+
     - List each behavior that the slice adds, with the rule ID that it satisfies. Expected: no behavior is left without a rule ID, also when the scan prints nothing. A choice of structure traces to the stack sheet.
     - Make sure that no excluded file changed since its recorded commit, a license included:
 
@@ -671,7 +680,11 @@ The runner is the person or the session that follows this runbook. It opens each
     - If the operator changes the code or the design, the build lead changes the plan in step 13, and the stack sheet where it states the choice.
     - If the operator changes the behavior, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule). The plan changes after the specs.
 
-24. Open a fresh spec-auditor session to close the parity map. It runs every test of the new repository on the new program, and sets the `State` of each row with passing tests to `proven`.
+24. Open a fresh spec-auditor session to close the parity map. It runs every test of the new repository on the new program, and sets the `State` of each row with passing tests to `proven`. A rule that only a reviewer proves counts only when this command prints its line:
+
+    ```sh
+    grep -F '`<rule-id>`:' reviewed-rules.txt
+    ```
 
     ```text
     You are the spec auditor of the clean-room migration in <new-project>.ws/. Close the parity map.
@@ -772,7 +785,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. If it prints a line, correct that line by the `AGENTS.md` of the folder.
 
-32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, the accepted limits, and both read logs with no prompt. Make sure that step 30 passed first.
+32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, the accepted limits, the reviewed rules, and both read logs with no prompt. Make sure that step 30 passed first.
 
     ```sh
     rm -rf clean-room

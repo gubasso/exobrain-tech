@@ -56,7 +56,7 @@ In a folder outside git, such as the folder of the plan, the scan prints a skipp
 
 The scan runs at three points:
 
-- In the workspace, the published `deny-scan` hook runs it on each commit over the bundle, the stack sheet, and `read-log-build.md`.
+- In the workspace, the published `deny-scan` hook runs it on each commit over the bundle, the stack sheet, `read-log-build.md`, and `reviewed-rules.txt`.
 - On the plan of the build, the reviewer runs it before the first slice and after each change of the plan. The folder of the plan holds only that plan and lies outside every git repository, so the scan reads the whole folder. Never name the folder above the plan, because the other plans there can hold any word. The runner gives the queue item of the build to the reviewer, who reads it.
 - On the new repository, it always runs from the workspace. The runner runs it after each copy of the specs and after the tests land. The reviewer runs it on each slice, with the slice head checked out, and once at the close. The list stays outside the new repository.
 
@@ -207,12 +207,22 @@ The spec auditor names the test of each row before the build, and marks each row
 
 1. In the first conversation, the spec writer writes one row per feature, and saves each decision when the operator makes it.
 2. At the audit of the bundle, the auditor makes sure that no source feature lacks a row. The auditor writes the bundle feature and the rule ID of each row, and sets it to `open`. A dropped feature has `-` in these columns.
-3. At the source run, the auditor writes the test of each row, and after it [the way that judged the row](./tests-and-the-source-run.md#the-ways-of-a-kept-row). A row with no test returns to the test writer.
-4. After the last slice, a fresh auditor session runs every test on the new program, and sets each row with passing tests to `proven`. The way in the `Test` cell stays as it is, because it speaks of the source and `proven` speaks of the new program. A row that stays `open` starts another slice.
+3. At the source run, the auditor writes the test of each row, and after it [the way that judged the row](./tests-and-the-source-run.md#the-ways-of-a-kept-row). A row with no test returns to the test writer, unless [only a reviewer proves its rules](./tests-and-the-source-run.md#a-row-that-only-a-reviewer-proves).
+4. After the last slice, a fresh auditor session runs every test on the new program, and sets each row with passing tests to `proven`. A rule that only a reviewer proves needs its line in [the reviewed rules](#the-reviewed-rules). The way in the `Test` cell stays as it is, because it speaks of the source and `proven` speaks of the new program. A row that stays `open` starts another slice.
 
 The map names the source, so the builder and the reviewer cannot edit it. The handbook refuses an auditor session after each slice. The reviewer already runs the tests on each slice, so the extra session finds little.
 
 The parity map lives only in the workspace, never in the bundle, because it names the source. The new project never learns what changed. The name map, [`templates/name-map.md`](./templates/name-map.md), sits beside it.
+
+### The reviewed rules
+
+`reviewed-rules.txt` of the workspace keeps what a reviewer confirmed for each rule that no test proves, so that the last auditor session can read it. The reviewer adds one line per rule ID when the slice passes:
+
+```text
+`<rule-id>`: confirmed in the slice <slice>. <what the reviewer confirmed>
+```
+
+The reviewer writes the file in the words of the specs, and the spec auditor only reads it. The `deny-scan` hook of the workspace scans it, so it carries no source name to the build side. It is not part of the read log, because the auditor never opens the log of the build side. It never enters the new repository.
 
 ## The read log
 
