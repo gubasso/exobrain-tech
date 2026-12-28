@@ -26,6 +26,8 @@ The condition is the first configuration file, or the first setting that two lev
 
 Enforced by `cli-configuration:commands-follow-the-library`.
 
+`exobrain doctor <category>` replaces `exobrain doctor --scope <category>` now, so the form that a later `doctor config` takes already exists.
+
 ## Consequences
 
 - Good: the binary carries no command that repeats `doctor`.
