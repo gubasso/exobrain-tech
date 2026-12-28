@@ -112,6 +112,7 @@ An agent runs `doctor` first when something is wrong and `init` when setup is mi
 
 An agent cannot answer a terminal prompt. Precedence follows the general rule in [03 — Config precedence](./03-config-precedence.md): flags, then environment, then project file, then user file, then defaults.
 
+- Tell the agent to read the configuration through the commands of [14 — Configuration inspection](./14-config-inspection.md), such as `config list --json`, and not to parse the files. A file shows one level, and the command shows the value in use and the level that set it.
 - A missing value errors with the exact variable or path that supplies it.
 - Support an override for the configuration's location, for sandboxes and containers.
 - Take a secret from the environment or a file, never a flag, because a flag lands in the process list and the shell history.
