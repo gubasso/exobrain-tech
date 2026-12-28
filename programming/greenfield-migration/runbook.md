@@ -638,7 +638,17 @@ The runner is the person or the session that follows this runbook. It opens each
       java -jar <jplag-jar> -M RUN -l <language> -new similarity/new -old similarity/old
       ```
 
-      Expected: the report shows no pair above the threshold that the operator sets. If a pair is above it, the build lead adds a slice in step 13 that names only the files of the new project. Repeat step 14, and continue from step 21.
+      Expected: the report shows no pair above the threshold that the operator sets. If a pair is above it, write down only its files of the new project.
+
+    - Delete the two submissions and the report, before a session of the build side opens again. Both hold the code of the source, and no later step reads them. `rm -rf` deletes them with no prompt, and they do not reach the trash:
+
+      ```sh
+      rm -rf similarity results.jplag
+      ```
+
+      Expected: `git status --short -- similarity results.jplag` prints nothing.
+
+    If a pair was above the threshold, the build lead adds a slice in step 13 that names only the files that you wrote down. Repeat step 14, and continue from step 21.
 
 26. Try the whole program. The operator runs it, in a free conversation with the build lead, for as many rounds as needed.
 

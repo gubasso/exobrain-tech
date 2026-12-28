@@ -204,6 +204,8 @@ No tool proves that a clean room is clean, and a model can hold the source in it
 
 A rename defeats the deny list. A structural similarity audit catches a renamed copy, and it runs when the source and the new project share a language. [JPlag](https://github.com/jplag/JPlag) and [Dolos](https://dolos.ugent.be/) both compare token structure and survive renames, but only inside one language. No mature tool compares across languages, so a migration to a new language relies on the deny list, the read log, and the review.
 
+The copy of the source and the report hold the code of the source. The runner deletes both as soon as the audit has its result, before a session of the build side opens again.
+
 A license scan with ScanCode toolkit finds copied notices and snippets. A low score is evidence, not proof: renamed variables give surface variation, not originality.
 
 ### Get JPlag
