@@ -23,13 +23,19 @@ lint:
 #
 # The library ships documents and, in a few buckets, a shell script a reader is
 # expected to copy and run. Every one of those is linted and formatted here.
-test: test-gates test-shipped-scripts test-rust-envrc test-one-system test-hook-sets test-skill-sources verify-instance test-crates
+test: test-gates test-shipped-scripts test-rust-envrc test-one-system test-hook-sets test-spec-templates test-skill-sources verify-instance test-crates
 
 # Hold the reference hook sets to their rules, offline
 # (`hook-sets:reference-hook-sets-hold-their-evidence`). The hook-sets
 # hook runs the same script when a set changes.
 test-hook-sets:
     nix develop --command .hooks/hook-sets.sh
+
+# Hold the spec templates of programming/greenfield-migration/ to the hooks of
+# sdd (`docs-specs:a-spec-follows-the-heading-shape`). The spec-templates hook
+# runs the same script when a template or a pin that judges it changes.
+test-spec-templates:
+    nix develop --command .hooks/spec-templates.sh
 
 # Hold each set and chapter of exobrain-tech that a skill of the CLI names to
 # an existing path (`cli:skill-prints-the-embedded-skills`). The skill-sources

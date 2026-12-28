@@ -522,6 +522,24 @@ repos:
         files: '^(crates/exobrain/skills/|programming/|\.hooks/skill-sources\.sh$)'
         pass_filenames: false
 
+  # --- The spec templates of the clean-room handbook (pre-commit, local) ---
+  #
+  # A project copies the templates of programming/greenfield-migration/ into an
+  # sdd instance, where the hooks of sdd judge them
+  # (`docs-specs:a-spec-follows-the-heading-shape`). The gate fills each
+  # template and the interface contract of sdd in a throwaway repository, and
+  # runs those hooks there from a copy of this file. It runs when a template,
+  # the sdd pin, the sdd instance, a hook pin, or the gate changes.
+  - repo: local
+    hooks:
+      # owner: devshell (no-hook-language) a script of this repository that calls the devShell sdd and the host prek, which builds markdownlint-cli2 from its pin in this file.
+      - id: spec-templates
+        name: the spec templates pass the hooks of sdd
+        entry: .hooks/spec-templates.sh
+        language: system
+        files: '^(programming/greenfield-migration/templates/specs/|flake\.(nix|lock)$|\.spec-driven-docs/|_docs/\.markdownlint-cli2\.jsonc$|\.pre-commit-config\.yaml$|\.hooks/spec-templates\.sh$)'
+        pass_filenames: false
+
   # --- A flake holds no language library (pre-commit, pygrep) ---
   #
   # A Python, Node, or Perl package belongs to the manifest of its stack

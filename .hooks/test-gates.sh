@@ -280,6 +280,35 @@ cp "$root/programming/project-bootstrap/examples/rust.envrc" \
 rm "$r/programming/project-bootstrap/04-quality-gates.md"
 reject "rust-envrc-example" "$rust_envrc" "$r"
 
+# --- spec-templates -----------------------------------------------------------
+#
+# The gate judges the template folder that its argument names. Two hooks hold
+# the two halves of the heading shape, so each half has its own broken copy: a
+# section after the requirements, and a section before them. The gate leaves
+# nothing behind in TMPDIR, also when it fails.
+spec_templates=$root/.hooks/spec-templates.sh
+st="$work/spec-templates"
+mkdir -p "$st/tmp"
+cp -R "$root/programming/greenfield-migration/templates/specs" "$st/ok"
+cp -R "$st/ok" "$st/after"
+printf '\n## Interface contracts\n\nNone.\n' >> "$st/after/SPEC-domain.md"
+cp -R "$st/ok" "$st/before"
+awk '/^## Requirements$/ { print "## Goals\n\n- One goal.\n" } { print }' \
+  "$st/ok/SPEC-program.md" > "$st/before/SPEC-program.md"
+# spec_case <folder> <rule or lint name> expects the failure to name its cause,
+# because a gate that cannot start also exits non-zero.
+spec_case() {
+  if out=$(TMPDIR="$st/tmp" "$spec_templates" "$st/$1" 2>&1); then
+    fail "spec-templates accepted a section $1 the requirements"
+  fi
+  printf '%s\n' "$out" | grep -qF "$2" ||
+    fail "spec-templates did not name $2: $out"
+}
+accept "spec-templates" env TMPDIR="$st/tmp" "$spec_templates" "$st/ok"
+spec_case after '`## Interface contracts` follows the requirements'
+spec_case before 'MD043/required-headings'
+[ -z "$(ls -A "$st/tmp")" ] || fail "spec-templates left a file behind"
+
 # --- no-path-flake-reference ------------------------------------------------
 #
 # The hook is published in .pre-commit-hooks.yaml and runs here through a local
