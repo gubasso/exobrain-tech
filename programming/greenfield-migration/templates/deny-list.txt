@@ -24,8 +24,8 @@
 # "support" and "import", and which is a common word on its own too. The
 # auditor adds a phrase of the word that the bundle cannot hold, such as the
 # name of the source project with "port". For the exact name of another program
-# that holds a word, the auditor keeps the word and adds an allow: line below
-# the words, under a comment that names the program.
+# that holds a word, the spec writer or the auditor keeps the word and adds an
+# allow: line below the words, under a comment that names the program.
 rewrite
 rewritten
 legacy

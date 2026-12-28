@@ -38,7 +38,7 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 2. Make sure that each source feature has a row in `parity-map.md` with a decision. Write the bundle feature and the rule ID of each kept, changed, or added feature, and set `State` to `open`. A feature with no row, no decision, or no bundle feature is a finding for the spec writer. A dropped feature that the bundle still holds is one too.
 3. Compare the feature inventory of `SPEC-program/overview.md` with the parity map and with the specs. Each bundle feature has one row there, each rule ID in it exists in a spec, and each rule ID of a spec is in it. A difference is a finding for the spec writer.
 4. Judge each requirement, each interface contract, and the overview on the abstraction level: it states what a caller sees, never how the program works. Never return a fact of an outside program in a contract as implementation detail, unless it says how the source uses the program. For each outside program that a contract names, make sure that the contract holds the facts, or that public documentation exists that the build side can read, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The facts of an outside program". A contract that says that it holds every fact must be complete and give no reason. A gap is a finding for the spec writer.
-5. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. For a word inside the exact name of another program or of the stack, keep the word and add an `allow:` line. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format, and "Allow an exact name" states the rule.
+5. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. For a word inside the exact name of another program or of the stack, keep the word and add an `allow:` line. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format, and "Allow an exact name" states the rule. Judge each exception of the spec writer by that rule, also after each correction. If one breaks it, return the name to the spec writer, and remove the exception after the spec no longer holds the name.
 6. Make sure that each excluded file of the workspace is as sdd installed it. The other files of the list, such as a license, are only in the new repository, and the reviewer compares them. The command prints nothing:
 
    ```sh
@@ -46,7 +46,7 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
    ```
 
 7. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. For a match inside the exact name of another program or of the stack, return to step 5. Each other match is a finding for the spec writer.
-8. Commit `parity-map.md`, `deny-list.txt`, and `scan-excludes.txt` by path, as the general rules of the skill say, right after each edit. Never commit a spec or `name-map.md`. The spec writer writes `parity-map.md` too, so take turns: start an edit only when `git status --short -- parity-map.md` prints nothing.
+8. Commit `parity-map.md`, `deny-list.txt`, and `scan-excludes.txt` by path, as the general rules of the skill say, right after each edit. Never commit a spec or `name-map.md`. The spec writer writes `parity-map.md` and `deny-list.txt` too, so take turns: start an edit only when `git status --short -- parity-map.md deny-list.txt` prints nothing.
 9. Compare the bundle with the judged commit, before the verdict and after each correction:
 
    ```sh
@@ -58,6 +58,8 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 10. Name the judged commit in the verdict.
 
 ### The source run
+
+In a repeated run, first judge each new exception of `deny-list.txt` by step 5 of the audit.
 
 1. Read the one setting of the program under test from the stack sheet, such as an environment variable for the binary path.
 2. Write a wrapper of the source program in the workspace, which applies `name-map.md`: each new name maps to its old form. If the source commands live things on the host, such as sessions, services, containers, or remote systems, the wrapper starts it in isolation.

@@ -296,6 +296,14 @@ The runner is the person or the session that follows this runbook. It opens each
 
    The spec writer aligns the columns of each table that it fills, because the Markdown linter of the workspace rejects an uneven one. A placeholder that stays fails the hooks too.
 
+   - If the `deny-scan` hook refuses the exact name of another program or of the stack, the spec writer [adds an exception](./contamination.md#allow-an-exact-name). Stage the specs, and commit the list before them. prek hides each change that the commit leaves out, so the hook of the spec commit reads only a committed list:
+
+     ```sh
+     git add _docs/specs && git commit -m "chore: allow an exact name" -- deny-list.txt && git commit -m "docs: write the specs" -- _docs/specs
+     ```
+
+     Expected: the `deny-scan` hook passes on both commits.
+
    The spec writer drafts the specs, shows the behavior with examples, and asks its open questions. The operator corrects them until they are accepted.
 
    Expected: the bundle is in `_docs/specs/`, in the files that [Spec bundle](./spec-bundle.md#what-the-bundle-holds) names. `name-map.md` is filled, and `read-log-spec.md` has the line of the session. Each commit passes the hooks of the workspace.
@@ -316,7 +324,15 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: `git show --stat` names only that file, and an open change of the other role is still in `git status --short`.
 
-    - The spec writer owns `_docs/specs` and `name-map.md`. The auditor owns `deny-list.txt` and `scan-excludes.txt`. Both write `parity-map.md`, so they take turns: a role starts an edit only when `git status --short -- parity-map.md` prints nothing.
+    - The spec writer owns `_docs/specs` and `name-map.md`. The auditor owns `scan-excludes.txt`. Both write `parity-map.md` and `deny-list.txt`, so they take turns: a role starts an edit only when `git status --short -- parity-map.md deny-list.txt` prints nothing.
+    - The auditor judges each exception of the spec writer by [the rule](./contamination.md#allow-an-exact-name):
+
+      ```sh
+      grep -i -B1 '^ *allow:' deny-list.txt
+      ```
+
+      Expected: each exception below its comment, or no output. If one breaks the rule, the spec writer rewords the spec first. Then the auditor removes the exception. In the other order, the hook refuses the list.
+
     - The auditor names the commit that it judged in its verdict, `<judged-commit>`. After each later correction, it judges what changed since that commit, and names the new one:
 
       ```sh

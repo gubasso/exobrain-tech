@@ -44,7 +44,8 @@ SSH_ORIGINAL_COMMAND  # the original way
 
 These rules bind each exception:
 
-- Only the spec auditor adds it.
+- Only the spec auditor or the spec writer adds it. The runner and the build roles never do.
+- The auditor judges each exception of the spec writer, at the audit and at each repeated source run, and removes one that breaks a rule of this list.
 - It holds one exact name that another program or the stack fixes, or one whole line of the official text of a license. It never holds a common phrase or a source name.
 - A comment line directly above it names the program or the license.
 - It stands above the line `# Source names`, so a scan that reads only the source names does not read it.

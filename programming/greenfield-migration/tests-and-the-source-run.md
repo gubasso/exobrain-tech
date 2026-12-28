@@ -127,7 +127,7 @@ A wrong rule takes the same path before the build and during it. A rule of a kep
 2. The spec writer fixes the rule in the workspace. For a change of behavior, the spec writer also records the decision in the parity map. If a feature or a rule ID is new or gone, the spec writer updates the feature inventory of `SPEC-program/overview.md` too. `sdd verify` and `exobrain deny-scan` pass there.
 3. The runner repeats the copy of the specs and the scan of the new repository, by [`runbook.md`](./runbook.md). The repeated copy also removes a spec file that the workspace no longer holds. If `reviewed-rules.txt` has a line for the changed rule, the runner removes it.
 4. The test writer fixes the test on the trunk from the new text of the rule. A rule that only a reviewer proves has no test to fix.
-5. The spec auditor judges the changed rule, updates its row in the parity map, takes the way out of its `Test` cell, sets the row to `open`, and repeats the source run.
+5. The spec auditor judges the changed rule and each new exception of the deny list, updates its row in the parity map, takes the way out of its `Test` cell, sets the row to `open`, and repeats the source run.
 6. If a rule ID is new or gone, or a merged slice holds the changed rule, the build lead updates the plan. The changed rule moves to a new slice. The reviewer judges the plan again.
 7. During the build, the builder brings the new trunk into the slice branch, and continues from the new rule and the new test. The new base of the slice includes both, so the reviewer still finds no change of the test folder by the builder.
 

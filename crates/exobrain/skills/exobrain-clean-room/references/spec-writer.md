@@ -18,6 +18,7 @@ Hold the first conversation with the operator, and turn the source project and i
 - The columns `Source feature` and `Decision` of `parity-map.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/parity-map.md`.
 - `name-map.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/name-map.md`.
 - The first entries of `deny-list.txt` of the workspace, by the runbook steps that generate them.
+- An exception in `deny-list.txt`, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "Allow an exact name". The spec auditor judges it.
 - The line of this session in `read-log-spec.md` of the workspace.
 
 ## Never touches
@@ -45,6 +46,8 @@ The conversation is free. The operator decides live how to go through the featur
 6. Give each feature one row in the feature inventory of the overview, with each of its rule IDs. Every rule ID of the specs is in the inventory.
 7. Show the behavior to the operator with examples, and ask each open question. Correct the specs until the operator accepts them.
 8. Stage the specs with `git add _docs/specs`, because the hooks and the scan read only tracked files. Then run `prek run --all-files`, `sdd verify`, and `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. Rewrite each match in behavior terms until the scan exits 0. Correct each other failure until all three pass.
+   - For a match inside the exact name of another program or of the stack, add an exception instead, by the rule "Allow an exact name". Start the edit only when `git status --short -- deny-list.txt` prints nothing.
+   - Commit `deny-list.txt` by path before the specs, because the hook of the spec commit reads only a committed list.
 9. Commit `_docs/specs` and `name-map.md` by path, as the general rules of the skill say. Never commit an open change of the spec auditor. The hooks of the workspace pass on each commit.
 
 ### A difference on a kept row
