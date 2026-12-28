@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0](https://github.com/gubasso/exobrain-tech/compare/v3.0.0...v4.0.0) - 2026-12-28
+
+### Added
+
+- *(exobrain/deny-scan)* allow an exact name
+- *(exobrain/hooks)* [**breaking**] print check findings on stdout
+- *(exobrain/deny-scan)* [**breaking**] print matches on stdout
+
+### Fixed
+
+- *(greenfield-migration)* let spec writers add names
+- *(greenfield-migration)* except license lines
+- *(greenfield-migration)* except exact outside names
+- *(greenfield-migration)* ask on kept row gaps
+- *(greenfield-migration)* source outside facts
+- *(greenfield-migration)* map reviewer-only rules
+- *(greenfield-migration)* scan the landed tests
+- *(greenfield-migration)* record accepted rows
+- *(greenfield-migration)* judge rows no test reaches
+- *(greenfield-migration)* isolate the source run
+- *(greenfield-migration)* let license texts pass scans
+- *(exobrain/clean-room)* split the read log by side
+
+### Other
+
+- *(exobrain/hooks)* wrap the module comment
+
 ## [3.0.0](https://github.com/gubasso/exobrain-tech/compare/v2.4.0...v3.0.0) - 2026-12-28
 
 ### Added
