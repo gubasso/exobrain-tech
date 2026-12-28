@@ -2,7 +2,7 @@
 
 A clean-room migration runs six roles, each in its own fresh agent session. A session holds one role for its whole life, so no context carries the source from one role to the next. Only the spec writer can share its session with [the runner](#a-runner-that-is-also-the-spec-writer).
 
-The runner is the person or the session that follows [`runbook.md`](./runbook.md). Its work is not a role: it looks at the rules of the host, opens the sessions, copies the specs, scaffolds the new repository, merges the slices, and keeps the queue item of the build. As the runner, it writes no spec, no test, and no feature code.
+The runner is the person or the session that follows [`runbook.md`](./runbook.md). Its work is not a role: it looks at the rules of the host, opens the sessions, copies the specs, scaffolds the new repository or hands the scaffold to [a separate session](#a-separate-session-for-the-scaffold), merges the slices, and keeps the queue item of the build. As the runner, it writes no spec, no test, and no feature code.
 
 ## How a session gets its role
 
@@ -23,7 +23,7 @@ The skill never lands in the new repository, because its name alone tells the ne
 
 An outside program is a program that the product calls, such as `git`. [The facts of an outside program](./contamination.md#the-facts-of-an-outside-program) says what the build side can read of it, and for what.
 
-Every session adds its own line to the read log of its side in the workspace: `read-log-spec.md` for the spec writer and the spec auditor, and `read-log-build.md` for the other four roles. No role opens the log of the other side. [The read log](./contamination.md#the-read-log) gives the reason. The workspace is one checkout that several roles can have open, so each role commits only its own files, by path.
+Every session adds its own line to the read log of its side in the workspace: `read-log-spec.md` for the spec writer and the spec auditor, and `read-log-build.md` for the other four roles and for [a separate session for the scaffold](#a-separate-session-for-the-scaffold). No role opens the log of the other side. [The read log](./contamination.md#the-read-log) gives the reason. The workspace is one checkout that several roles can have open, so each role commits only its own files, by path.
 
 `accepted-limits.md` of the workspace is a record of the runner. No role of the build side opens it, and a migration can have none. It holds each rule of the host that shows the source and that the sessions need, and each row of the parity map that the operator accepts with no way of the source run. [The rules of the host](./contamination.md#the-rules-of-the-host) gives the form of both, and says how each role treats the rules and the tools of its host.
 
@@ -73,6 +73,15 @@ If the spec writer or the auditor of a rule saw code of its behavior in the new 
 A spec writer that opens such code by mistake can go on with the other rules. It records the opened path in `read-log-spec.md`, and each rule of a behavior that it saw goes to that fresh auditor. This path serves only a mistake inside the role. A session that opened code before it took the role opens a fresh spec writer, as above.
 
 These limits do not bind a runner that is a person, or a session with no role. Its messages to a spec role carry no code of the new repository.
+
+## A separate session for the scaffold
+
+The runner can hand the scaffold of the new repository to a fresh session of its own. The session is on the build side, but it holds none of the six roles, before or after the scaffold. The skill has no instructions for it, so its brief carries the order and these limits:
+
+- It reads the stack sheet, the [project bootstrap](../project-bootstrap/runbook.md), and what the bootstrap needs.
+- It never opens the source or another closed path: `accepted-limits.md`, `read-log-spec.md`, and every map and list of the workspace.
+- It writes the scaffold, and no spec, no test, and no feature code.
+- It adds its line to the read log of the build side, by [the read log](./contamination.md#the-read-log).
 
 ## Spec writer
 

@@ -481,7 +481,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: `git -C ../<new-project> config --get-regexp '^user\.'` prints both values.
 
-    - Follow the bootstrap in it. Pin `sdd` as a dev dependency of the new repository, at the version that this command prints in the workspace:
+    - Follow the bootstrap in it. The runner can hand this part to [a separate session](./roles.md#a-separate-session-for-the-scaffold), with its limits and the version of `sdd` in the brief. Pin `sdd` as a dev dependency of the new repository, at the version that this command prints in the workspace:
 
       ```sh
       grep '"canon_version"' .spec-driven-docs/manifest.json

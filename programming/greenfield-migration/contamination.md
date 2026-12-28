@@ -298,10 +298,11 @@ The log has one file for each side, because the line of a spec role names the so
 2027-01-05 spec-auditor  read: ../jotter/ _docs/specs/  wrote: parity-map.md deny-list.txt
 ```
 
-`read-log-build.md` is for the build lead, the test writer, the builder, and the reviewer:
+`read-log-build.md` is for the build lead, the test writer, the builder, and the reviewer. [A separate session for the scaffold](./roles.md#a-separate-session-for-the-scaffold) uses it too, with `scaffold` in the place of the role:
 
 ```text
 2027-01-07 build-lead   read: _docs/specs/  wrote: stack-sheet.md, the plan
+2027-01-08 scaffold     read: stack-sheet.md ~/exobrain-tech/programming/project-bootstrap/  wrote: ../notewell/
 2027-01-09 test-writer  read: _docs/specs/ stack-sheet.md  wrote: ../notewell/tests/
 2027-01-11 builder      read: _docs/specs/ https://git-scm.com/docs/git-log `git log --help`  wrote: ../notewell/src/
 ```
@@ -311,8 +312,8 @@ Write a page as its full address, with no part after `#`. Write a help command i
 These rules keep the source out of the build side:
 
 - Every line that names the source goes in `read-log-spec.md`, whatever step writes it. The spec roles write such lines in the first conversation, at the audit, at each source run, at the close of the parity map, and on each return path during the build.
-- The work of the runner is not a role, so the runner writes no line. If it is also the spec writer, it writes its lines as `spec-writer` in `read-log-spec.md`, with each path of the new repository that it opened or wrote, and never opens `read-log-build.md`. If a runner, or a session with no role, records a step that reads the source, such as the similarity audit, that line also goes in `read-log-spec.md`.
-- A line of `read-log-build.md` holds only the paths, the page addresses, and the help commands that the role can read, and the paths that it can write. If a build session opened another path, it stops. Its line then says `read: a closed path`, and the session gives the path only to the operator. The `deny-scan` hook of the workspace reads this file, so a commit of a source name in it fails. If the scan rejects a word of a page address or of a help command, the session gives the line to the runner. The spec auditor judges the word before the session commits the line, as for [a match in a test](./roles.md#who-fixes-each-finding).
+- The work of the runner is not a role, so the runner writes no line, also when it makes the scaffold itself. If it is also the spec writer, it writes its lines as `spec-writer` in `read-log-spec.md`, with each path of the new repository that it opened or wrote, and never opens `read-log-build.md`. If a runner, or a session with no role, records a step that reads the source, such as the similarity audit, that line also goes in `read-log-spec.md`.
+- A line of `read-log-build.md` holds only the paths, the page addresses, and the help commands that the session can read, and the paths that it can write. If a build session opened another path, it stops. Its line then says `read: a closed path`, and the session gives the path only to the operator. The `deny-scan` hook of the workspace reads this file, so a commit of a source name in it fails. If the scan rejects a word of a page address or of a help command, the session gives the line to the runner. The spec auditor judges the word before the session commits the line, as for [a match in a test](./roles.md#who-fixes-each-finding).
 - No build role opens `read-log-spec.md`, not even to find out if its session is fresh. A session that worked on one side and then takes a role of the other side does not see its old line. The session therefore looks at its own conversation first. It stops if it held another role or read a file of the other side.
 
 No tool proves that a clean room is clean, and a model can hold the source in its training data. The read log is the best record that the method offers.
