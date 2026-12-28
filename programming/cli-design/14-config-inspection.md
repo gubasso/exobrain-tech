@@ -57,7 +57,7 @@ Each line holds three fields with a tab between them: the level, the origin, and
 | `user`    | The path of the file, then `:` and the line |
 | `default` | `-`                                         |
 
-- If the parser gives no line, the origin holds the path alone. Do not add a second resolver to find the line.
+- If the parser gives no line, the origin holds the path alone. Do not add a second resolver to find the line. A program gets the line from a parser that keeps the span of each key, as [the Rust configuration page](../../languages/rust/cli-spec/05-config.md) shows.
 - A value prints as a TOML value, so a string carries its quotes. A secret prints as `<set>`, with no quotes.
 - `config list` prints one line for each setting. The order is the order of `config options`.
 - `config get <key>` prints the line of that setting.
