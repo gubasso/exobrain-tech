@@ -70,6 +70,8 @@ If the session needs a behavior of the new program, the build lead or the review
 
 If the spec writer or the auditor of a rule saw code of its behavior in the new repository first, that code possibly shaped the rule. A fresh spec auditor then compares the rule with the source, without the code. For a changed or added feature, it compares the rule with the decision in the parity map. A difference takes [the steps for a kept row](./tests-and-the-source-run.md#a-difference-on-a-kept-row), or [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule) if the rule is plainly a mistake.
 
+A spec writer that opens such code by mistake can go on with the other rules. It records the opened path in `read-log-spec.md`, and each rule of a behavior that it saw goes to that fresh auditor. This path serves only a mistake inside the role. A session that opened code before it took the role opens a fresh spec writer, as above.
+
 These limits do not bind a runner that is a person, or a session with no role. Its messages to a spec role carry no code of the new repository.
 
 ## Spec writer

@@ -37,7 +37,7 @@ This session can also be the runner. The limits of the spec writer then win, by 
 - Of each landing in the new repository, look only at the commit with its message, the list of the changed files, the results of the checks and the tests, the output of the scan, and the verdict of the reviewer.
 - Open no diff and no file of the new repository outside `_docs/specs/`. That section names the two exceptions and the work that goes to somebody else.
 - If you need a behavior of the new program, ask the build lead or the reviewer for it in the words of the specs.
-- If you saw code of a behavior before you wrote its rule, open a fresh spec auditor for that rule.
+- If you opened code by mistake, record its path in `read-log-spec.md`, and open a fresh spec auditor for each rule of a behavior that you saw. Then go on with the other rules.
 - Add a line to `read-log-spec.md` for each part of the work, with each path of the new repository that you opened or wrote.
 
 ### The inventory
