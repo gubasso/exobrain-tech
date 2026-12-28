@@ -6,7 +6,7 @@ Before you add a test, a linter, or another check, [give it a place, a cost, and
 
 ## Formatter — `shfmt`
 
-`shfmt` is the standard Bash formatter. Pick indentation and enforce in CI with the check flag (`-d` prints a diff and exits non-zero when reformatting is needed):
+`shfmt` is the standard Bash formatter. Pick indentation and enforce it at pre-commit, which CI repeats, with the check flag (`-d` prints a diff and exits non-zero when reformatting is needed):
 
 ```bash
 shfmt -d -i 2 -ci -sr .

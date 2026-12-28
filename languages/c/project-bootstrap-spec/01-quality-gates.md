@@ -6,7 +6,7 @@ Before you add a test, a linter, or another check, [give it a place, a cost, and
 
 ## Formatter — `clang-format`
 
-`clang-format` is the standard formatter. Commit a `.clang-format` (start from a named base style, e.g. `BasedOnStyle: LLVM`) and enforce in CI:
+`clang-format` is the standard formatter. Commit a `.clang-format` (start from a named base style, e.g. `BasedOnStyle: LLVM`) and enforce it at pre-commit, which CI repeats:
 
 ```bash
 clang-format --dry-run --Werror $(git ls-files '*.c' '*.h')

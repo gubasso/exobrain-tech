@@ -150,7 +150,7 @@ CI logs and agent-read transcripts both pay a token cost for noise that a human-
 **Layered presets by hook stage.** Pair the four output axes with the tier table above:
 
 - _pre-commit_ — fail-fast on, run unit only, quietest output (failure on a single test should kill the run immediately).
-- _pre-push_ — fail-fast off, run unit + integration, still quiet (surface every regression, not just the first).
+- _pre-push_ — fail-fast off, run integration + E2E + the coverage gate, not the unit tests again, still quiet (surface every regression, not just the first).
 - _CI_ — fail-fast off, run everything, retries for known-flaky network tests, quietest output (logs are read by humans and agents long after the run).
 - _interactive/ad-hoc_ — verbosity OK; this is the one tier where pass lines and progress bars carry signal.
 

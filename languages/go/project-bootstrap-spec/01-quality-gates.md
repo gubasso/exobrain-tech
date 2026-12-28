@@ -6,7 +6,7 @@ Before you add a test, a linter, or another check, [give it a place, a cost, and
 
 ## Formatter — `gofmt` / `goimports`
 
-`gofmt` is the canonical, non-configurable formatter; `goimports` is the superset that also fixes the import block. Enforce in CI that no file needs reformatting:
+`gofmt` is the canonical, non-configurable formatter; `goimports` is the superset that also fixes the import block. Enforce at pre-commit, which CI repeats, that no file needs reformatting:
 
 ```bash
 gofmt -l .          # lists files that are not gofmt-clean; non-empty output = fail
@@ -22,7 +22,7 @@ go vet ./...
 golangci-lint run ./...
 ```
 
-Run both in CI so lint failures block the build.
+Run both at pre-commit, which CI repeats, so lint failures block the commit and the build.
 
 ## Tests — `go test` + race detector
 

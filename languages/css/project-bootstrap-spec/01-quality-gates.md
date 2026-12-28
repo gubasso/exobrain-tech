@@ -6,7 +6,7 @@ Before you add a test, a linter, or another check, [give it a place, a cost, and
 
 ## Linter — `stylelint`
 
-`stylelint` is the standard CSS/SCSS linter. Extend `stylelint-config-standard` (or `stylelint-config-standard-scss` for Sass) as the baseline, and add `stylelint-order` if you enforce declaration ordering. Enforce in CI with:
+`stylelint` is the standard CSS/SCSS linter. Extend `stylelint-config-standard` (or `stylelint-config-standard-scss` for Sass) as the baseline, and add `stylelint-order` if you enforce declaration ordering. Enforce it at pre-commit, which CI repeats, with:
 
 ```bash
 npx stylelint "src/**/*.{css,scss}"
@@ -16,7 +16,7 @@ Keep the config in `.stylelintrc.json`; add project rules (e.g. a BEM-aware `sel
 
 ## Formatter — `prettier`
 
-`prettier` is the non-negotiable formatter for CSS/SCSS; let it own whitespace and wrapping so `stylelint` only enforces semantics. Disable stylistic overlap with `stylelint-config-prettier`, and check formatting in CI:
+`prettier` is the non-negotiable formatter for CSS/SCSS; let it own whitespace and wrapping so `stylelint` only enforces semantics. Disable stylistic overlap with `stylelint-config-prettier`, and check formatting at pre-commit, which CI repeats:
 
 ```bash
 npx prettier --check "src/**/*.{css,scss}"

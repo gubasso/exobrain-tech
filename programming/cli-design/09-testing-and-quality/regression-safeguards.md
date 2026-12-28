@@ -67,18 +67,19 @@ PRE-COMMIT  (<30 s)
 ├── Unused dependency detection (cargo-machete / similar)
 └── Unit tests (parallel, fail-fast)
 
-PRE-PUSH  (<2 min)
+PRE-PUSH  (minutes)
 ├── Integration tests (parallel)
-├── Security / license audit (cargo-deny / pip-audit)
-└── Complexity metrics on modified files (fail on threshold breach)
-
-CI — PR  (<10 min)
-├── Full test suite (unit + integration + E2E)
-├── Snapshot review (new/changed snapshots flagged)
+├── E2E tests
 ├── Contract tests
-├── Binary size comparison vs baseline
+├── Property-based tests (standard iteration count)
 ├── Code coverage (as floor, not goal)
-└── Property-based tests (standard iteration count)
+├── Security / license audit (cargo-deny / pip-audit)
+├── Complexity metrics on modified files (fail on threshold breach)
+└── Binary size comparison vs baseline
+
+CI — PUSH OR PR
+├── The pre-commit and pre-push stages, repeated
+└── Snapshot review (new/changed snapshots flagged)
 
 CI — NIGHTLY  (hours OK)
 ├── Mutation testing on critical modules
@@ -90,7 +91,7 @@ CI — NIGHTLY  (hours OK)
 
 **Rules:**
 
-- Each tier is a superset of the previous — nothing skipped, just added.
+- The pre-push tier adds checks and does not rerun the pre-commit tier. CI repeats both.
 - Pre-commit must never exceed 30 seconds. If a check is too slow, move it to pre-push.
 - Nightly checks are informational, not blocking (unless the team promotes a specific module to gated after the score stabilizes).
 - The layering is encoded in the justfile / Makefile / task runner and in `.pre-commit-config.yaml`. CI invokes the same recipes.
@@ -150,7 +151,7 @@ The key insight: **agents iterate cheaply against automated gates**. The more pr
 
 - **Relying on coverage alone.** Coverage says what was executed, not what was checked. Pair it with mutation testing for real signal. See [09 § Coverage philosophy](./testing-strategy.md#coverage-philosophy).
 - **Skipping mutation testing because "tests pass."** AI-generated tests are notorious for high coverage, low mutation score. The test runs the code but doesn't check the result.
-- **No complexity threshold.** Without a complexity gate, AI agents freely introduce deeply nested, over-parameterized functions. Set thresholds and enforce them in CI.
+- **No complexity threshold.** Without a complexity gate, AI agents freely introduce deeply nested, over-parameterized functions. Set thresholds and enforce them at pre-push, which CI repeats.
 - **Trusting snapshot auto-update.** Never auto-update snapshots in CI. Every snapshot change must be reviewed. An AI agent that silently changes a JSON schema is introducing a breaking change.
 - **One-sample eval runs.** Running an eval once and declaring "it works" is statistically meaningless. Run 10+ samples; track the pass rate.
 - **No binary size baseline.** Without a baseline, you won't notice when an agent adds a 2MB dependency for a 10-line feature.
@@ -161,10 +162,10 @@ Add to [99 — Checklist](../99-checklist.md):
 
 - [ ] Property-based tests cover parsers, codecs, newtypes, and state machines.
 - [ ] Mutation score (>= 60%) tracked on critical modules; nightly CI.
-- [ ] Complexity thresholds enforced in CI (cognitive complexity, function length).
+- [ ] Complexity thresholds enforced at pre-push (cognitive complexity, function length).
 - [ ] Restriction lints enabled (`todo`, `dbg_macro`, `unwrap_used`, `panic`).
 - [ ] Unused dependency detection runs in pre-commit.
-- [ ] Binary size baseline tracked; CI flags growth > 5%.
+- [ ] Binary size baseline tracked; a pre-push check flags growth > 5%.
 - [ ] Snapshot updates require explicit review (never auto-updated in CI).
 - [ ] TDD-for-agents workflow documented in CLAUDE.md / AGENTS.md.
 - [ ] Eval harness exists for agent-consumed CLI skills (10+ samples per prompt).

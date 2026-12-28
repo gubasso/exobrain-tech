@@ -11,7 +11,7 @@ Pick one canonical formatter and expose it as `formatter.<sys>` so `nix fmt` use
 - **`nixpkgs-fmt`** — the conservative, widely-used default.
 - **`alejandra`** — an opinionated, faster alternative.
 
-Enforce in CI by checking formatting is clean, e.g.:
+Enforce it at pre-commit, which CI repeats, by checking formatting is clean, e.g.:
 
 ```bash
 nix fmt -- --check          # via formatter.<sys>

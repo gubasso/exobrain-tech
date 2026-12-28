@@ -8,7 +8,7 @@ Zig's tooling is deliberately minimal: the formatter and the test runner ship **
 
 ## Formatter — `zig fmt`
 
-`zig fmt` is the non-negotiable, canonical formatter; it has no configuration knobs. Enforce in CI with a check that fails when files are not formatted:
+`zig fmt` is the non-negotiable, canonical formatter; it has no configuration knobs. Enforce it at pre-commit, which CI repeats, with a check that fails when files are not formatted:
 
 ```bash
 zig fmt --check .

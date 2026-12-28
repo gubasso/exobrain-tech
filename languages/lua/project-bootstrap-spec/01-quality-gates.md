@@ -6,7 +6,7 @@ Before you add a test, a linter, or another check, [give it a place, a cost, and
 
 ## Formatter — `stylua`
 
-[`stylua`](https://github.com/JohnnyMorganz/StyLua) is the de-facto Lua formatter. Add a `.stylua.toml` only if you deviate from defaults; enforce in CI with:
+[`stylua`](https://github.com/JohnnyMorganz/StyLua) is the de-facto Lua formatter. Add a `.stylua.toml` only if you deviate from defaults; enforce it at pre-commit, which CI repeats, with:
 
 ```bash
 stylua --check .

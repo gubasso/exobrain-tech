@@ -6,7 +6,7 @@ Before you add a test, a linter, or another check, [give it a place, a cost, and
 
 ## Formatter — `rustfmt`
 
-`rustfmt` is the non-negotiable formatter. Add a `rustfmt.toml` only if you deviate from defaults; enforce in CI with:
+`rustfmt` is the non-negotiable formatter. Add a `rustfmt.toml` only if you deviate from defaults; enforce it at pre-commit, which CI repeats, with:
 
 ```bash
 cargo fmt --check

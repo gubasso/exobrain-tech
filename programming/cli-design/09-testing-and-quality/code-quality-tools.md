@@ -212,10 +212,10 @@ Binary size is a proxy for complexity. Sudden growth often indicates added depen
 | TS/JS    | [`size-limit`](https://github.com/ai/size-limit)           | Bundle size with budget enforcement       | Integrates with CI via GitHub Action. |
 | Go       | `go build -ldflags` + `bloaty`                             | Section and symbol-level analysis         | `bloaty` is language-agnostic (ELF).  |
 
-**CI integration pattern:**
+**Comparison pattern,** at pre-push, which CI repeats:
 
 ```bash
-# Baseline (main branch, cached in CI artifacts)
+# Baseline (main branch)
 cargo bloat --release --crates -n 0 --wide > baseline-bloat.txt
 
 # PR branch

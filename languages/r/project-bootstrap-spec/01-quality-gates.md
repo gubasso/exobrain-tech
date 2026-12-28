@@ -11,18 +11,18 @@ Pick one formatter and enforce it:
 - [`styler`](https://styler.r-lib.org/) — the established, tidyverse-style reformatter. Check with `styler::style_pkg(dry = "on")` (packages) or `styler::style_dir(dry = "on")` (projects).
 - [`air`](https://posit-dev.github.io/air/) — Posit's fast, opinionated R formatter (a CLI, no R session needed). Check with `air format --check .`.
 
-Use `air` where you want a language-server/CLI formatter like `rustfmt`; use `styler` where you want the in-session tidyverse tool. Enforce the chosen one in CI in `--check` mode.
+Use `air` where you want a language-server/CLI formatter like `rustfmt`; use `styler` where you want the in-session tidyverse tool. Enforce the chosen one in `--check` mode at pre-commit, which CI repeats.
 
 ## Linter — `lintr`
 
-[`lintr`](https://lintr.r-lib.org/) is the static linter. Configure it with a `.lintr` file and fail CI on any lint:
+[`lintr`](https://lintr.r-lib.org/) is the static linter. Configure it with a `.lintr` file and fail the pre-commit stage, which CI repeats, on any lint:
 
 ```r
 lintr::lint_package()   # packages
 lintr::lint_dir()       # projects
 ```
 
-Treat lints as errors in CI so they block the build.
+Treat lints as errors so they block the commit and the build.
 
 ## Tests — `testthat`
 

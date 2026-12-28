@@ -55,7 +55,7 @@ Sources: [Martin Fowler — Practical Test Pyramid](https://martinfowler.com/art
 - **Snapshot** — assertions on long structured output (JSON, YAML, tables, full error messages). Lives inside the unit and integration suites.
 - **Compile-fail / typestate** — only when you have a typestate API (builder where the type changes per `.with_x()` call) and want to lock down invalid call sequences. Skip otherwise.
 
-End-to-end black-box tests sit above this pyramid and run in a separate CI pipeline; they're useful for distribution-shape and live-dependency contracts but are not a substitute for the per-subcommand integration tests. See [E2E tests](#e2e-tests).
+End-to-end black-box tests sit above this pyramid and run at pre-push, which CI repeats; they're useful for distribution-shape and live-dependency contracts but are not a substitute for the per-subcommand integration tests. See [E2E tests](#e2e-tests).
 
 ## Tiers at a glance
 
