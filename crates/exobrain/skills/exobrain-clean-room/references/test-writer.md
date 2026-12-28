@@ -28,3 +28,4 @@ Land the acceptance tests and the static checks of the new repository, before th
 5. Write no golden master and no recording of another program. A snapshot tool serves only a test that the specs fully state.
 6. Run the tests. Each one fails, because no feature code exists. A test that passes on an empty project checks nothing, so rewrite it.
 7. Commit the tests to the new repository by its workflow.
+8. If the runner returns a line of a test, reword the word that it names, or pick another name for the item on that line.

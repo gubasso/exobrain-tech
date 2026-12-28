@@ -24,6 +24,8 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 
 ## Execution
 
+The reviewer can also name a word of the migration vocabulary inside the name of another program, in a slice. Then tune the list as step 4 of the source run says.
+
 The runbook calls the auditor three times: for the audit of the bundle, for the source run after the test writer landed the tests, and for the close of the parity map after the last slice. Run the part that the brief names.
 
 ### The audit
@@ -58,13 +60,17 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 1. Read the one setting of the program under test from the stack sheet, such as an environment variable for the binary path.
 2. Write a wrapper of the source program in the workspace, which applies `name-map.md`: each new name maps to its old form. If the source commands live things on the host, such as sessions, services, containers, or remote systems, the wrapper starts it in isolation.
 3. Prove that isolation before the first test, by `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The isolation of the source". Make sure, with a host tool and without the source program, that a live thing exists. Then run one harmless command through the isolation that shows the live thing if the isolation fails. Without the proof, run nothing of the source.
-4. Write the test of each row in the `Test` column of `parity-map.md`. A row with a rule ID and no test returns to the test writer.
-5. Set the setting to the wrapper, and run the black-box tests of the new repository against it.
-6. List each failed test of a changed or added feature as an expected difference, by its row, and make sure that the failure is the decided difference. A test that stopped before its assertion takes the next step. Any other failed test names a wrong rule or a wrong test. Return a wrong rule to the spec writer, and a wrong test to the test writer, in the words of the specs. After the fix, update the row of the rule, take its way out of the `Test` cell, and run again.
-7. Judge each row of a kept feature whose test stopped before its assertion, by `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The ways of a kept row". Make sure first that the wrapper is not the cause. Then show the behavior with a direct command in the isolated copy of the source. If that is not possible, compare the rule and its test with the source by reading. A difference is a wrong rule or a wrong test. If neither way works, report the row as a finding for the operator, and leave its test ID alone in the cell. The runner records an accepted row in `accepted-limits.md`.
-8. Record the way of each row in its `Test` cell, after the test ID in backquotes: `: passed`, `: command` with the command in backquotes, `: read` with `<path>:<line>` in backquotes, or `: expected difference` for a changed or added feature. Write a pipe as `\|`.
-9. Count each way with the command of step 20 of `$EXOBRAIN_TECH/programming/greenfield-migration/runbook.md`. Report each count apart, and each row with no way. A `no way` line is correct only for a row whose rule ID stands in `accepted-limits.md`. Never report a row shown by a command or compared by reading as a pass.
-10. Optionally, run a mutation tool on the source program in the workspace, in the same isolation. A surviving mutant names a behavior that no test checks. It returns to the test writer where a rule states the behavior, and to the spec writer where no rule does.
+4. Settle each match of the deny-list scan that the brief holds, before the first test runs. It comes from the tests that landed:
+   - For a word of the migration vocabulary inside the name of another program or of the stack, tune `deny-list.txt` by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list".
+   - For a source name, judge it first. If any program can use the name, delete its entry. If it is distinctive, keep it, and give the runner the file and the line. The test writer then picks another name.
+   - Commit `deny-list.txt` by path. Then run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>`, and report each match that remains.
+5. Write the test of each row in the `Test` column of `parity-map.md`. A row with a rule ID and no test returns to the test writer.
+6. Set the setting to the wrapper, and run the black-box tests of the new repository against it.
+7. List each failed test of a changed or added feature as an expected difference, by its row, and make sure that the failure is the decided difference. A test that stopped before its assertion takes the next step. Any other failed test names a wrong rule or a wrong test. Return a wrong rule to the spec writer, and a wrong test to the test writer, in the words of the specs. After the fix, update the row of the rule, take its way out of the `Test` cell, and run again.
+8. Judge each row of a kept feature whose test stopped before its assertion, by `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The ways of a kept row". Make sure first that the wrapper is not the cause. Then show the behavior with a direct command in the isolated copy of the source. If that is not possible, compare the rule and its test with the source by reading. A difference is a wrong rule or a wrong test. If neither way works, report the row as a finding for the operator, and leave its test ID alone in the cell. The runner records an accepted row in `accepted-limits.md`.
+9. Record the way of each row in its `Test` cell, after the test ID in backquotes: `: passed`, `: command` with the command in backquotes, `: read` with `<path>:<line>` in backquotes, or `: expected difference` for a changed or added feature. Write a pipe as `\|`.
+10. Count each way with the command of step 20 of `$EXOBRAIN_TECH/programming/greenfield-migration/runbook.md`. Report each count apart, and each row with no way. A `no way` line is correct only for a row whose rule ID stands in `accepted-limits.md`. Never report a row shown by a command or compared by reading as a pass.
+11. Optionally, run a mutation tool on the source program in the workspace, in the same isolation. A surviving mutant names a behavior that no test checks. It returns to the test writer where a rule states the behavior, and to the spec writer where no rule does.
 
 ### The close of the parity map
 

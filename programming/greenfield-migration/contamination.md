@@ -58,7 +58,7 @@ The scan runs at three points:
 
 - In the workspace, the published `deny-scan` hook runs it on each commit over the bundle, the stack sheet, and `read-log-build.md`.
 - On the plan of the build, the reviewer runs it before the first slice and after each change of the plan. The folder of the plan holds only that plan and lies outside every git repository, so the scan reads the whole folder. Never name the folder above the plan, because the other plans there can hold any word. The runner gives the queue item of the build to the reviewer, who reads it.
-- On the new repository, the reviewer runs it from the workspace on each slice and once at the close, with the slice head checked out. The list stays outside the new repository.
+- On the new repository, it always runs from the workspace. The runner runs it after each copy of the specs and after the tests land. The reviewer runs it on each slice, with the slice head checked out, and once at the close. The list stays outside the new repository.
 
 ## The scan excludes
 

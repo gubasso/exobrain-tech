@@ -555,13 +555,30 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: the tests of the new repository run and fail, because no feature code exists. Each test names the rule ID that it checks.
 
+    - After the tests land on the trunk, the runner scans the new repository from the workspace:
+
+      ```sh
+      exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>
+      ```
+
+      Expected: no output, and the exit code is 0. Exit code 2 is an error, and step 20 waits until the scan runs. Exit code 1 does not block step 20.
+
+    - For each match, find its kind and the role that acts:
+      - A word of the migration vocabulary in the words of the test writer: the test writer rewords it. The runner gives the file, the line, and the word.
+      - A word of the migration vocabulary inside the name of another program or of the stack: the spec auditor of step 20 [tunes the deny list](./contamination.md#the-deny-list).
+      - An entry below the line `# Source names`: the spec auditor of step 20 judges it first. The runner tells the test writer nothing about it before that.
+
 20. Open a fresh spec-auditor session for the source run. It fills the `Test` column of `parity-map.md`. It sets the one setting for the program under test to a wrapper of the source program, which applies the name map, and runs the new black-box tests. If the source commands live things on the host, the wrapper starts it in isolation, and the auditor [proves the isolation](./tests-and-the-source-run.md#the-isolation-of-the-source) before the first test. No proof, no run.
 
     ```text
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the source run.
     ```
 
+    If the scan of step 19 left a match for the auditor, the runner adds its line to this brief.
+
     Expected: every row of `parity-map.md` with a rule ID names a test and the way that judged it, except a row that the operator accepts below. For a kept feature, the test passes against the source program, a command shows the behavior, or the auditor compares the rule with the source by reading. A changed or added feature can take `expected difference`. See [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row).
+
+    - Before the first test runs, settle each match that step 19 left for the auditor, because a changed test needs a new run. The auditor tunes the deny list for the name of another program. A source name that any program can use leaves the list. For a distinctive one, the test writer picks another name. The runner then gives only the file and the line, and never says that the word is a source name.
 
     - Count the rows of each way, and find each row with none:
 
@@ -595,6 +612,9 @@ The runner is the person or the session that follows this runbook. It opens each
     - If a test stops before its assertion, the auditor makes sure that the wrapper is not the cause. The row then takes another way.
     - If any other test fails, or another way shows a difference, and the rule is wrong, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
     - If the rule is right and the test is wrong, return to step 19 with the test. Then run this step again.
+    - Run the scan of step 19 again, after the last change of the tests and of the deny list.
+
+      Expected: no output, and the exit code is 0. Step 21 starts only after that.
 
 21. Open a fresh builder session for the next slice of the plan. The build lead picks the slice. The builder reads the specs, the plan, the stack sheet, and the tests, and it never reads the source.
 
