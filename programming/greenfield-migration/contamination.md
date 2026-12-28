@@ -201,8 +201,8 @@ The spec auditor names the test of each row before the build, and marks each row
 
 1. In the first conversation, the spec writer writes one row per feature, and saves each decision when the operator makes it.
 2. At the audit of the bundle, the auditor makes sure that no source feature lacks a row. The auditor writes the bundle feature and the rule ID of each row, and sets it to `open`. A dropped feature has `-` in these columns.
-3. At the source run, the auditor writes the test of each row. A row with no test returns to the test writer.
-4. After the last slice, a fresh auditor session runs every test on the new program, and sets each row with passing tests to `proven`. A row that stays `open` starts another slice.
+3. At the source run, the auditor writes the test of each row, and after it [the way that judged the row](./tests-and-the-source-run.md#the-ways-of-a-kept-row). A row with no test returns to the test writer.
+4. After the last slice, a fresh auditor session runs every test on the new program, and sets each row with passing tests to `proven`. The way in the `Test` cell stays as it is, because it speaks of the source and `proven` speaks of the new program. A row that stays `open` starts another slice.
 
 The map names the source, so the builder and the reviewer cannot edit it. The handbook refuses an auditor session after each slice. The reviewer already runs the tests on each slice, so the extra session finds little.
 

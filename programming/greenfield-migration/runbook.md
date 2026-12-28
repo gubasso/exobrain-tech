@@ -561,11 +561,29 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the source run.
     ```
 
-    Expected: every row of `parity-map.md` with a rule ID names a test. The test of each kept feature passes against the source program. The auditor lists each failed test of a changed or added feature as an expected difference, by its row.
+    Expected: every row of `parity-map.md` with a rule ID names a test and the way that judged it. For a kept feature, the test passes against the source program, a command shows the behavior, or the auditor compares the rule with the source by reading. A changed or added feature can take `expected difference`. See [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row).
+
+    - Count the rows of each way, and find each row with none:
+
+      ```sh
+      sed 's/\\|//g' parity-map.md | awk -F' *[|] *' '$3 !~ /^(kept|changed|added)/ { next } { w = $6; sub(/^`[^`]*`(, *`[^`]*`)*/, "", w); k = "no way" } w == ": passed" { k = "passed" } w ~ /^: command `.+`$/ { k = "command" } w ~ /^: read `.+:[0-9]+`$/ { k = "read" } w == ": expected difference" && $3 != "kept" { k = "expected difference" } { n[k]++ } k == "no way" { print NR ": " $0 } END { for (k in n) print k ": " n[k] }'
+      ```
+
+      Expected: one count for each way in use, and no `no way` line, for example:
+
+      ```text
+      passed: 9
+      command: 4
+      read: 2
+      expected difference: 3
+      ```
+
+      The order of the lines can differ. Each row that the command prints has no way, or a cell in another form. Correct the form. If no way works for the row, the operator decides on it before step 21.
 
     - If a row has no test, return to step 19 with the row in the words of the specs.
-    - If any other test fails and the rule is wrong, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
-    - If any other test fails and the rule is right, return to step 19 with the test. Then run this step again.
+    - If a test stops before its assertion, the auditor makes sure that the wrapper is not the cause. The row then takes another way.
+    - If any other test fails, or another way shows a difference, and the rule is wrong, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
+    - If the rule is right and the test is wrong, return to step 19 with the test. Then run this step again.
 
 21. Open a fresh builder session for the next slice of the plan. The build lead picks the slice. The builder reads the specs, the plan, the stack sheet, and the tests, and it never reads the source.
 

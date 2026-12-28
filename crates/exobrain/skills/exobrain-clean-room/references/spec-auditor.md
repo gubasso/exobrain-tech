@@ -6,7 +6,7 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 
 - The source project.
 - The bundle in `_docs/specs/` of the workspace: `SPEC-program/overview.md` first, then each spec with its interface contract. Also `name-map.md`.
-- The tests of the new repository, which the auditor only runs.
+- The tests of the new repository, which the auditor runs, and compares with the source where the source run does not reach a rule.
 
 ## Writes
 
@@ -59,11 +59,14 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 3. Prove that isolation before the first test, by `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The isolation of the source". Make sure, with a host tool and without the source program, that a live thing exists. Then run one harmless command through the isolation that shows the live thing if the isolation fails. Without the proof, run nothing of the source.
 4. Write the test of each row in the `Test` column of `parity-map.md`. A row with a rule ID and no test returns to the test writer.
 5. Set the setting to the wrapper, and run the black-box tests of the new repository against it.
-6. List each failed test of a changed or added feature as an expected difference, by its row, and make sure that the failure is the decided difference. Any other failed test names a wrong rule or a wrong test. Return a wrong rule to the spec writer, and a wrong test to the test writer, in the words of the specs. After the fix, update the row of the rule, and run again.
-7. Optionally, run a mutation tool on the source program in the workspace, in the same isolation. A surviving mutant names a behavior that no test checks. It returns to the test writer where a rule states the behavior, and to the spec writer where no rule does.
+6. List each failed test of a changed or added feature as an expected difference, by its row, and make sure that the failure is the decided difference. A test that stopped before its assertion takes the next step. Any other failed test names a wrong rule or a wrong test. Return a wrong rule to the spec writer, and a wrong test to the test writer, in the words of the specs. After the fix, update the row of the rule, take its way out of the `Test` cell, and run again.
+7. Judge each row of a kept feature whose test stopped before its assertion, by `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The ways of a kept row". Make sure first that the wrapper is not the cause. Then show the behavior with a direct command in the isolated copy of the source. If that is not possible, compare the rule and its test with the source by reading. A difference is a wrong rule or a wrong test. If neither way works, report the row as a finding for the operator.
+8. Record the way of each row in its `Test` cell, after the test ID in backquotes: `: passed`, `: command` with the command in backquotes, `: read` with `<path>:<line>` in backquotes, or `: expected difference` for a changed or added feature. Write a pipe as `\|`.
+9. Count each way with the command of step 20 of `$EXOBRAIN_TECH/programming/greenfield-migration/runbook.md`. Report each count apart, and each row with no way. Never report a row shown by a command or compared by reading as a pass.
+10. Optionally, run a mutation tool on the source program in the workspace, in the same isolation. A surviving mutant names a behavior that no test checks. It returns to the test writer where a rule states the behavior, and to the spec writer where no rule does.
 
 ### The close of the parity map
 
 1. Run every test of the new repository on the new program, with the default of the one setting.
-2. Set `State` to `proven` on each row whose tests pass.
+2. Set `State` to `proven` on each row whose tests pass. Leave the way in the `Test` cell as it is, because it speaks of the source and not of the new program.
 3. Report each row that stays `open` with its rule ID. The row starts another slice.

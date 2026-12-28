@@ -43,11 +43,11 @@ The spec auditor runs the new black-box tests against the source program before 
 2. Where the source program carries an old name, the auditor applies the name map in the workspace, for example with a wrapper script that maps each new name to its old form.
 3. If the source program commands live things on the host, the wrapper starts it [in isolation](#the-isolation-of-the-source). The auditor proves the isolation before the first test.
 4. The auditor writes the test of each row in the `Test` column of the parity map. A row with no test returns to the test writer, who adds the test before the first build slice.
-5. The auditor runs the tests. If the wrapper is wrong, the auditor fixes it. Only the tests of kept features must pass.
-6. The auditor lists each failed test of a changed or added feature as an expected difference, by its row in the parity map. The auditor makes sure that the failure is the decided difference. Any other failure means a wrong rule or a wrong test. A dropped feature has no bundle feature and no test.
+5. The auditor runs the tests. If the wrapper is wrong, the auditor fixes it. Each row of a kept feature must end with [one of three ways](#the-ways-of-a-kept-row): its test passes, a command shows the behavior, or the auditor compares the rule with the source by reading.
+6. The auditor lists each failed test of a changed or added feature as an expected difference, by its row in the parity map. The auditor makes sure that the failure is the decided difference. A test that stops before its assertion proves neither, so [the ways](#the-ways-of-a-kept-row) judge its row. Any other failure means a wrong rule or a wrong test. A dropped feature has no bundle feature and no test.
 7. A wrong rule takes the return path below. A wrong test goes to the test writer. The auditor then runs the tests again.
 
-The auditor only runs the source program. It reads nothing across into the new repository, and nothing of the name map or of the source run enters the bundle or the new repository.
+The auditor never changes the source project. Nothing of the source, of the name map, or of the source run enters the bundle or the new repository.
 
 ### The isolation of the source
 
@@ -63,6 +63,34 @@ The auditor proves the isolation before the first test of each source run:
 
 Without the proof, nothing of the source runs.
 
+### The ways of a kept row
+
+A test can stop before its assertion, because the isolated source cannot do a step that the test needs. If many tests share that step, the run does not reach most rows. The auditor first makes sure that the wrapper is not the cause. Then each such row of a kept feature takes one of two other ways. The auditor uses the second one only when the first one is not possible:
+
+1. A direct command in the isolated copy of the source shows the behavior of the rule.
+2. The auditor compares the rule and its test with the source by reading, and records the place in the source.
+
+If the command or the reading shows that the source does something else, the rule or the test is wrong, and it takes the return path. If neither way works, the row is a finding for the operator, who decides on it before the build.
+
+The auditor records the way in the `Test` cell of the parity map, after the test ID. The map lives only in the workspace, so the command and the place never reach the build side. The strongest way comes first:
+
+| `Test` cell                             | Meaning                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `` `<test id>`: passed ``               | The test passed against the source program.                                                                  |
+| `` `<test id>`: command `<command>` ``  | The command showed the behavior in the isolated copy.                                                        |
+| `` `<test id>`: read `<path>:<line>` `` | The auditor compared the rule and the test with this place in the source.                                    |
+| `` `<test id>`: expected difference ``  | The source lacks the behavior that a changed or added feature decides. A kept feature never takes this form. |
+| `` `<test id>` ``                       | No way yet.                                                                                                  |
+
+- The backquotes around each test ID, command, and place are part of the form. A pipe in a command is written `\|`.
+- A row with several tests names them all, with a comma between them. The lowest line of the table that fits one of them counts for the row.
+- If the test of a changed or added feature stops before its assertion, the auditor shows the decided difference by a command or by reading. A rule of a changed feature that the source already follows takes one of the three ways.
+- When a rule or its test changes, its row goes back to the test ID alone until the next source run.
+
+The report of the source run counts each way apart, with the command of step 20 of [`runbook.md`](./runbook.md). It never calls a row shown by a command or compared by reading a pass.
+
+A test that stopped before its assertion proved nothing about itself. It can be wrong, and then it fails in the build on correct code. The builder reports it, and it goes to the test writer as any wrong test does.
+
 ## The return path of a wrong rule
 
 A wrong rule takes the same path before the build and during it. A change of behavior that the operator wants on side 2 takes it too. The build lead then writes the wanted behavior in the words of the specs, and the path starts at step 2:
@@ -71,11 +99,11 @@ A wrong rule takes the same path before the build and during it. A change of beh
 2. The spec writer fixes the rule in the workspace. For a change of behavior, the spec writer also records the decision in the parity map. If a feature or a rule ID is new or gone, the spec writer updates the feature inventory of `SPEC-program/overview.md` too. `sdd verify` and `exobrain deny-scan` pass there.
 3. The runner repeats the copy of the specs and the scan of the new repository, by [`runbook.md`](./runbook.md). The repeated copy also removes a spec file that the workspace no longer holds.
 4. The test writer fixes the test on the trunk from the new text of the rule.
-5. The spec auditor judges the changed rule, updates its row in the parity map, sets the row to `open`, and repeats the source run.
+5. The spec auditor judges the changed rule, updates its row in the parity map, takes the way out of its `Test` cell, sets the row to `open`, and repeats the source run.
 6. If a rule ID is new or gone, or a merged slice holds the changed rule, the build lead updates the plan. The changed rule moves to a new slice. The reviewer judges the plan again.
 7. During the build, the builder brings the new trunk into the slice branch, and continues from the new rule and the new test. The new base of the slice includes both, so the reviewer still finds no change of the test folder by the builder.
 
-A wrong test with a correct rule goes directly to step 4 of this path.
+A wrong test with a correct rule goes directly to step 4 of this path. In step 5, its row loses its way too.
 
 ## An optional mutation run
 
@@ -93,15 +121,23 @@ A differential run, as in Diffy or Scientist, runs the source and the new build 
 The new project `notewell` is a Rust CLI. Its tests read the binary from `NOTEWELL_BIN`, with `target/debug/notewell` as the default.
 
 1. The test writer reads the rule `notes:list-prints-one-line-per-note` and writes a test with assert_cmd that runs `notewell list` on two notes and expects two lines.
-2. The spec auditor writes a wrapper `notewell` in the workspace that sets `JOTTER_DIR` from `NOTEWELL_DIR` and runs `jotter "$@"`.
+2. The spec auditor writes a wrapper `notewell` in the workspace that sets `JOTTER_DIR` from `NOTEWELL_DIR` and runs `jotter "$@"`. `jotter archive` commands a live service of the host, so the wrapper starts `jotter` in a container. A list of the services in the container does not show the live one, so the isolation has its proof.
 3. The auditor runs the suite against the source:
 
    ```sh
    NOTEWELL_BIN="$PWD/bin/notewell" cargo test --manifest-path ../notewell/Cargo.toml --test cli
    ```
 
-4. One test fails. The source sorts the notes by title, not by id. The rule was wrong, so the spec writer fixes it in the workspace. The runner copies the specs again, the test writer fixes the test, and the run passes.
-5. The build starts with a bundle that matches the program.
+4. One test fails. The source sorts the notes by title, not by id. The rule was wrong, so the spec writer fixes it in the workspace. The runner copies the specs again, the test writer fixes the test, and that test passes.
+5. The test of `notewell archive` stops before its assertion, because `jotter archive` calls that service and the container has none. The wrapper is not the cause. A direct command stops at the same call, so the auditor reads the source and records the place:
+
+   ```text
+   | `jotter list`    | kept | list notes    | `notes:list-prints-one-line-per-note` | `list_prints_one_line`: passed                | open |
+   | `jotter archive` | kept | archive notes | `notes:archive-hides-a-note`          | `archive_hides_a_note`: read `src/archive:41` | open |
+   ```
+
+   The report says: one row passed by its test, none shown by a command, one compared by reading.
+6. The build starts with a bundle that matches the program, and the map shows how the auditor knows it for each row.
 
 ## References
 
