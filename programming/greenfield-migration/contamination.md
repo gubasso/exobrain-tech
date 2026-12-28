@@ -28,7 +28,7 @@ The deny list names the source, so it never enters the new repository. It lives 
 
 ### Allow an exact name
 
-A word of the migration vocabulary can stand inside a name that another program or the stack fixes, such as `SSH_ORIGINAL_COMMAND` of OpenSSH. No role can reword such a name. The list then takes an exception: the prefix `allow:` with the exact name, below a comment that names the program.
+An entry can match inside a name that another program or the stack fixes. A word of the migration vocabulary does so in `SSH_ORIGINAL_COMMAND` of OpenSSH. A source function `desktop_names` does so in `_NET_DESKTOP_NAMES`, a window property of the EWMH standard. No role can reword such a name. The list then takes an exception: the prefix `allow:` with the exact name, below a comment that says who fixes the name.
 
 ```text
 # OpenSSH sets this variable for a forced command.
@@ -42,14 +42,22 @@ SSH_ORIGINAL_COMMAND
 SSH_ORIGINAL_COMMAND  # the original way
 ```
 
+An exception for a source name stands below the line `# Source names`, directly above that name:
+
+```text
+# EWMH fixes the name of this window property.
+allow:_NET_DESKTOP_NAMES
+desktop_names
+```
+
 These rules bind each exception:
 
 - Only the spec auditor or the spec writer adds it. The build roles never do. The runner never does either, and [a runner that is also the spec writer](./roles.md#a-runner-that-is-also-the-spec-writer) adds it only for a name in a spec.
 - The auditor judges each exception of the spec writer, at the audit and at each repeated source run, and removes one that breaks a rule of this list.
-- It holds one exact name that another program or the stack fixes, or one whole line of the official text of a license. It never holds a common phrase or a source name.
-- A comment line directly above it names the program or the license.
-- It stands above the line `# Source names`, so a scan that reads only the source names does not read it.
-- The bare word stays in the list.
+- It holds one exact name that another program or the stack fixes, or one whole line of the official text of a license. It never holds a common phrase, and its text is never itself a source name.
+- A comment line directly above it names the program, the standard, or the license.
+- An exception for a word of the vocabulary stands above the line `# Source names`. An exception for a source name stands directly above that name, also when its text holds a word of the vocabulary too.
+- The bare word or the source name stays in the list. If a source name leaves the list, its exception and the comment leave too. If the exception also serves another source name, it moves above that name.
 
 A correct sentence can hold such a word in the words of its writer, such as "Returns the original input". It gets no exception, and the writer rewords it.
 
@@ -60,7 +68,7 @@ A source can give more than a thousand names, and nobody reads such a list well 
 - Is the name distinctive? Keep it. `jot_index` and `NoteStore` say where they come from.
 - Can any program use the name? Delete it. Examples are `run`, `src`, `README.md`, and `parse_args`. The name of a test function that holds only plain words, such as `test_adds_a_note`, is common too.
 
-The line `# Source names` of the list splits the migration vocabulary and the exceptions above it from the source names below it. The scan of the shared rules beside the plan reads only the names, so a source name above the line escapes that scan. If the line is missing, the scan has no entry to match, and it exits 2.
+The line `# Source names` splits the list. The migration vocabulary and its exceptions stand above it, and the source names and their exceptions stand below it. The scans of the rules of the host and of the shared rules beside the plan read only the part below the line. A source name above the line escapes these scans, and an exception for a source name above the line has no effect there. If the line is missing, the scan has no entry to match, and it exits 2.
 
 A short name is no reason to delete an entry, because `word:<name>` keeps it out of longer words.
 

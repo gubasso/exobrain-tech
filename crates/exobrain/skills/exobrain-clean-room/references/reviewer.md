@@ -61,7 +61,7 @@ Check out the slice head in the new repository, and run each check from the work
    sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do { git show "sdd-landed:$f" 2>/dev/null || git -C ../<new-project> show "$(cat rendered-commit.txt):$f"; } | cmp -s - "../<new-project>/$f" || echo "$f"; done
    ```
 
-5. Run the scan over the new repository. It prints nothing and exits 0. If a match is a word of the migration vocabulary inside the name of another program or of the stack, name it to the spec auditor, and not to the builder. After the auditor tuned the list, scan again. A denied word in the words of the builder returns to the builder. The command:
+5. Run the scan over the new repository. It prints nothing and exits 0. If a match lies inside the name of another program or of the stack, name it to the spec auditor, and not to the builder. After the auditor tuned the list, scan again. A denied word in the words of the builder returns to the builder. The command:
 
    ```sh
    exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>

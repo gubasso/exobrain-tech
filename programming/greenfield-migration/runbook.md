@@ -163,10 +163,10 @@ The runner is the person or the session that follows this runbook. It opens each
    - Write the candidates for deletion to a file: the names of one plain word, and the names of test functions.
 
      ```sh
-     sed '1,/^# Source names/d' deny-list.txt | grep -xE '[._]*([[:upper:]]?[[:lower:]]+|[[:upper:]]+|[0-9]+)([.][[:alnum:]]+)*|[Tt]est[[:upper:]_].*|.*_test' > common-names.txt
+     sed '1,/^# Source names/d; /^ *\(#\|allow:\)/Id' deny-list.txt | grep -xE '[._]*([[:upper:]]?[[:lower:]]+|[[:upper:]]+|[0-9]+)([.][[:alnum:]]+)*|[Tt]est[[:upper:]_].*|.*_test' > common-names.txt
      ```
 
-     Expected: `common-names.txt` holds names such as `run`, `src`, `README.md`, and `test_adds_a_note`.
+     Expected: `common-names.txt` holds names such as `run`, `src`, `README.md`, and `test_adds_a_note`, and no exception.
 
    - Rescue the distinctive names. Delete from `common-names.txt` each name that only the source uses, such as its own name:
 
@@ -176,7 +176,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: every name that remains in the file is common.
 
-   - Delete the common names from the deny list. The command keeps the migration vocabulary:
+   - Delete the common names from the deny list. The command keeps the migration vocabulary and each exception:
 
      ```sh
      awk 'FILENAME == ARGV[1] { common[$0]; next } /^# Source names/ { names = 1 } !(names && $0 in common)' common-names.txt deny-list.txt > deny-list.new && mv deny-list.new deny-list.txt && rm common-names.txt
@@ -184,7 +184,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: `wc -l deny-list.txt` prints a smaller count.
 
-   - Add the name of the source project and each old name-bearing item, below the line `# Source names`. If a longer common word contains a short source name, replace its plain line with `word:<name>`. The short name stays in the list. Delete a word of the migration vocabulary only when it is a real feature of the new project.
+   - Add the name of the source project and each old name-bearing item, below the line `# Source names`. If a longer common word contains a short source name, replace its plain line with `word:<name>`. The short name stays in the list. If the name under an exception is gone, delete the exception and its comment too. Delete a word of the migration vocabulary only when it is a real feature of the new project.
 
      ```sh
      "$EDITOR" deny-list.txt
@@ -198,7 +198,7 @@ The runner is the person or the session that follows this runbook. It opens each
      diff <(sed '/^# Source names/q' "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/deny-list.txt) <(sed '/^# Source names/q' deny-list.txt)
      ```
 
-     Expected: no output, or only the words of the migration vocabulary that you deleted or added, and the exceptions of the spec auditor with their comments. If a line that starts with `>` holds a source name, move the name below the line. If the output shows most of the file, restore the line `# Source names` to its place.
+     Expected: no output, or only the words of the migration vocabulary that you deleted or added, and the exceptions for a word of that vocabulary with their comments. If a line that starts with `>` holds a source name, move the name below the line. Move an exception for a source name, with its comment, directly above that name. If the output shows most of the file, restore the line `# Source names` to its place.
 
    - Find the common names that remain. Scan the shelf of the new language, which holds ordinary text of the new stack:
 
@@ -206,7 +206,7 @@ The runner is the person or the session that follows this runbook. It opens each
      exobrain deny-scan --list <(sed '1,/^# Source names/d' deny-list.txt) "$EXOBRAIN_TECH"/languages/<language> | sed 's/.*: //' | sort | uniq -c | sort -rn
      ```
 
-     Expected: no output. For each name that it prints, delete the entry, or give a short source name the form `word:<name>`. Then run the scan again. An entry can stay when the shelf names the source itself.
+     Expected: no output. For each name that it prints, delete the entry, or give a short source name the form `word:<name>`. Then run the scan again. An entry can stay when the shelf names the source itself, or when the match lies inside the exact name of another program. If a later scan reports that name, the spec auditor [adds an exception](./contamination.md#allow-an-exact-name).
 
 7. Add the published `deny-scan` hook to the workspace, over the bundle, the stack sheet, the read log of the build side, and the reviewed rules. Pin the `rev` at the exobrain-tech tag that the host runs.
 
@@ -328,10 +328,10 @@ The runner is the person or the session that follows this runbook. It opens each
     - The auditor judges each exception of the spec writer by [the rule](./contamination.md#allow-an-exact-name):
 
       ```sh
-      grep -i -B1 '^ *allow:' deny-list.txt
+      grep -i -C1 '^ *allow:' deny-list.txt
       ```
 
-      Expected: each exception below its comment, or no output. If one breaks the rule, the spec writer rewords the spec first. Then the auditor removes the exception. In the other order, the hook refuses the list.
+      Expected: each exception below its comment, and an exception for a source name directly above that name, or no output. If one breaks the rule, the spec writer rewords the spec first. Then the auditor removes the exception. In the other order, the hook refuses the list.
 
     - The auditor names the commit that it judged in its verdict, `<judged-commit>`. After each later correction, it judges what changed since that commit, and names the new one:
 
@@ -371,7 +371,7 @@ The runner is the person or the session that follows this runbook. It opens each
       rules=$(mktemp -d); cp -rL --no-preserve=mode --parents -t "$rules" <rules-path>...; exobrain deny-scan --list <(sed '1,/^# Source names/d' deny-list.txt) "$rules"; rm -r "$rules"
       ```
 
-      Expected: no output. A line of `cp`, such as `cannot stat` for a broken link, and a skipped line each name a file that the scan did not read. Correct the path, or read that file yourself.
+      Expected: no output. A line of `cp`, such as `cannot stat` for a broken link, and a skipped line each name a file that the scan did not read. Correct the path, or read that file yourself. If a match lies inside the exact name of another program, the spec auditor [adds an exception](./contamination.md#allow-an-exact-name). Then run the scan again.
 
     - Read each rule too, because no scan finds an idea without its name. For each rule that names or describes the source, do one of these:
       - If the sessions can work without the rule, the operator leaves it out for the build side.
@@ -404,7 +404,7 @@ The runner is the person or the session that follows this runbook. It opens each
       for f in <new-project>.ws/_pending-plans/{AGENTS,CLAUDE}.md; do [ ! -e "$f" ] || exobrain deny-scan --list <(sed '1,/^# Source names/d' deny-list.txt) "$f"; done
       ```
 
-      Expected: no output. If it prints `holds no entry`, the deny list lost its line `# Source names`. Return to step 6. If it prints another line, stop. The operator rewords the text, or moves the file out of the folder. Then run the scan again.
+      Expected: no output. If it prints `holds no entry`, the deny list lost its line `# Source names`. Return to step 6. If it prints another line, stop. For a match inside the exact name of another program, the spec auditor [adds an exception](./contamination.md#allow-an-exact-name). For each other match, the operator rewords the text, or moves the file out of the folder. Then run the scan again.
 
     - If the folder has an `AGENTS.md`, the build lead follows its rules for the name and the form of the plan.
     - Create the folder of the plan, and write the plan in it:
@@ -562,7 +562,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. Then add the exact path to the list, by the command above, and run the scan again. If it prints a word, the file is not the unchanged text, for example because its copyright line is filled in. Do not add it. Follow [Contamination](./contamination.md#compare-a-license-with-the-official-text). If you put the official text back on this first run, commit it to the trunk, and record the trunk commit again.
 
-    - If a match is a word of the migration vocabulary inside the name of another program or of the stack, such as `legacyPackages` in a flake, or in a license that keeps its filled-in copyright line, the spec auditor [adds an exception](./contamination.md#allow-an-exact-name). On the first run of this step, the match waits for the auditor of step 20 and does not block step 19.
+    - If a match lies inside the name of another program or of the stack, such as `legacyPackages` in a flake, or in a license that keeps its filled-in copyright line, the spec auditor [adds an exception](./contamination.md#allow-an-exact-name). On the first run of this step, the match waits for the auditor of step 20 and does not block step 19.
 
     If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it. When this step runs again after the tests landed, a runner that is also the spec writer opens no matched file outside `_docs/specs/`. [Its limits](./roles.md#a-runner-that-is-also-the-spec-writer) name the role that finds the kind of the match.
 
@@ -584,8 +584,8 @@ The runner is the person or the session that follows this runbook. It opens each
 
     - For each match, find its kind and the role that acts. If the runner is also the spec writer, it opens no test and gives each match to the spec auditor of step 20, who finds the kind:
       - A word of the migration vocabulary in the words of the test writer: the test writer rewords it. The runner gives the file, the line, and the word.
-      - A word of the migration vocabulary inside the name of another program or of the stack, or in a license that keeps its filled-in copyright line: the spec auditor of step 20 [adds an exception](./contamination.md#allow-an-exact-name).
-      - An entry below the line `# Source names`: the spec auditor of step 20 judges it first. The runner tells the test writer nothing about it before that.
+      - A match inside the name of another program or of the stack, or in a license that keeps its filled-in copyright line: the spec auditor of step 20 [adds an exception](./contamination.md#allow-an-exact-name).
+      - Another match of an entry below the line `# Source names`: the spec auditor of step 20 judges it first. The runner tells the test writer nothing about it before that.
 
 20. Open a fresh spec-auditor session for the source run. It fills the `Test` column of `parity-map.md`. It sets the one setting for the program under test to a wrapper of the source program, which applies the name map, and runs the new black-box tests. If the source commands live things on the host, the wrapper starts it in isolation, and the auditor [proves the isolation](./tests-and-the-source-run.md#the-isolation-of-the-source) before the first test. No proof, no run.
 

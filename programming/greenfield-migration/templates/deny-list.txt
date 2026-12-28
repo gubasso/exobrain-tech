@@ -42,6 +42,8 @@ renamed from
 # Source names. The runbook appends the symbols and the path parts of the
 # source below, and a person deletes the common words. Keep the line that starts
 # with "# Source names" in its place, and each source name below it, because
-# some scans read only the part below it. Never sort this file. For a short
-# name, replace the plain line with the word: form, because the plain line still
-# matches inside a longer word.
+# some scans read only the part below it. For the exact name of another program
+# that holds a source name, the allow: line stands directly above that source
+# name, under its comment. Never sort this file. For a short name, replace the
+# plain line with the word: form, because the plain line still matches inside a
+# longer word.
