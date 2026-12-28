@@ -12,9 +12,10 @@
 #
 # The prefix allow: makes a line an exception for one exact name, or for one
 # whole line of an official license text. A match that lies completely inside
-# that text does not count, and each other match on the line still counts. For example, allow:SSH_ORIGINAL_COMMAND keeps the entry
-# "original" in force everywhere else. contamination.md of the handbook, "Allow
-# an exact name", states who adds one and when.
+# that text does not count, and each other match on the line still counts. For
+# example, allow:SSH_ORIGINAL_COMMAND keeps the entry "original" in force
+# everywhere else. contamination.md of the handbook, "Allow an exact name",
+# states who adds one and when.
 #
 # This file names the source, so it lives only in the clean-room workspace and
 # never enters the new repository.
