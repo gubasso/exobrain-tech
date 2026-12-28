@@ -1,8 +1,8 @@
 # Roles
 
-A clean-room migration runs six roles, each in its own fresh agent session. A session holds one role for its whole life, so no context carries the source from one role to the next.
+A clean-room migration runs six roles, each in its own fresh agent session. A session holds one role for its whole life, so no context carries the source from one role to the next. Only the spec writer can share its session with [the runner](#a-runner-that-is-also-the-spec-writer).
 
-The runner is the person or the session that follows [`runbook.md`](./runbook.md). It holds no role: it looks at the rules of the host, opens the sessions, copies the specs, scaffolds the new repository, merges the slices, and keeps the queue item of the build. It writes no spec, no test, and no feature code.
+The runner is the person or the session that follows [`runbook.md`](./runbook.md). Its work is not a role: it looks at the rules of the host, opens the sessions, copies the specs, scaffolds the new repository, merges the slices, and keeps the queue item of the build. As the runner, it writes no spec, no test, and no feature code.
 
 ## How a session gets its role
 
@@ -14,7 +14,7 @@ The skill never lands in the new repository, because its name alone tells the ne
 
 | Role         | Reads                                                                                                                                                                                      | Writes                                                                                                                                                                                          | Never touches                                                                                                                                                                                      |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spec writer  | The source project, the bundle, and the documentation of outside programs                                                                                                                  | The bundle, the decisions of the parity map, the name map, the first deny list, and an exception of the deny list for [an exact name](./contamination.md#allow-an-exact-name), in the workspace | The new repository, the plan, and `read-log-build.md`                                                                                                                                              |
+| Spec writer  | The source project, the bundle, and the documentation of outside programs                                                                                                                  | The bundle, the decisions of the parity map, the name map, the first deny list, and an exception of the deny list for [an exact name](./contamination.md#allow-an-exact-name), in the workspace | The new repository, except as [a runner](#a-runner-that-is-also-the-spec-writer), the plan, and `read-log-build.md`                                                                                |
 | Spec auditor | The source project, the bundle, the new tests, `accepted-limits.md`, `reviewed-rules.txt`, and the documentation of outside programs                                                       | The parity map, the tuned deny list, the scan excludes, and the wrapper of the source run, in the workspace                                                                                     | The code of the new repository, and `read-log-build.md`. It reads and runs the new tests, and only runs the new program.                                                                           |
 | Build lead   | The bundle, the stack sheet, the new repository, and the documentation of outside programs                                                                                                 | The stack sheet, in the workspace, and the plan of the build                                                                                                                                    | The source project, `accepted-limits.md`, `read-log-spec.md`, every map and list of the workspace, and the specs, the tests, and the code of the new repository                                    |
 | Test writer  | The bundle, the stack sheet, and the documentation of outside programs                                                                                                                     | The acceptance tests and the static checks, in the new repository                                                                                                                               | The source project, `accepted-limits.md`, `read-log-spec.md`, every map and list of the workspace, and the feature code                                                                            |
@@ -34,6 +34,43 @@ The bundle includes its companion files, and each role after the spec writer sta
 - The test writer learns which features exist. It writes each test from a requirement and its interface contract, never from the overview.
 - The builder learns what the program never does. It also reads `SPEC-program.md` with its interface contract, because each merged rule there holds for every later slice.
 - The reviewer judges the plan and each slice against its goals and its non-goals. It judges the plan from the bundle of the workspace, because that copy is the master and exists before the new repository.
+
+## A runner that is also the spec writer
+
+One session can be both the runner and the spec writer, because it holds the conversation with the operator. The runner takes no other role. The limits of the spec writer then win over the freedom of the runner, for the rest of the session. A spec writer that knows the code of the new repository can write what that code does, and the rule then no longer states the wanted behavior. A session that already opened such code opens a fresh spec-writer session instead.
+
+The session looks only at these parts of each landing in the new repository:
+
+- the commit and its message
+- the list of the changed files
+- the results of the checks and the tests: which one passed and which one failed
+- the output of the deny-list scan, which names a file, a line number, and an entry
+- the verdict of the reviewer
+
+This command prints the first two parts and no diff:
+
+```sh
+git -C ../<new-project> log --stat <slice-base>..<slice-head>
+```
+
+The session opens no diff and no file of the new repository outside `_docs/specs/`. The output of a failed check can quote code, so the role that fixes the failure reads that output. There are two exceptions:
+
+- The scaffold, before the first slice. The runner makes it from the stack sheet and the project bootstrap, and it holds no feature code. The tests are not part of it.
+- The configuration of a tool that refuses a correct copied spec. The runner adds the narrowest exception there, also during the build, and the file states no behavior.
+
+Three pieces of work go to somebody else, because they need a look at the code or the tests:
+
+- For a scan match in a test, the spec auditor opens the line and finds its kind. For a match in the code or the docs after the scaffold, the reviewer does.
+- The builder resolves a merge conflict outside `_docs/specs/`.
+- The report of the similarity audit shows the code of both sides. The operator, or a fresh session with no role, does the whole audit and hands back only the file names of the new project.
+
+The session never opens the plan. It writes the queue item from the text of the build lead, and deletes the folder of the plan by its path.
+
+If the session needs a behavior of the new program, the build lead or the reviewer states it in the words of the specs.
+
+If the spec writer or the auditor of a rule saw code of its behavior in the new repository first, that code possibly shaped the rule. A fresh spec auditor then compares the rule with the source, without the code. For a changed or added feature, it compares the rule with the decision in the parity map. A difference takes [the steps for a kept row](./tests-and-the-source-run.md#a-difference-on-a-kept-row), or [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule) if the rule is plainly a mistake.
+
+These limits do not bind a runner that is a person, or a session with no role. Its messages to a spec role carry no code of the new repository.
 
 ## Spec writer
 
@@ -55,6 +92,8 @@ The spec auditor does the final review of the bundle before the operator approve
 The auditor names the commit that it judged in its verdict. The spec writer can correct the bundle during the audit, so the auditor also judges each change since that commit before the operator approves the bundle.
 
 The auditor returns a wrong rule to the spec writer and a wrong test to the test writer, in the words of the specs. It also reports each [difference on a kept row](./tests-and-the-source-run.md#a-difference-on-a-kept-row) to the spec writer. It never changes the specs or the tests.
+
+The auditor never opens the code of the new repository. If a brief or an order sends it there, it refuses and reports the order.
 
 The auditor makes sure that the feature inventory holds each kept, changed, or added feature once, and that each rule ID of a spec is in it.
 

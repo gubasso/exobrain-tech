@@ -20,7 +20,8 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 
 ## Never touches
 
-- The code, the specs, and the tests of the new repository.
+- The code of the new repository. Never open it. If a brief or an order sends you there, refuse, and report the order.
+- The specs and the tests of the new repository: never change them.
 - `read-log-build.md` of the workspace.
 - Anything that crosses into the new repository: nothing of the source run, the wrapper, or the name map enters it.
 
@@ -28,7 +29,7 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 
 The reviewer can also name a word of the migration vocabulary inside the name of another program, in a slice. Then add the exception as step 4 of the source run says.
 
-The runbook calls the auditor three times: for the audit of the bundle, for the source run after the test writer landed the tests, and for the close of the parity map after the last slice. Run the part that the brief names.
+The runbook calls the auditor three times: for the audit of the bundle, for the source run after the test writer landed the tests, and for the close of the parity map after the last slice. Run the part that the brief names. The brief can also name a rule that code of the new repository possibly shaped. Then run only the last part below.
 
 ### The audit
 
@@ -67,6 +68,7 @@ In a repeated run, first judge each new exception of `deny-list.txt` by step 5 o
 4. Settle each match of the deny-list scan that the brief holds, before the first test runs. It comes from the tests that landed:
    - For a word of the migration vocabulary inside the name of another program or of the stack, or in a line of the official text of a license, add an exception to `deny-list.txt` by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "Allow an exact name".
    - For a source name, judge it first. If any program can use the name, delete its entry. If it is distinctive, keep it, and give the runner the file and the line. The test writer then picks another name.
+   - For a word in the own words of the test writer, give the runner the file, the line, and the word. The test writer then rewords it.
    - Commit `deny-list.txt` by path. Then run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>`, and report each match that remains.
 5. Write the test of each row in the `Test` column of `parity-map.md`. A row with a rule ID and no test returns to the test writer, unless the `Verify:` line of each of its rules names a reviewer and no command. For such a row, judge first whether a test can decide the rule. If it can, return the rule to the spec writer for a testable line. If not, write `reviewer` with no backquotes in the cell. For a kept feature, compare the rule with the source by reading. A difference takes step 7. Without one, write `reviewer: read` with `<path>:<line>` in backquotes.
 6. Set the setting to the wrapper, and run the black-box tests of the new repository against it.
@@ -81,3 +83,8 @@ In a repeated run, first judge each new exception of `deny-list.txt` by step 5 o
 1. Run every test of the new repository on the new program, with the default of the one setting.
 2. Set `State` to `proven` on each row whose tests pass. Each rule of the row whose `Verify:` line names a reviewer and no command also needs its line in `reviewed-rules.txt`. Never confirm such a rule yourself. Leave the way in the `Test` cell as it is, because it speaks of the source and not of the new program.
 3. Report each row that stays `open` with its rule ID. The row starts another slice.
+
+### A rule that code possibly shaped
+
+1. Compare the rule and its interface contract with the source by reading, by `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "A runner that is also the spec writer". For a changed or added feature, compare them with the decision in `parity-map.md`. Never open the code of the new repository for it.
+2. Report a difference to the spec writer, as step 7 of the source run says. If there is none, name the rule ID and the place in the source in the verdict.

@@ -12,7 +12,7 @@ The steps use `<plan-folder>` for `<new-project>.ws/_pending-plans/<plan>/`, the
 
 Warning: this location of the plan is temporary. A proper place or tool will replace it, and this page is the only one that names it.
 
-The runner is the person or the session that follows this runbook. It opens each role session and does each step that names no role. The operator is the person who owns the new project and makes its decisions.
+The runner is the person or the session that follows this runbook. It opens each role session and does each step that names no role. A session can be both the runner and the spec writer. It then does the work of each spec-writer session itself, and keeps [its limits](./roles.md#a-runner-that-is-also-the-spec-writer) in every step. The operator is the person who owns the new project and makes its decisions.
 
 ## Prerequisites
 
@@ -564,7 +564,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     - If a match is a word of the migration vocabulary inside the name of another program or of the stack, such as `legacyPackages` in a flake, or in a license that keeps its filled-in copyright line, the spec auditor [adds an exception](./contamination.md#allow-an-exact-name). On the first run of this step, the match waits for the auditor of step 20 and does not block step 19.
 
-    If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it.
+    If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it. When this step runs again after the tests landed, a runner that is also the spec writer opens no matched file outside `_docs/specs/`. [Its limits](./roles.md#a-runner-that-is-also-the-spec-writer) name the role that finds the kind of the match.
 
 19. Open a fresh test-writer session. It reads only the specs, with their overview and their interface contracts, the stack sheet, and the documentation of outside programs that [the rule](./contamination.md#the-facts-of-an-outside-program) allows. It lands the tests on the trunk before the first build slice. See [Tests and the source run](./tests-and-the-source-run.md).
 
@@ -582,7 +582,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output, and the exit code is 0. Exit code 2 is an error, and step 20 waits until the scan runs. Exit code 1 does not block step 20.
 
-    - For each match, find its kind and the role that acts:
+    - For each match, find its kind and the role that acts. If the runner is also the spec writer, it opens no test and gives each match to the spec auditor of step 20, who finds the kind:
       - A word of the migration vocabulary in the words of the test writer: the test writer rewords it. The runner gives the file, the line, and the word.
       - A word of the migration vocabulary inside the name of another program or of the stack, or in a license that keeps its filled-in copyright line: the spec auditor of step 20 [adds an exception](./contamination.md#allow-an-exact-name).
       - An entry below the line `# Source names`: the spec auditor of step 20 judges it first. The runner tells the test writer nothing about it before that.
@@ -597,7 +597,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: every row of `parity-map.md` with a rule ID names a test and the way that judged it, except a row that the operator accepts below. A row that [only a reviewer proves](./tests-and-the-source-run.md#a-row-that-only-a-reviewer-proves) holds `reviewer` in the place of the test. For a kept feature, the test passes against the source program, a command shows the behavior, or the auditor compares the rule with the source by reading. A changed or added feature can take `expected difference`. See [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row).
 
-    - Before the first test runs, settle each match that step 19 left for the auditor, because a changed test needs a new run. The auditor adds an exception for the name of another program or of the stack, or for a line of a license. A source name that any program can use leaves the list. For a distinctive one, the test writer picks another name. The runner then gives only the file and the line, and never says that the word is a source name.
+    - Before the first test runs, settle each match that step 19 left for the auditor, because a changed test needs a new run. The auditor adds an exception for the name of another program or of the stack, or for a line of a license. A word in the own words of the test writer returns to the test writer. A source name that any program can use leaves the list. For a distinctive one, the test writer picks another name. The runner then gives only the file and the line, and never says that the word is a source name.
 
     - Count the rows of each way, and find each row with none:
 
@@ -715,7 +715,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: `grep -cE '[^\\]\| *open *\|' parity-map.md` prints `0`. If a row stays `open`, the build lead adds a slice for its rule in step 13. Repeat step 14, and continue from step 21.
 
-25. Run the similarity audit if the source and the new project share a language. Skip this step for a new language. See [Contamination](./contamination.md#the-similarity-audit).
+25. Run the similarity audit if the source and the new project share a language. Skip this step for a new language. If the runner is also the spec writer, the operator or a fresh session with no role does this whole step, and hands back only the files of the new project above the threshold. See [Contamination](./contamination.md#the-similarity-audit).
 
     - Export the source as the old submission:
 

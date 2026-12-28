@@ -23,12 +23,22 @@ Hold the first conversation with the operator, and turn the source project and i
 
 ## Never touches
 
-- The new repository, and the plan of the build.
+- The new repository, except as the section "A session that is also the runner" says, and the plan of the build.
 - `read-log-build.md` of the workspace.
 
 ## Execution
 
 The conversation is free. The operator decides live how to go through the features, and can ask for a grouping. Prescribe no order and no form of answer.
+
+### A session that is also the runner
+
+This session can also be the runner. The limits of the spec writer then win, by `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "A runner that is also the spec writer".
+
+- Of each landing in the new repository, look only at the commit with its message, the list of the changed files, the results of the checks and the tests, the output of the scan, and the verdict of the reviewer.
+- Open no diff and no file of the new repository outside `_docs/specs/`. That section names the two exceptions and the work that goes to somebody else.
+- If you need a behavior of the new program, ask the build lead or the reviewer for it in the words of the specs.
+- If you saw code of a behavior before you wrote its rule, open a fresh spec auditor for that rule.
+- Add a line to `read-log-spec.md` for each part of the work, with each path of the new repository that you opened or wrote.
 
 ### The inventory
 

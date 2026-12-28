@@ -97,7 +97,7 @@ A test that stopped before its assertion proved nothing about itself. It can be 
 
 ### A difference on a kept row
 
-A rule of a kept feature can differ from the source. A failed test, a direct command, or a reading can show it, also in a row that only a reviewer proves. The decision `kept` told the operator that the behavior stays, so the difference is a decision of the operator. The approval of the bundle does not show that the operator knew of it.
+A rule of a kept feature can differ from the source. A failed test, a direct command, or a reading can show it, also in a row that only a reviewer proves. So can the comparison of a rule that [code of the new repository possibly shaped](./roles.md#a-runner-that-is-also-the-spec-writer). The decision `kept` told the operator that the behavior stays, so the difference is a decision of the operator. The approval of the bundle does not show that the operator knew of it.
 
 1. The auditor makes sure that the test is right. A wrong test of a rule that matches the source goes to the test writer.
 2. The auditor reports each such row to the spec writer, with the behavior of the source, the behavior of the rule, and what a user notices. The report names the source, so it stays between the spec roles and the operator. No build session reads it.

@@ -44,7 +44,7 @@ SSH_ORIGINAL_COMMAND  # the original way
 
 These rules bind each exception:
 
-- Only the spec auditor or the spec writer adds it. The runner and the build roles never do.
+- Only the spec auditor or the spec writer adds it. The build roles never do. The runner never does either, and [a runner that is also the spec writer](./roles.md#a-runner-that-is-also-the-spec-writer) adds it only for a name in a spec.
 - The auditor judges each exception of the spec writer, at the audit and at each repeated source run, and removes one that breaks a rule of this list.
 - It holds one exact name that another program or the stack fixes, or one whole line of the official text of a license. It never holds a common phrase or a source name.
 - A comment line directly above it names the program or the license.
@@ -279,7 +279,7 @@ The reviewer writes the file in the words of the specs, and the spec auditor onl
 
 ## The read log
 
-The read log records what each session read: one line per session, with its role, its date, the paths that it opened, and each page and help command of [an outside program](#the-facts-of-an-outside-program). A session that reads the source and then writes the new repository breaks the clean room, and the read log shows it.
+The read log records what each session read: one line per session, with its role, its date, the paths that it opened, and each page and help command of [an outside program](#the-facts-of-an-outside-program). A session that reads the source and then writes the new repository breaks the clean room, and the read log shows it. The one exception is a runner that is also the spec writer, inside [its limits](./roles.md#a-runner-that-is-also-the-spec-writer).
 
 The log has one file for each side, because the line of a spec role names the source. A role reads, writes, and commits only the file of its side. The operator can read both. Write each path relative to the workspace, or with `~` for the home folder, because a hook of the workspace rejects a personal path.
 
@@ -303,7 +303,7 @@ Write a page as its full address, with no part after `#`. Write a help command i
 These rules keep the source out of the build side:
 
 - Every line that names the source goes in `read-log-spec.md`, whatever step writes it. The spec roles write such lines in the first conversation, at the audit, at each source run, at the close of the parity map, and on each return path during the build.
-- The runner holds no role and writes no line. If it records a step that reads the source, such as the similarity audit, that line also goes in `read-log-spec.md`.
+- The work of the runner is not a role, so the runner writes no line. If it is also the spec writer, it writes its lines as `spec-writer` in `read-log-spec.md`, with each path of the new repository that it opened or wrote, and never opens `read-log-build.md`. If a runner, or a session with no role, records a step that reads the source, such as the similarity audit, that line also goes in `read-log-spec.md`.
 - A line of `read-log-build.md` holds only the paths, the page addresses, and the help commands that the role can read, and the paths that it can write. If a build session opened another path, it stops. Its line then says `read: a closed path`, and the session gives the path only to the operator. The `deny-scan` hook of the workspace reads this file, so a commit of a source name in it fails. If the scan rejects a word of a page address or of a help command, the session gives the line to the runner. The spec auditor judges the word before the session commits the line, as for [a match in a test](./roles.md#who-fixes-each-finding).
 - No build role opens `read-log-spec.md`, not even to find out if its session is fresh. A session that worked on one side and then takes a role of the other side does not see its old line. The session therefore looks at its own conversation first. It stops if it held another role or read a file of the other side.
 
@@ -313,7 +313,7 @@ No tool proves that a clean room is clean, and a model can hold the source in it
 
 A rename defeats the deny list. A structural similarity audit catches a renamed copy, and it runs when the source and the new project share a language. [JPlag](https://github.com/jplag/JPlag) and [Dolos](https://dolos.ugent.be/) both compare token structure and survive renames, but only inside one language. No mature tool compares across languages, so a migration to a new language relies on the deny list, the read log, and the review.
 
-The copy of the source and the report hold the code of the source. The runner deletes both as soon as the audit has its result, before a session of the build side opens again.
+The copy of the source and the report hold the code of the source. The runner deletes both as soon as the audit has its result, before a session of the build side opens again. If the runner is also the spec writer, [somebody else](./roles.md#a-runner-that-is-also-the-spec-writer) does the audit and deletes both.
 
 A license scan with ScanCode toolkit finds copied notices and snippets. A low score is evidence, not proof: renamed variables give surface variation, not originality.
 
