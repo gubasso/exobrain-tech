@@ -6,11 +6,12 @@ use clap::Args;
 
 /// Scan files for the strings of a deny list.
 ///
-/// The scan reads each file that the call names, tracked by git or not. In
-/// a folder of a git repository, it reads the files that git tracks. A named
-/// folder outside every git repository is scanned whole, and each entry that
-/// the scan skips there prints one line on stderr. A path that gives nothing
-/// to read prints one line too, and does not change the exit code.
+/// Each match prints one line on stdout, and the scan then exits 1. The scan
+/// reads each file that the call names, tracked by git or not. In a folder of
+/// a git repository, it reads the files that git tracks. A named folder
+/// outside every git repository is scanned whole, and each entry that the
+/// scan skips there prints one line on stderr. A path that gives nothing to
+/// read prints one line there too, and does not change the exit code.
 #[derive(Debug, Args)]
 pub struct DenyScanArgs {
     /// The deny list: one case-insensitive fixed string per line, `#` for a

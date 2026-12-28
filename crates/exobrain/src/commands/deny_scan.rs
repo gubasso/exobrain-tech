@@ -7,8 +7,8 @@
 //! tracked or not. A folder of the call that lies outside every git
 //! repository has no tracked files, so the verb walks it whole and names
 //! each entry that it skips. A path of the call that gives nothing to read
-//! prints a line that says why. Each match prints `<file>:<line>: <entry>`
-//! on stderr. The verb has no result, so stdout stays empty.
+//! prints a line on stderr that says why. Each match prints
+//! `<file>:<line>: <entry>` on stdout, because the matches are the result.
 
 use std::collections::{BTreeSet, HashSet};
 use std::ffi::{OsStr, OsString};
@@ -362,8 +362,8 @@ fn scan(
             .map(|m| m.pattern().as_usize())
             .collect();
         for hit in hits {
-            output::note(&format!(
-                "{}:{}: {}",
+            output::result(&format!(
+                "{}:{}: {}\n",
                 file.display(),
                 index + 1,
                 entries[hit].text

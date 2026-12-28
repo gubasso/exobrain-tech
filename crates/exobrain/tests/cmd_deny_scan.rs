@@ -84,6 +84,17 @@ fn stderr(out: &Output) -> String {
     String::from_utf8(out.stderr.clone()).unwrap()
 }
 
+fn stdout(out: &Output) -> String {
+    String::from_utf8(out.stdout.clone()).unwrap()
+}
+
+/// Assert that the scan printed exactly `matches` on stdout and exactly
+/// `notes` on stderr, one line each.
+fn assert_channels(out: &Output, matches: &[&str], notes: &[&str]) {
+    assert_eq!(stdout(out).lines().collect::<Vec<_>>(), matches, "stdout");
+    assert_eq!(stderr(out).lines().collect::<Vec<_>>(), notes, "stderr");
+}
+
 // deny-scan:reads-the-list
 
 #[test]
@@ -92,7 +103,7 @@ fn deny_scan_reads_the_list_matches_without_case() {
     let dir = repo(&[("notes.md", &format!("one\nthe {word} line\n"))]);
     let out = scan(dir.path(), &[]);
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
-    assert_eq!(stderr(&out), format!("notes.md:2: {}\n", entries()[0]));
+    assert_channels(&out, &[&format!("notes.md:2: {}", entries()[0])], &[]);
 }
 
 #[test]
@@ -101,7 +112,7 @@ fn deny_scan_reads_the_list_matches_a_phrase_inside_a_line() {
     let dir = repo(&[("a.txt", &format!("before{phrase}after\n"))]);
     let out = scan(dir.path(), &[]);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(stderr(&out), format!("a.txt:1: {phrase}\n"));
+    assert_channels(&out, &[&format!("a.txt:1: {phrase}")], &[]);
 }
 
 #[test]
@@ -109,7 +120,7 @@ fn deny_scan_reads_the_list_skips_comments_and_blank_lines() {
     let dir = repo(&[("a.txt", &format!("{}\n\n# \n", comment_word()))]);
     let out = scan(dir.path(), &[]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    assert!(out.stderr.is_empty());
+    assert_channels(&out, &[], &[]);
 }
 
 #[test]
@@ -147,9 +158,10 @@ fn scan_text(list: &str, text: &str) -> Output {
 fn assert_report(list: &str, text: &str, report: &[&str]) {
     let out = scan_text(list, text);
     let want: Vec<String> = report.iter().map(|r| format!("a.txt:{r}")).collect();
-    let got = stderr(&out);
+    let got = stdout(&out);
     let got: Vec<&str> = got.lines().collect();
     assert_eq!(got, want, "list {list:?}, text {text:?}");
+    assert_eq!(stderr(&out), "", "list {list:?}, text {text:?}");
     let code = i32::from(!report.is_empty());
     assert_eq!(
         out.status.code(),
@@ -243,8 +255,7 @@ fn deny_scan_scans_the_tracked_files_finds_a_listed_entry() {
     ]);
     let out = scan(dir.path(), &[]);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(stderr(&out), format!("src/main.rs:2: {word}\n"));
-    assert!(out.stdout.is_empty());
+    assert_channels(&out, &[&format!("src/main.rs:2: {word}")], &[]);
 }
 
 #[test]
@@ -266,7 +277,7 @@ fn deny_scan_scans_the_tracked_files_skips_untracked_files() {
     for args in [&[][..], &["."]] {
         let out = scan(dir.path(), args);
         assert_eq!(out.status.code(), Some(0), "{args:?}: {}", stderr(&out));
-        assert!(out.stderr.is_empty(), "{args:?}: {}", stderr(&out));
+        assert_channels(&out, &[], &[]);
     }
 }
 
@@ -300,22 +311,26 @@ fn deny_scan_scans_the_tracked_files_names_each_path() {
     let far = other.path().to_str().unwrap();
     let out = scan(here.path(), &["specs", "sheet.md", far]);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(
-        stderr(&out),
-        format!("specs/a.md:1: {word}\nsheet.md:1: {word}\n{far}/src/x.rs:1: {word}\n")
+    assert_channels(
+        &out,
+        &[
+            &format!("specs/a.md:1: {word}"),
+            &format!("sheet.md:1: {word}"),
+            &format!("{far}/src/x.rs:1: {word}"),
+        ],
+        &[],
     );
 }
 
 // deny-scan:scans-a-named-file
 
-/// Assert that the scan of `args` in `dir` exits with `code` and prints
-/// exactly each line of `report`.
-fn assert_scan(dir: &Path, args: &[&str], code: i32, report: &[&str]) {
+/// Assert that the scan of `args` in `dir` prints exactly `matches` on
+/// stdout and exactly `notes` on stderr, and exits 1 only with a match.
+fn assert_scan(dir: &Path, args: &[&str], matches: &[&str], notes: &[&str]) {
     let out = scan(dir, args);
-    let got = stderr(&out);
-    assert_eq!(got.lines().collect::<Vec<_>>(), report, "{args:?}");
-    assert_eq!(out.status.code(), Some(code), "{args:?}: {got}");
-    assert!(out.stdout.is_empty(), "{args:?}");
+    assert_channels(&out, matches, notes);
+    let code = i32::from(!matches.is_empty());
+    assert_eq!(out.status.code(), Some(code), "{args:?}: {}", stderr(&out));
 }
 
 /// A repository that tracks `kept.md` and `.gitignore`, and holds the
@@ -338,12 +353,12 @@ fn deny_scan_scans_a_named_file_that_git_does_not_track() {
     std::fs::write(dir.path().join("a[1]*.md"), format!("{word}\n")).unwrap();
     std::fs::write(dir.path().join(":b.md"), format!("{word}\n")).unwrap();
     for file in ["loose.md", "out/built.md", "a[1]*.md", ":b.md"] {
-        assert_scan(dir.path(), &[file], 1, &[&format!("{file}:1: {word}")]);
+        assert_scan(dir.path(), &[file], &[&format!("{file}:1: {word}")], &[]);
     }
     let far = dir.path().join("loose.md");
     let far = far.to_str().unwrap();
     let here = TempDir::new().unwrap();
-    assert_scan(here.path(), &[far], 1, &[&format!("{far}:1: {word}")]);
+    assert_scan(here.path(), &[far], &[&format!("{far}:1: {word}")], &[]);
 }
 
 #[test]
@@ -356,20 +371,20 @@ fn deny_scan_scans_a_named_file_unless_an_exclude_matches_it() {
         ("out/built.md", "out/"),
     ] {
         let line = format!("exobrain deny-scan: skipped {file}: an --exclude matches it");
-        assert_scan(dir.path(), &["--exclude", exclude, file], 0, &[&line]);
+        assert_scan(dir.path(), &["--exclude", exclude, file], &[], &[&line]);
     }
     assert_scan(
         dir.path(),
         &["--exclude", "kept.md", "loose.md"],
-        1,
         &[&format!("loose.md:1: {word}")],
+        &[],
     );
     // The pathspec reads from the root of the repository.
     assert_scan(
         &dir.path().join("out"),
         &["--exclude", "built.md", "built.md"],
-        1,
         &[&format!("built.md:1: {word}")],
+        &[],
     );
 }
 
@@ -384,7 +399,7 @@ fn deny_scan_scans_a_named_file_through_a_symlink() {
     symlink("loose.md", root.join("untracked")).unwrap();
     symlink(far.path().join("far.md"), root.join("outside")).unwrap();
     for link in ["tracked", "untracked", "outside"] {
-        assert_scan(root, &[link], 1, &[&format!("{link}:1: {word}")]);
+        assert_scan(root, &[link], &[&format!("{link}:1: {word}")], &[]);
     }
     symlink("nowhere", root.join("broken")).unwrap();
     for add in [false, true] {
@@ -403,8 +418,8 @@ fn deny_scan_scans_a_named_file_once_beside_its_folder() {
     let dir = repo(&[("a.md", &format!("{word}\n")), ("binary", "\0")]);
     let hit = format!("a.md:1: {word}");
     let skip = "exobrain deny-scan: skipped binary: it holds a NUL byte";
-    assert_scan(dir.path(), &[".", "a.md", "./a.md"], 1, &[&hit]);
-    assert_scan(dir.path(), &[".", "binary"], 1, &[&hit, skip]);
+    assert_scan(dir.path(), &[".", "a.md", "./a.md"], &[&hit], &[]);
+    assert_scan(dir.path(), &[".", "binary"], &[&hit], &[skip]);
 }
 
 // deny-scan:names-a-path-with-nothing-to-read
@@ -421,7 +436,7 @@ fn deny_scan_names_a_path_with_nothing_to_read_for_a_file() {
         ("socket", "not a regular file"),
     ] {
         let line = format!("exobrain deny-scan: skipped {file}: {reason}");
-        assert_scan(dir.path(), &[file], 0, &[&line]);
+        assert_scan(dir.path(), &[file], &[], &[&line]);
     }
 }
 
@@ -445,13 +460,13 @@ fn deny_scan_names_a_path_with_nothing_to_read_for_a_folder() {
     symlink("loose", root.join("link")).unwrap();
     for folder in ["empty", "loose", "link"] {
         let line = format!("exobrain deny-scan: skipped {folder}: git tracks no file under it");
-        assert_scan(root, &[folder], 0, &[&line]);
-        assert_scan(root, &["--exclude", "specs/", folder], 0, &[&line]);
+        assert_scan(root, &[folder], &[], &[&line]);
+        assert_scan(root, &["--exclude", "specs/", folder], &[], &[&line]);
     }
     assert_scan(
         root,
         &["--exclude", "specs/", "specs"],
-        0,
+        &[],
         &[
             "exobrain deny-scan: skipped specs: an --exclude matches each file that git tracks under it",
         ],
@@ -459,14 +474,14 @@ fn deny_scan_names_a_path_with_nothing_to_read_for_a_folder() {
     assert_scan(
         root,
         &["odd"],
-        0,
+        &[],
         &[
             "exobrain deny-scan: skipped odd: each file that git tracks under it is deleted, is not a regular file, or holds a NUL byte",
         ],
     );
     // A folder with one file that the scan reads prints no line, also when
     // another path of the call read that file first.
-    assert_scan(root, &["mixed", "mixed"], 0, &[]);
+    assert_scan(root, &["mixed", "mixed"], &[], &[]);
 }
 
 #[test]
@@ -476,7 +491,7 @@ fn deny_scan_names_a_path_with_nothing_to_read_for_a_call_with_no_path() {
     assert_scan(
         dir.path(),
         &[],
-        0,
+        &[],
         &["exobrain deny-scan: skipped .: git tracks no file under it"],
     );
 }
@@ -620,11 +635,6 @@ fn plain(files: &[(&str, &str)]) -> TempDir {
     dir
 }
 
-/// The report that holds each line.
-fn lines(lines: &[&str]) -> String {
-    lines.join("\n") + "\n"
-}
-
 /// Scan `dir` whole with `bin` as the whole `PATH`.
 fn scan_with_path(dir: &Path, bin: &Path) -> Output {
     Command::cargo_bin("exobrain")
@@ -651,16 +661,15 @@ fn deny_scan_scans_a_path_outside_git_whole_reads_each_regular_file() {
     ]);
     let out = scan(dir.path(), &["plan"]);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(
-        stderr(&out),
-        lines(&[
+    assert_channels(
+        &out,
+        &[
             &format!("plan/.hidden/a.md:1: {word}"),
             &format!("plan/README.md:2: {word}"),
-            "exobrain deny-scan: skipped plan/binary: it holds a NUL byte",
             &format!("plan/build/b.md:1: {word}"),
-        ])
+        ],
+        &["exobrain deny-scan: skipped plan/binary: it holds a NUL byte"],
     );
-    assert!(out.stdout.is_empty());
 }
 
 #[test]
@@ -668,7 +677,7 @@ fn deny_scan_scans_a_path_outside_git_whole_passes_a_clean_folder() {
     let dir = plain(&[("plan/README.md", "clean\n")]);
     let out = scan(dir.path(), &["plan"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    assert!(out.stderr.is_empty(), "{}", stderr(&out));
+    assert_channels(&out, &[], &[]);
 }
 
 #[test]
@@ -677,7 +686,7 @@ fn deny_scan_scans_a_path_outside_git_whole_reads_a_named_file() {
     let dir = plain(&[("a.md", &format!("{word}\n")), ("b.md", word)]);
     let out = scan(dir.path(), &["a.md"]);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(stderr(&out), format!("a.md:1: {word}\n"));
+    assert_channels(&out, &[&format!("a.md:1: {word}")], &[]);
 }
 
 #[test]
@@ -686,7 +695,7 @@ fn deny_scan_scans_a_path_outside_git_whole_ignores_exclude() {
     let dir = plain(&[("plan/a.md", &format!("{word}\n"))]);
     let out = scan(dir.path(), &["--exclude", "a.md", "plan"]);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(stderr(&out), format!("plan/a.md:1: {word}\n"));
+    assert_channels(&out, &[&format!("plan/a.md:1: {word}")], &[]);
 }
 
 #[test]
@@ -698,13 +707,14 @@ fn deny_scan_scans_a_path_outside_git_whole_names_a_skipped_symlink() {
     symlink("nowhere", dir.path().join("plan/gone")).unwrap();
     let out = scan(dir.path(), &["plan"]);
     assert_eq!(out.status.code(), Some(0));
-    assert_eq!(
-        stderr(&out),
-        lines(&[
+    assert_channels(
+        &out,
+        &[],
+        &[
             "exobrain deny-scan: skipped plan/file.md: a symbolic link",
             "exobrain deny-scan: skipped plan/folder: a symbolic link",
             "exobrain deny-scan: skipped plan/gone: a symbolic link",
-        ])
+        ],
     );
 }
 
@@ -716,9 +726,13 @@ fn deny_scan_scans_a_path_outside_git_whole_follows_a_named_symlink() {
     symlink("far/a.md", dir.path().join("file.md")).unwrap();
     let out = scan(dir.path(), &["folder", "file.md"]);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(
-        stderr(&out),
-        format!("folder/a.md:1: {word}\nfile.md:1: {word}\n")
+    assert_channels(
+        &out,
+        &[
+            &format!("folder/a.md:1: {word}"),
+            &format!("file.md:1: {word}"),
+        ],
+        &[],
     );
     // A link into a repository keeps the rule of the repository.
     let tracked = repo(&[("a.md", "clean\n")]);
@@ -755,9 +769,10 @@ fn deny_scan_scans_a_path_outside_git_whole_says_that_a_folder_is_empty() {
     std::fs::create_dir_all(dir.path().join("plan/sub")).unwrap();
     let out = scan(dir.path(), &["plan"]);
     assert_eq!(out.status.code(), Some(0));
-    assert_eq!(
-        stderr(&out),
-        "exobrain deny-scan: plan holds no file to scan\n"
+    assert_channels(
+        &out,
+        &[],
+        &["exobrain deny-scan: plan holds no file to scan"],
     );
 }
 
@@ -774,12 +789,10 @@ fn deny_scan_scans_a_path_outside_git_whole_reads_the_tracked_files_of_a_nested_
     std::fs::write(nested.join("loose.md"), word).unwrap();
     let out = scan(dir.path(), &["ws"]);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(
-        stderr(&out),
-        lines(&[
-            "exobrain deny-scan: skipped ws/new: the files that its git repository does not track",
-            &format!("ws/new/kept.md:1: {word}"),
-        ])
+    assert_channels(
+        &out,
+        &[&format!("ws/new/kept.md:1: {word}")],
+        &["exobrain deny-scan: skipped ws/new: the files that its git repository does not track"],
     );
     std::fs::remove_file(nested.join(".git/HEAD")).unwrap();
     let out = scan(dir.path(), &["ws"]);

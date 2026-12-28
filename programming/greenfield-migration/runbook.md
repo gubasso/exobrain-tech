@@ -202,7 +202,7 @@ The runner is the person or the session that follows this runbook. It opens each
    - Find the common names that remain. Scan the shelf of the new language, which holds ordinary text of the new stack:
 
      ```sh
-     exobrain deny-scan --list <(sed '1,/^# Source names/d' deny-list.txt) "$EXOBRAIN_TECH"/languages/<language> 2>&1 | sed 's/.*: //' | sort | uniq -c | sort -rn
+     exobrain deny-scan --list <(sed '1,/^# Source names/d' deny-list.txt) "$EXOBRAIN_TECH"/languages/<language> | sed 's/.*: //' | sort | uniq -c | sort -rn
      ```
 
      Expected: no output. For each name that it prints, delete the entry, or give a short source name the form `word:<name>`. Then run the scan again. An entry can stay when the shelf names the source itself.

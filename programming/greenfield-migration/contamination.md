@@ -44,7 +44,7 @@ The runbook finds the common names in two passes, so that a person reads only th
 
 ## The deny-list scan
 
-`exobrain deny-scan --list <file> [--exclude <pathspec>...] [<path>...]` matches the deny list against the files under each path. It prints each match as `<file>:<line>: <entry>` on stderr, and it exits with one of three codes:
+`exobrain deny-scan --list <file> [--exclude <pathspec>...] [<path>...]` matches the deny list against the files under each path. It prints each match as `<file>:<line>: <entry>` on stdout, and each other line on stderr. It exits with one of three codes:
 
 - 0: no file that it read holds an entry.
 - 1: at least one line holds an entry.

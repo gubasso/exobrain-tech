@@ -182,7 +182,7 @@ Verify: `cargo nextest run -E 'test(daily_stays_quiet_when_switched_off)'`
 
 ### `cli:output-is-human-or-json` — Output is human text or one JSON object
 
-The binary MUST print its result on stdout, as human text by default and as one JSON object under `--json`, whose first key is the integer `schema_version`. A renamed or removed key, or a changed meaning, raises that integer, and an added key does not. The binary MUST print every diagnostic on stderr. `host-check`, `hooks`, `outdated`, and `deny-scan` have no result, so they print nothing on stdout. The result of `doctor` is its report, failures included. The result of `skill` is a document, a list of names, or the list of files that a landing changes, which it prints as it stands, with no `--json`.
+The binary MUST print its result on stdout, as human text by default and as one JSON object under `--json`, whose first key is the integer `schema_version`. A renamed or removed key, or a changed meaning, raises that integer, and an added key does not. The binary MUST print every diagnostic on stderr. `host-check`, `hooks`, and `outdated` have no result, so they print nothing on stdout. The result of `deny-scan` is its matches, one line of text each, with no `--json`. The result of `doctor` is its report, failures included. The result of `skill` is a document, a list of names, or the list of files that a landing changes, which it prints as it stands, with no `--json`.
 
 The `store-guard` object holds these keys:
 

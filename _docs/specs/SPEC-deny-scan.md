@@ -54,13 +54,13 @@ Verify: `cargo nextest run -E 'test(deny_scan_reads_the_list)'`
 
 Two other rules own the other paths. `deny-scan:scans-a-named-file` owns a path that is a file, and `deny-scan:scans-a-path-outside-git-whole` owns a path that lies outside every repository.
 
-For each line that holds an entry, the scan MUST print `<file>:<line>: <entry>` on stderr. `<file>` is the path of the call joined with the path that git names, `<line>` counts from 1, and `<entry>` is the entry as the list writes it. A line that holds two entries prints two lines. The scan prints the entry and never the matched line, so the report repeats no text around the match.
+For each line that holds an entry, the scan MUST print `<file>:<line>: <entry>` on stdout, because the matches are the result of the scan. Every other line of the scan goes to stderr. `<file>` is the path of the call joined with the path that git names, `<line>` counts from 1, and `<entry>` is the entry as the list writes it. A line that holds two entries prints two lines. The scan prints the entry and never the matched line, so the report repeats no text around the match.
 
 #### Scenario: A reviewer scans the new repository from the workspace
 
 - GIVEN a workspace that holds the list, and a new repository at `../notewell` whose tracked `src/list.rs` holds `jot_index` on line 14
 - WHEN the reviewer runs `exobrain deny-scan --list deny-list.txt ../notewell` in the workspace
-- THEN stderr holds the one line `../notewell/src/list.rs:14: jot_index`, and stdout stays empty
+- THEN stdout holds the one line `../notewell/src/list.rs:14: jot_index`, and stderr stays empty
 
 Verify: `cargo nextest run -E 'test(deny_scan_scans_the_tracked_files)'`
 
@@ -78,7 +78,7 @@ A named path that does not exist is an error. A broken link is such a path, and 
 
 - GIVEN a workspace whose `stack-sheet.md` is untracked and holds `jot_index` on line 2
 - WHEN a hook runs `exobrain deny-scan --list deny-list.txt stack-sheet.md`
-- THEN stderr holds `stack-sheet.md:2: jot_index`, and the scan exits 1
+- THEN stdout holds `stack-sheet.md:2: jot_index`, and the scan exits 1
 
 Verify: `cargo nextest run -E 'test(deny_scan_scans_a_named_file)'`
 
@@ -129,7 +129,7 @@ When the scan finds no file to read under a folder, it MUST print `exobrain deny
 
 - GIVEN a folder `../notes` outside every repository, whose `order.md` holds `jot_index` on line 3 and whose `latest.md` is a symbolic link
 - WHEN the reviewer runs `exobrain deny-scan --list deny-list.txt ../notes`
-- THEN stderr holds `../notes/order.md:3: jot_index` and `exobrain deny-scan: skipped ../notes/latest.md: a symbolic link`, and the scan exits 1
+- THEN stdout holds `../notes/order.md:3: jot_index`, stderr holds `exobrain deny-scan: skipped ../notes/latest.md: a symbolic link`, and the scan exits 1
 
 #### Scenario: A named folder holds a repository
 
@@ -145,7 +145,7 @@ The scan MUST exit with one of these codes:
 
 - 0 when no scanned file holds an entry
 - 1 when at least one line holds an entry
-- 2 when one of these errors stops the scan:
+- 2 when one of these errors stops the scan, which prints the error on stderr:
   - the list is missing, unreadable, or holds no entry
   - a line of the list holds the prefix `word:` with no text after it
   - a path does not exist, or lies in a git folder with no work tree
@@ -157,12 +157,12 @@ The scan MUST exit with one of these codes:
 
 - GIVEN a workspace whose list is `deny-list.txt`
 - WHEN a hook runs `exobrain deny-scan --list deny.txt _docs/specs`
-- THEN the scan exits 2 and names `deny.txt`, so the hook fails rather than passes a scan that never ran
+- THEN the scan exits 2 and names `deny.txt` on stderr, so the hook fails rather than passes a scan that never ran
 
 #### Scenario: The repository of a path is broken
 
 - GIVEN a new repository at `../notewell` whose `.git/HEAD` is missing
 - WHEN the reviewer runs `exobrain deny-scan --list deny-list.txt ../notewell`
-- THEN the scan exits 2 and names the broken repository, and it does not scan the folder whole
+- THEN the scan exits 2 and names the broken repository on stderr, and it does not scan the folder whole
 
 Verify: `cargo nextest run -E 'test(deny_scan_exit_codes)'`

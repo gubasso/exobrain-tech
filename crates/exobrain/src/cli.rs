@@ -25,11 +25,12 @@ pub struct Cli {
 pub enum Commands {
     /// Scan files for the strings of a deny list.
     ///
-    /// The scan reads each file that the call names, tracked by git or not.
-    /// In a folder of a git repository, it reads the files that git tracks. A
-    /// named folder outside every git repository is scanned whole, and each
-    /// entry that the scan skips there prints one line on stderr. A path that
-    /// gives nothing to read prints one line too, and does not change the exit
+    /// Each match prints one line on stdout, and the scan then exits 1. The
+    /// scan reads each file that the call names, tracked by git or not. In a
+    /// folder of a git repository, it reads the files that git tracks. A named
+    /// folder outside every git repository is scanned whole, and each entry
+    /// that the scan skips there prints one line on stderr. A path that gives
+    /// nothing to read prints one line there too, and does not change the exit
     /// code.
     DenyScan(deny_scan::DenyScanArgs),
     /// Check the setup that the exobrain skills need, and change nothing.
