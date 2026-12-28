@@ -1,7 +1,7 @@
 ---
 digest-of: programming/cli-design
-last-synced: 2026-11-13
-token-estimate: 1480
+last-synced: 2026-12-28
+token-estimate: 1610
 ---
 
 # AGENTS
@@ -40,7 +40,7 @@ Language-agnostic CLI design canon: architecture, logging, errors, config, codin
 
 - `CLI > env > project file > user file > defaults` for every key.
 - XDG paths for config/state/cache/data. Never `~/.<app>/`.
-- The loader tracks per-key source provenance, unknown keys fail loudly, and `--print-config` exposes the result.
+- The loader tracks per-key source provenance, unknown keys fail loudly, and the commands of chapter 14 expose the result.
 
 ### Coding Style (04)
 
@@ -58,7 +58,7 @@ Language-agnostic CLI design canon: architecture, logging, errors, config, codin
 ### Preflight & Health Checks (06)
 
 - Every subcommand validates its prerequisites at entry and fails fast before any side effect, never a half-applied mutation or an opaque late error.
-- One first-class `doctor` aggregates every environment check (`--scope`, `--json`); it must not probe just one path.
+- One first-class `doctor` aggregates every environment check (`doctor <category>` for one category, `--json`); it must not probe just one path.
 - One probe set, three call sites: `doctor`, per-command guards, and `init`/setup, with no independent per-command checks that drift.
 - Each check carries a stable ID (doubling as `err.kind`) and is classified hard (blocks, non-zero exit plus remediation) or soft (warn plus documented fallback).
 - The diagnostic commands (`status`, `version`, `help`, `doctor`) never gate. A command that reads a landed target, a list or view command included, takes a version-gate class.
@@ -86,6 +86,12 @@ Language-agnostic CLI design canon: architecture, logging, errors, config, codin
 - Staleness is rendered bytes against on-disk bytes, never a cache or a stamp, which requires deterministic byte-stable rendering: no dates, stable key order, no absolute paths.
 - Regenerate-and-stage in pre-commit, verify-only in CI. Cost: `git commit -p` on a generated file is undetectable by the gate.
 - The generator is a separate build target (`cargo xtask`, a dev-only Python package, a Go `tools/` main), never a hidden subcommand shipping schema deps to every user. Non-reflectable surfaces ship as hand-maintained examples under the same discipline.
+
+### Configuration inspection (14)
+
+- `config list`, `config get <key> [--all-levels]`, `config options [<key>]`, and `doctor config` show the configuration. All of them only read, all have `--json`, and none prints a secret.
+- Each value carries its level and its origin. The line of a file is there where the parser gives it, never through a second resolver.
+- One configuration file with few settings takes one bare `config` command. No configuration file, a few variables, and a `doctor` that reports them take none.
 
 ### Checklist (99)
 

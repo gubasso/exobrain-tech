@@ -56,9 +56,11 @@ One-page sanity check before declaring a CLI shippable. If a box is unchecked, f
 - [ ] Unknown keys at the file layer fail loudly (or a documented `--config-strict` toggle controls this).
 - [ ] Env vars use `<APP>_*` prefix; nested keys use `__` separator.
 - [ ] Log level reuses the ecosystem env var (`RUST_LOG` / `PYTHONLOGLEVEL`), not an app-specific one.
-- [ ] `--print-config` (or `config view`) subcommand exists and shows resolved values + sources.
+- [ ] `config list` and `config get` show each value in use with its level and origin, or a small CLI carries the shorter form that fits it.
+- [ ] `config options` lists the settings, and `doctor config` checks them.
+- [ ] No command prints a secret.
 
-→ Detail: [03 — Config Precedence](./03-config-precedence.md)
+→ Detail: [03 — Config Precedence](./03-config-precedence.md) and [14 — Configuration inspection](./14-config-inspection.md)
 
 ## Coding style
 
@@ -93,7 +95,7 @@ The skill, its distribution, and the evals over it are checked in [agent-integra
 
 ## Preflight & health checks
 
-- [ ] `doctor` aggregates all environment prerequisites (not one path); supports `--scope` + `--json`.
+- [ ] `doctor` aggregates all environment prerequisites (not one path); `doctor <category>` runs one category; every form supports `--json`.
 - [ ] Every check has a stable ID and is classified hard (blocks) or soft (warn + fallback).
 - [ ] Each subcommand runs its hard-prerequisite subset at entry and fails fast before any side effect.
 - [ ] The diagnostic commands (`status`, `version`, `help`, `doctor`) do not gate.
