@@ -25,11 +25,12 @@ The general chapter owns the precedence chain, the provenance contract, and the 
 The files below are one complete program. It builds with these dependencies:
 
 ```sh
-cargo add anyhow directories serde_json thiserror toml
+cargo add directories thiserror toml
 cargo add clap --features derive
 cargo add figment@0.10 --features env,toml
-cargo add schemars --features preserve_order
 cargo add serde --features derive
+cargo add serde_json --features preserve_order
+cargo add --dev schemars --features preserve_order
 ```
 
 ## `src/config/mod.rs`
@@ -42,12 +43,13 @@ use std::path::{Path, PathBuf};
 use figment::providers::{Env, Format, Serialized, Toml};
 use figment::value::{Dict, Map, UncasedStr};
 use figment::{Figment, Metadata, Profile, Provider, error::Kind};
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use toml::de::{DeTable, DeValue};
 
-/// The doc comment of each field is its text in `config options`.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+// The doc comment of each field is its text in `config options`. Only the test
+// build derives the schema, so `schemars` stays out of the binary.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     /// The program that opens a file for editing.
@@ -55,19 +57,21 @@ pub struct Config {
     /// The number of seconds before a request fails.
     pub timeout_secs: u64,
     /// The token for the remote service.
-    #[schemars(extend("writeOnly" = true))]
+    #[cfg_attr(test, schemars(extend("writeOnly" = true)))]
     pub api_token: Option<String>,
     pub log: Log,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Log {
     /// The format of each log line.
     pub format: LogFormat,
 }
 
-#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum LogFormat {
     #[default]
@@ -100,7 +104,7 @@ pub struct Problem {
     pub origin: String,
     pub line: Option<usize>,
     pub message: String,
-    pub next: &'static str,
+    pub next: String,
 }
 
 /// `file:line`, or the origin alone.
@@ -151,14 +155,14 @@ impl Sources {
                 origin: path.display().to_string(),
                 line: None,
                 message: e.to_string(),
-                next: "Make the file readable.",
+                next: format!("Make {} readable.", path.display()),
             }),
             Ok(text) => match DeTable::parse(&text) {
                 Err(e) => self.problems.push(Problem {
                     origin: path.display().to_string(),
                     line: e.span().map(|s| line_at(&text, s.start)),
                     message: e.message().to_owned(),
-                    next: "Correct the TOML syntax at this place.",
+                    next: format!("Correct the TOML syntax of {}.", path.display()),
                 }),
                 Ok(_) => self.add(level, Toml::file(path)),
             },
@@ -215,7 +219,7 @@ fn describe(error: figment::Error) -> Problem {
                     .concat()
                     .join(".");
             }
-            format!("{key} is not a setting")
+            format!("unknown key {key}")
         }
         _ => format!("{key} is not valid"),
     };
@@ -223,11 +227,16 @@ fn describe(error: figment::Error) -> Problem {
         Some(metadata) => origin(metadata, &key),
         None => (None, None),
     };
+    let origin = origin.unwrap_or_else(|| "configuration".into());
+    let next = match line {
+        Some(line) => format!("In {origin}, line {line}, correct {key}."),
+        None => format!("Correct {origin}, which sets {key}."),
+    };
     Problem {
-        origin: origin.unwrap_or_else(|| "configuration".into()),
+        origin,
         line,
         message,
-        next: "Run `myapp config options` to see what each setting accepts.",
+        next,
     }
 }
 
@@ -331,16 +340,16 @@ The `state_dir()` call returns `None` on platforms without a distinct state dir 
 
 ### `src/settings.rs`
 
-The list of the settings comes from the `Config` type. The doc comment of a field is its description. `writeOnly` is the JSON Schema keyword that marks a secret.
+The list of the settings comes from the `Config` type, through a JSON Schema that the binary embeds. The doc comment of a field is its description. `writeOnly` is the JSON Schema keyword that marks a secret.
 
 ```rust
-//! The settings that exist, read from the configuration types.
+//! The settings that exist, read from the schema of the configuration types.
 
-use schemars::generate::SchemaSettings;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::config::Config;
+/// The test below generates this file from `Config`.
+const SCHEMA: &str = include_str!("../config.schema.json");
 
 #[derive(Debug, Serialize)]
 pub struct Setting {
@@ -354,12 +363,9 @@ pub struct Setting {
 }
 
 pub fn all() -> Vec<Setting> {
-    let schema = SchemaSettings::draft2020_12()
-        .with(|s| s.inline_subschemas = true)
-        .into_generator()
-        .into_root_schema_for::<Config>();
+    let schema: Value = serde_json::from_str(SCHEMA).expect("the embedded schema is JSON");
     let mut settings = Vec::new();
-    collect("", schema.as_value(), &mut settings);
+    collect("", &schema, &mut settings);
     settings
 }
 
@@ -386,7 +392,37 @@ fn collect(prefix: &str, schema: &Value, settings: &mut Vec<Setting>) {
         });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use schemars::generate::SchemaSettings;
+
+    /// `UPDATE_SCHEMA=1 cargo test` writes the file. Without it, the test fails
+    /// when the file differs from the types.
+    #[test]
+    fn schema_is_current() {
+        let schema = SchemaSettings::draft2020_12()
+            .with(|s| s.inline_subschemas = true)
+            .into_generator()
+            .into_root_schema_for::<crate::config::Config>();
+        let text = serde_json::to_string_pretty(&schema).unwrap() + "\n";
+        if std::env::var_os("UPDATE_SCHEMA").is_some() {
+            std::fs::write("config.schema.json", &text).unwrap();
+        } else {
+            assert_eq!(text, super::SCHEMA, "run `UPDATE_SCHEMA=1 cargo test`");
+        }
+    }
+}
 ```
+
+The test in this file writes the schema, so `schemars` is only a development dependency. Create the file once, before the first build:
+
+```sh
+echo '{}' > config.schema.json
+UPDATE_SCHEMA=1 cargo test
+```
+
+Commit `config.schema.json`. After that, `cargo test` fails when the file differs from the types.
 
 ### `src/commands/mod.rs`
 
@@ -399,13 +435,35 @@ pub mod config;
 ```rust
 //! `config list`, `config get`, `config options`, and `doctor config`.
 
-use anyhow::{Context as _, Result, bail};
 use figment::Figment;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::config::{self, Sources, place};
+use crate::config::{self, Problem, Sources, place};
 use crate::settings::{self, Setting};
+
+/// A refusal, with a `sysexits` code.
+#[derive(Debug, thiserror::Error)]
+pub enum Refusal {
+    #[error("{0} is not a setting. Run `myapp config options`.")]
+    UnknownKey(String),
+    #[error("{0}\nRun `myapp doctor config` to see every problem.")]
+    BadConfig(Problem),
+}
+
+impl Refusal {
+    pub fn exit_code(&self) -> u8 {
+        match self {
+            Self::UnknownKey(_) => 64,
+            Self::BadConfig(_) => 78,
+        }
+    }
+}
+
+type Result<T> = std::result::Result<T, Refusal>;
+
+/// The version of the JSON output.
+const SCHEMA_VERSION: u8 = 1;
 
 /// The value of one setting at one level.
 #[derive(Serialize)]
@@ -451,10 +509,17 @@ fn read_all(sources: &Sources) -> Vec<Reading> {
         .collect()
 }
 
-fn print(sources: &Sources, readings: &[Reading], as_json: bool) {
-    if as_json {
-        let context = json!({ "project": sources.project });
-        println!("{:#}", json!({ "context": context, "settings": readings }));
+fn as_json(sources: &Sources, readings: &[Reading]) -> Value {
+    json!({
+        "schema_version": SCHEMA_VERSION,
+        "context": { "project": sources.project },
+        "settings": readings,
+    })
+}
+
+fn print(sources: &Sources, readings: &[Reading], json: bool) {
+    if json {
+        println!("{:#}", as_json(sources, readings));
         return;
     }
     for r in readings {
@@ -465,24 +530,24 @@ fn print(sources: &Sources, readings: &[Reading], as_json: bool) {
 
 /// A command that shows values stops when the program itself cannot start.
 fn require_valid(sources: &Sources) -> Result<()> {
-    if let Some(problem) = sources.problems.first() {
-        bail!("{problem}\nRun `myapp doctor config` to see every problem.");
+    match sources.problems.first() {
+        Some(problem) => Err(Refusal::BadConfig(problem.clone())),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 fn find(key: &str) -> Result<Setting> {
     let found = settings::all().into_iter().find(|s| s.key == key);
-    found.with_context(|| format!("{key} is not a setting. Run `myapp config options`."))
+    found.ok_or_else(|| Refusal::UnknownKey(key.to_owned()))
 }
 
-pub fn list(sources: &Sources, as_json: bool) -> Result<()> {
+pub fn list(sources: &Sources, json: bool) -> Result<()> {
     require_valid(sources)?;
-    print(sources, &read_all(sources), as_json);
+    print(sources, &read_all(sources), json);
     Ok(())
 }
 
-pub fn get(sources: &Sources, key: &str, all_levels: bool, as_json: bool) -> Result<()> {
+pub fn get(sources: &Sources, key: &str, all_levels: bool, json: bool) -> Result<()> {
     let setting = find(key)?;
     require_valid(sources)?;
     let readings: Vec<Reading> = if all_levels {
@@ -493,17 +558,20 @@ pub fn get(sources: &Sources, key: &str, all_levels: bool, as_json: bool) -> Res
     } else {
         read(&sources.merged, &setting).into_iter().collect()
     };
-    print(sources, &readings, as_json);
+    print(sources, &readings, json);
     Ok(())
 }
 
-pub fn options(key: Option<&str>, as_json: bool) -> Result<()> {
+pub fn options(key: Option<&str>, json: bool) -> Result<()> {
     let settings = match key {
         Some(key) => vec![find(key)?],
         None => settings::all(),
     };
-    if as_json {
-        println!("{:#}", json!({ "options": settings }));
+    if json {
+        println!(
+            "{:#}",
+            json!({ "schema_version": SCHEMA_VERSION, "options": settings })
+        );
         return Ok(());
     }
     for s in settings {
@@ -526,28 +594,39 @@ pub fn options(key: Option<&str>, as_json: bool) -> Result<()> {
     Ok(())
 }
 
-/// Shows the values that load, then each problem. Returns true with no problem.
-pub fn doctor(sources: &Sources, as_json: bool) -> bool {
+/// Shows the context, the values that load, and each problem with its next step.
+pub fn doctor(sources: &Sources, json: bool) -> u8 {
     let readings = read_all(sources);
-    if as_json {
-        let context = json!({ "project": sources.project });
-        let problems = &sources.problems;
-        println!(
-            "{:#}",
-            json!({ "context": context, "settings": readings, "problems": problems })
-        );
-    } else {
-        print(sources, &readings, false);
-        for problem in &sources.problems {
-            println!(
-                "problem\t{}\t{}",
-                place(&problem.origin, problem.line),
-                problem.message
-            );
-            println!("next\t-\t{}", problem.next);
-        }
+    let problems = &sources.problems;
+    let code = if problems.is_empty() { 0 } else { 78 };
+    if json {
+        let mut report = as_json(sources, &readings);
+        report["problems"] = json!(problems);
+        println!("{report:#}");
+        return code;
     }
-    sources.problems.is_empty()
+    match &sources.project {
+        Some(folder) => println!("context: project {}\n", folder.display()),
+        None => println!("context: general\n"),
+    }
+    if !problems.is_empty() {
+        println!("No command uses these values until each failure below is fixed:");
+    }
+    print(sources, &readings, false);
+    println!();
+    if problems.is_empty() {
+        println!("config  OK  every value is valid");
+        return code;
+    }
+    for problem in problems {
+        println!("config  FAIL  {problem}");
+    }
+    println!("\nNext:");
+    for problem in problems {
+        println!("  {}", problem.next);
+    }
+    println!("  To list every key, run: myapp config options");
+    code
 }
 ```
 
@@ -560,6 +639,8 @@ use std::process::ExitCode;
 use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 
+use crate::commands::config::Refusal;
+
 mod commands;
 mod config;
 mod settings;
@@ -568,8 +649,6 @@ mod settings;
 struct Cli {
     #[command(flatten)]
     context: ContextArgs,
-    #[command(flatten)]
-    flags: Flags,
     /// Print JSON.
     #[arg(long, global = true)]
     json: bool,
@@ -587,11 +666,11 @@ struct ContextArgs {
     project: Option<PathBuf>,
 }
 
-/// The flags that set a configuration value. A flag that the user did not pass
-/// is absent from the flag level.
-#[derive(Args, Serialize)]
+/// The flags of a command that set a configuration value. A flag that the user
+/// did not pass is absent from the flag level.
+#[derive(Args, Default, Serialize)]
 struct Flags {
-    #[arg(long, global = true)]
+    #[arg(long)]
     #[serde(skip_serializing_if = "Option::is_none")]
     timeout_secs: Option<u64>,
 }
@@ -599,7 +678,7 @@ struct Flags {
 #[derive(Subcommand)]
 enum Command {
     /// Do the work of the program.
-    Sync,
+    Sync(Flags),
     /// Show the configuration.
     #[command(subcommand)]
     Config(ConfigCommand),
@@ -629,17 +708,30 @@ enum DoctorCommand {
     Config,
 }
 
-fn main() -> anyhow::Result<ExitCode> {
-    let cli = Cli::parse();
+fn main() -> ExitCode {
+    match run(Cli::parse()) {
+        Ok(code) => code.into(),
+        Err(refusal) => {
+            eprintln!("Error: {refusal}");
+            refusal.exit_code().into()
+        }
+    }
+}
+
+fn run(cli: Cli) -> Result<u8, Refusal> {
     let context = match (cli.context.general, cli.context.project) {
         (true, _) => config::Context::General,
         (false, Some(folder)) => config::Context::Project(folder),
         (false, None) => config::Context::CurrentFolder,
     };
-    let sources = config::sources(&context, &cli.flags);
+    let flags = match &cli.command {
+        Command::Sync(flags) => flags,
+        _ => &Flags::default(),
+    };
+    let sources = config::sources(&context, flags);
     match cli.command {
-        Command::Sync => {
-            let config = config::load(sources)?;
+        Command::Sync(_) => {
+            let config = config::load(sources).map_err(Refusal::BadConfig)?;
             println!("sync with a timeout of {} seconds", config.timeout_secs);
         }
         Command::Config(ConfigCommand::List) => commands::config::list(&sources, cli.json)?,
@@ -650,16 +742,16 @@ fn main() -> anyhow::Result<ExitCode> {
             commands::config::options(key.as_deref(), cli.json)?;
         }
         Command::Doctor(DoctorCommand::Config) => {
-            if !commands::config::doctor(&sources, cli.json) {
-                return Ok(ExitCode::FAILURE);
-            }
+            return Ok(commands::config::doctor(&sources, cli.json));
         }
     }
-    Ok(ExitCode::SUCCESS)
+    Ok(0)
 }
 ```
 
-`skip_serializing_if` keeps a `None` out of the flag level. Only a flag that the user passed can win.
+`skip_serializing_if` keeps a `None` out of the flag level. Only a flag that the user passed can win. The flags belong to `sync`, so the `config` commands do not see them.
+
+This program knows a project by its folder, so `--project` takes a folder.
 
 ### The output
 
@@ -693,6 +785,25 @@ $ myapp config get timeout_secs --all-levels
 project	/repo/.myapp/config.toml:2	timeout_secs=60
 user	/home/you/.config/myapp/config.toml:2	timeout_secs=45
 default	-	timeout_secs=30
+```
+
+If the project file has the typo `timeut_secs`, `config list` and `sync` stop with the exit code 78. `doctor config` still runs, and it exits with 78 too:
+
+```text
+$ myapp doctor config
+context: project /repo
+
+No command uses these values until each failure below is fixed:
+user	/home/you/.config/myapp/config.toml:1	editor="nvim"
+user	/home/you/.config/myapp/config.toml:2	timeout_secs=45
+default	-	api_token=<unset>
+user	/home/you/.config/myapp/config.toml:5	log.format="json"
+
+config  FAIL  /repo/.myapp/config.toml:2: unknown key timeut_secs
+
+Next:
+  In /repo/.myapp/config.toml, line 2, correct timeut_secs.
+  To list every key, run: myapp config options
 ```
 
 ### Where each part comes from

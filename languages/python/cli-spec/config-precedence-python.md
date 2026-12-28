@@ -152,7 +152,7 @@ def resolve(context: Context) -> Resolved:
         try:
             value = coerce(key, raw, from_text=from_text)
         except ValueError as error:
-            step = f"Run `{APP} config options {key}` to see what it accepts."
+            step = f"In {origin}, correct {key}."
             problems.append(Problem(origin, None, str(error), step))
         else:
             readings[key].insert(0, Reading(level, origin, value))
@@ -163,18 +163,19 @@ def resolve(context: Context) -> Resolved:
         except FileNotFoundError:
             return
         except tomllib.TOMLDecodeError as error:
-            step = "Correct the TOML syntax at this place."
+            step = f"Correct the TOML syntax of {path}."
             problems.append(Problem(str(path), error.lineno, error.msg, step))
             return
         except (OSError, UnicodeDecodeError):
-            problems.append(Problem(str(path), None, "cannot read the file", "Make it readable."))
+            step = f"Make {path} readable."
+            problems.append(Problem(str(path), None, "cannot read the file", step))
             return
         for key, raw in values.items():
             if key in SETTINGS:
                 add(level, str(path), key, raw)
             else:
-                step = f"Run `{APP} config options` to see the settings."
-                problems.append(Problem(str(path), None, f"{key} is not a setting", step))
+                step = f"In {path}, correct {key}."
+                problems.append(Problem(str(path), None, f"unknown key {key}", step))
 
     project = project_folder(context)
     add_file("user", user_file())
@@ -213,7 +214,7 @@ def load_config(context: Context) -> Config:
 
 ### `myapp/cli.py`
 
-[Config inspection](../../../programming/cli-design/14-config-inspection.md) defines `config list`, `config get`, `config options`, and `doctor config`. This file gives them, and one command that does the work of the program:
+[Config inspection](../../../programming/cli-design/14-config-inspection.md) defines `config list`, `config get`, `config options`, and `doctor config`. This file gives them, and one command that does the work of the program. This program knows a project by its folder, so `--project` takes a folder:
 
 ```python
 """`config list`, `config get`, `config options`, and `doctor config`."""
@@ -230,9 +231,9 @@ import typer
 from myapp.config import (
     SETTINGS,
     TYPES,
+    Config,
     ConfigError,
     Context,
-    Problem,
     Reading,
     Resolved,
     load_config,
@@ -247,20 +248,24 @@ app.add_typer(doctor_app, name="doctor")
 
 General = Annotated[bool, typer.Option("--general", help="Apply no project.")]
 Project = Annotated[Path | None, typer.Option(help="Apply the project in this folder.")]
-TimeoutSecs = Annotated[int | None, typer.Option(help="Set timeout_secs for this call.")]
 Json = Annotated[bool, typer.Option("--json", help="Print JSON.")]
 AllLevels = Annotated[bool, typer.Option("--all-levels", help="Show each level, highest first.")]
 
 
-def fail(message: str) -> typer.Exit:
+SCHEMA_VERSION = 1  # the version of the JSON output
+EX_USAGE = 64
+EX_CONFIG = 78
+
+
+def fail(message: str, code: int) -> typer.Exit:
     typer.echo(f"Error: {message}", err=True)
-    return typer.Exit(1)
+    return typer.Exit(code)
 
 
-def context_of(general: bool, project: Path | None, timeout_secs: int | None) -> Context:
+def context_of(general: bool, project: Path | None, **flags: Any) -> Context:
     if general and project:
-        raise typer.BadParameter("use --general or --project, not both")
-    return Context(general, project, flags=(("timeout_secs", timeout_secs),))
+        raise fail("use --general or --project, not both", EX_USAGE)
+    return Context(general, project, flags=tuple(flags.items()))
 
 
 def shown(key: str, value: Any) -> str:
@@ -284,56 +289,50 @@ def as_dict(key: str, reading: Reading) -> dict[str, Any]:
     }
 
 
-def show(
-    resolved: Resolved,
-    readings: list[tuple[str, Reading]],
-    as_json: bool,
-    problems: list[Problem] | None = None,
-) -> None:
+def as_document(resolved: Resolved, readings: list[tuple[str, Reading]]) -> dict[str, Any]:
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "context": {"project": str(resolved.project) if resolved.project else None},
+        "settings": [as_dict(key, reading) for key, reading in readings],
+    }
+
+
+def show(resolved: Resolved, readings: list[tuple[str, Reading]], as_json: bool) -> None:
     if as_json:
-        project = str(resolved.project) if resolved.project else None
-        document: dict[str, Any] = {
-            "context": {"project": project},
-            "settings": [as_dict(key, reading) for key, reading in readings],
-        }
-        if problems is not None:
-            document["problems"] = [asdict(p) for p in problems]
-        typer.echo(json.dumps(document, indent=2))
+        typer.echo(json.dumps(as_document(resolved, readings), indent=2))
         return
     for key, r in readings:
         typer.echo(f"{r.level}\t{r.origin or '-'}\t{key}={shown(key, r.value)}")
-    for p in problems or []:
-        typer.echo(f"problem\t{p.place}\t{p.message}")
-        typer.echo(f"next\t-\t{p.next}")
 
 
 def in_use(resolved: Resolved) -> list[tuple[str, Reading]]:
     return [(key, levels[0]) for key, levels in resolved.readings.items()]
 
 
-def resolve_valid(context: Context) -> Resolved:
-    """A command that shows values stops when the program itself cannot start."""
+def load_or_exit(context: Context) -> Config:
+    """No command starts on a broken configuration, except `doctor config`."""
     try:
-        load_config(context)
+        return load_config(context)
     except ConfigError as error:
-        raise fail(f"{error}\nRun `myapp doctor config` to see every problem.") from None
-    return resolve(context)
+        message = f"{error}\nRun `myapp doctor config` to see every problem."
+        raise fail(message, EX_CONFIG) from None
 
 
 def require_key(key: str) -> None:
     if key not in SETTINGS:
-        raise fail(f"{key} is not a setting. Run `myapp config options`.")
+        raise fail(f"{key} is not a setting. Run `myapp config options`.", EX_USAGE)
 
 
 @config_app.command("list")
 def config_list(
     general: General = False,
     project: Project = None,
-    timeout_secs: TimeoutSecs = None,
     as_json: Json = False,
 ) -> None:
     """Show each value in use and its source."""
-    resolved = resolve_valid(context_of(general, project, timeout_secs))
+    context = context_of(general, project)
+    load_or_exit(context)
+    resolved = resolve(context)
     show(resolved, in_use(resolved), as_json)
 
 
@@ -343,12 +342,13 @@ def config_get(
     all_levels: AllLevels = False,
     general: General = False,
     project: Project = None,
-    timeout_secs: TimeoutSecs = None,
     as_json: Json = False,
 ) -> None:
     """Show one value and its source."""
     require_key(key)
-    resolved = resolve_valid(context_of(general, project, timeout_secs))
+    context = context_of(general, project)
+    load_or_exit(context)
+    resolved = resolve(context)
     levels = resolved.readings[key]
     show(resolved, [(key, r) for r in (levels if all_levels else levels[:1])], as_json)
 
@@ -377,7 +377,7 @@ def config_options(
             }
         )
     if as_json:
-        typer.echo(json.dumps({"options": options}, indent=2))
+        typer.echo(json.dumps({"schema_version": SCHEMA_VERSION, "options": options}, indent=2))
         return
     for o in options:
         values = "|".join(json.dumps(a) for a in o["accepted"]) or "-"
@@ -389,27 +389,41 @@ def config_options(
 def doctor_config(
     general: General = False,
     project: Project = None,
-    timeout_secs: TimeoutSecs = None,
     as_json: Json = False,
 ) -> None:
-    """Show the values that load, then each problem."""
-    resolved = resolve(context_of(general, project, timeout_secs))
-    show(resolved, in_use(resolved), as_json, resolved.problems)
-    if resolved.problems:
-        raise typer.Exit(1)
+    """Show the context, the values that load, and each problem with its next step."""
+    resolved = resolve(context_of(general, project))
+    problems = resolved.problems
+    if as_json:
+        document = as_document(resolved, in_use(resolved))
+        document["problems"] = [asdict(p) for p in problems]
+        typer.echo(json.dumps(document, indent=2))
+    else:
+        typer.echo(
+            f"context: project {resolved.project}\n" if resolved.project else "context: general\n"
+        )
+        if problems:
+            typer.echo("No command uses these values until each failure below is fixed:")
+        show(resolved, in_use(resolved), as_json=False)
+        typer.echo("" if problems else "\nconfig  OK  every value is valid")
+        for p in problems:
+            typer.echo(f"config  FAIL  {p.place}: {p.message}")
+        if problems:
+            steps = [p.next for p in problems]
+            steps.append("To list every key, run: myapp config options")
+            typer.echo("\nNext:\n" + "\n".join(f"  {step}" for step in steps))
+    if problems:
+        raise typer.Exit(EX_CONFIG)
 
 
 @app.command()
 def sync(
     general: General = False,
     project: Project = None,
-    timeout_secs: TimeoutSecs = None,
+    timeout_secs: Annotated[int | None, typer.Option(help="Set the time limit.")] = None,
 ) -> None:
     """Do the work of the program."""
-    try:
-        config = load_config(context_of(general, project, timeout_secs))
-    except ConfigError as error:
-        raise fail(str(error)) from None
+    config = load_or_exit(context_of(general, project, timeout_secs=timeout_secs))
     typer.echo(f"sync with a timeout of {config.timeout_secs} seconds")
 
 
@@ -449,6 +463,25 @@ $ myapp config get timeout_secs --all-levels
 project	/repo/.myapp/config.toml	timeout_secs=60
 user	/home/you/.config/myapp/config.toml	timeout_secs=45
 default	-	timeout_secs=30
+```
+
+If the project file has the typo `timeut_secs`, `config list` and `sync` stop with the exit code 78. `doctor config` still runs, and it exits with 78 too:
+
+```text
+$ myapp doctor config
+context: project /repo
+
+No command uses these values until each failure below is fixed:
+user	/home/you/.config/myapp/config.toml	editor="nvim"
+user	/home/you/.config/myapp/config.toml	timeout_secs=45
+default	-	api_token=<unset>
+user	/home/you/.config/myapp/config.toml	log_format="json"
+
+config  FAIL  /repo/.myapp/config.toml: unknown key timeut_secs
+
+Next:
+  In /repo/.myapp/config.toml, correct timeut_secs.
+  To list every key, run: myapp config options
 ```
 
 The origin is the file without the line. `tomllib` returns plain values, and `tomlkit` has no public API for the position of a key. The `line` key of `--json` is thus `null`. Only a syntax error has a line, because `TOMLDecodeError` carries it.
