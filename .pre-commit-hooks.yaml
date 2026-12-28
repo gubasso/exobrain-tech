@@ -40,7 +40,7 @@
 # entry. The list stays outside every repository that the scan judges.
 # owner: host (host-tool) the host supplies `exobrain`.
 - id: deny-scan
-  name: no tracked file holds an entry of the deny list
+  name: no scanned file holds an entry of the deny list
   description: deny-scan:scans-the-tracked-files
   language: system
   entry: exobrain deny-scan

@@ -631,7 +631,7 @@ repos:
         pass_filenames: false
         files: '^\.pre-commit-config\.yaml$'
 
-  # --- No tracked file holds an entry of the deny list (system) ---
+  # --- No scanned file holds an entry of the deny list (system) ---
   #
   # The local twin of the hook that .pre-commit-hooks.yaml publishes
   # (`deny-scan:scans-the-tracked-files`). The twin runs the exobrain of
@@ -644,7 +644,7 @@ repos:
     hooks:
       # owner: devshell (project-environment) exobrain is the program of this repository, which cargo builds from the checkout.
       - id: deny-scan
-        name: no tracked file holds an entry of the deny list
+        name: no scanned file holds an entry of the deny list
         language: system
         entry: cargo run --quiet -p exobrain -- deny-scan
         args: [--list, crates/exobrain/tests/fixtures/deny_scan/deny-list.txt, --exclude, crates/exobrain/tests/fixtures/deny_scan/deny-list.txt]

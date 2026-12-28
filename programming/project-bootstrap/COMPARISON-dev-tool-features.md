@@ -126,7 +126,7 @@ Verified: 2026-11-22. mise 2026.10.17, asdf 0.20.2, devbox 0.22.0, Nix 2.34.8, p
 
 ## Scan files for denied names
 
-A command fails when a tracked file of a repository, or a file of a named folder outside git, holds an entry of a list of denied names. The list stays in a file outside the scanned files.
+A command fails when a tracked file of a repository, a file that the call names, or a file of a named folder outside git holds an entry of a list of denied names. The list stays in a file outside the scanned files.
 
 Verified: 2026-12-26. prek 0.6.1.
 
