@@ -20,10 +20,10 @@ The runner is the person or the session that follows this runbook. It opens each
 - The name and the email address that the commits of the new project carry.
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
-- The host tools `git`, `prek`, `sdd` 0.20.2 or newer, Universal Ctags, and an `exobrain` CLI with `exobrain deny-scan`. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
+- The host tools `git`, `prek`, `curl`, `sdd` 0.20.2 or newer, Universal Ctags, and an `exobrain` CLI with `exobrain deny-scan`. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
 
   ```sh
-  for t in git prek sdd exobrain; do command -v "$t" > /dev/null || echo "missing: $t"; done
+  for t in git prek curl sdd exobrain; do command -v "$t" > /dev/null || echo "missing: $t"; done
   ctags --version 2> /dev/null | grep -q '^Universal Ctags' || echo "missing: Universal Ctags"
   ```
 
@@ -517,7 +517,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
 18. Scan the new repository for contamination.
 
-    - On the first run of this step only, record the trunk commit of the scaffold. No role changed a rendered file yet:
+    - On the first run of this step only, record the trunk commit of the scaffold. No role changed a rendered file or a license yet:
 
       ```sh
       git -C ../<new-project> rev-parse HEAD > rendered-commit.txt
@@ -536,6 +536,14 @@ The runner is the person or the session that follows this runbook. It opens each
       ```sh
       echo '--exclude=<path>' >> scan-excludes.txt
       ```
+
+    - If the scan reports the text of a standard license, such as `LICENSE-APACHE`, compare the file with the official text, apart from spaces. For another license than Apache-2.0, take the address from [Contamination](./contamination.md#compare-a-license-with-the-official-text):
+
+      ```sh
+      diff <(curl -fsSL https://www.apache.org/licenses/LICENSE-2.0.txt | tr -s '[:space:]' '\n' | sed '/^$/d') <(tr -s '[:space:]' '\n' < ../<new-project>/<path> | sed '/^$/d')
+      ```
+
+      Expected: no output. Then add the exact path to the list, by the command above, and run the scan again. If it prints a word, the file is not the unchanged text, for example because its copyright line is filled in. Do not add it. Follow [Contamination](./contamination.md#compare-a-license-with-the-official-text). If you put the official text back on this first run, commit it to the trunk, and record the trunk commit again.
 
     If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it.
 
@@ -583,13 +591,13 @@ The runner is the person or the session that follows this runbook. It opens each
 
     - Run the acceptance tests of the new repository. Expected: every test of this slice and of each merged slice passes, and none is a stub, a skip, or an ignored test. The reviewer names each test that still fails, with the later slice of the plan that owns its rule ID.
     - List each behavior that the slice adds, with the rule ID that it satisfies. Expected: no behavior is left without a rule ID, also when the scan prints nothing. A choice of structure traces to the stack sheet.
-    - Make sure that each excluded file is as its tool rendered it:
+    - Make sure that no excluded file changed since its recorded commit, a license included:
 
       ```sh
       sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do { git show "sdd-landed:$f" 2>/dev/null || git -C ../<new-project> show "$(cat rendered-commit.txt):$f"; } | cmp -s - "../<new-project>/$f" || echo "$f"; done
       ```
 
-      Expected: no output. If a tool rendered a listed file again in this slice, follow [Contamination](./contamination.md#the-scan-excludes) before the slice is merged.
+      Expected: no output. If a tool rendered a listed file again in this slice, or the slice replaced a license, follow [Contamination](./contamination.md#the-scan-excludes) before the slice is merged.
 
     - Run the deny-list scan from the workspace:
 

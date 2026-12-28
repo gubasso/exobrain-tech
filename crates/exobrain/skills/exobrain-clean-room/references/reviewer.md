@@ -53,7 +53,7 @@ Check out the slice head in the new repository, and run each check from the work
 
 2. Run the acceptance tests of the new repository on the slice head. Every test of this slice and of each merged slice passes. Name each test that still fails, with the later slice of the plan that owns its rule ID. A failure that no later slice owns fails the slice. In the closing slice, every test passes.
 3. Search the tests for a stub, a skip, and an ignored test, such as `#[ignore]`, `skip`, `todo!`, or `unimplemented!`. The search finds none.
-4. Make sure that each excluded file is as its tool rendered it. The command prints nothing. If a tool rendered a listed file again, the command prints only files of that tool. Then run the check of the tool, and read the diff where `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes", says so. The command:
+4. Make sure that no excluded file changed since its recorded commit. The list holds files that a tool rendered whole, and each license with its unchanged official text. The command prints nothing. If a tool rendered a listed file again, the command prints only files of that tool. Then run the check of the tool. If the slice replaced a license, the command prints only the license. Then compare it with the official text. Read the diff where `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes", says so. The command:
 
    ```sh
    sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do { git show "sdd-landed:$f" 2>/dev/null || git -C ../<new-project> show "$(cat rendered-commit.txt):$f"; } | cmp -s - "../<new-project>/$f" || echo "$f"; done

@@ -62,20 +62,21 @@ The scan runs at three points:
 
 ## The scan excludes
 
-The files that a tool renders hold words of the migration vocabulary. The specs, the skills, and the configuration of sdd hold "original" and "rewrite". The skills of release-kit hold "legacy", and each `flake.lock` holds the key `original`. A scan that reads them fails on a clean repository, and no role can fix a file that its tool owns. `scan-excludes.txt` in the workspace therefore lists such files, one `--exclude=<path>` per line, and each scan of a repository passes the list.
+The files that a tool renders hold words of the migration vocabulary. The specs, the skills, and the configuration of sdd hold "original" and "rewrite". The skills of release-kit hold "legacy", and each `flake.lock` holds the key `original`. A scan that reads them fails on a clean repository, and no role can fix a file that its tool owns. The text of a standard license can hold such a word too. Apache-2.0 holds "original", no tool rendered it, and nobody can reword it. `scan-excludes.txt` in the workspace therefore lists both classes of files, one `--exclude=<path>` per line, and each scan of a repository passes the list.
 
 - For sdd, the list holds each file that the landing installed. It leaves out `AGENTS.md`, `.pre-commit-config.yaml`, and the root `.markdownlint-cli2.jsonc`, which each project edits, and the manifest of sdd, which holds the time of the landing.
 - For another tool, the list holds only the files that the tool rendered whole and that the scan of the scaffold reports.
+- For a standard license, the list holds only a file with the unchanged official text that the scan reports, such as `LICENSE-APACHE`. Before a role adds it, that role [compares it with the official text](#compare-a-license-with-the-official-text).
 
 An excluded file is a hole in the guard as soon as somebody edits it, so these conditions hold:
 
 - The list holds only exact paths. It never holds a folder or a glob.
-- An excluded file stays as its tool rendered it. A role that edits one removes its line first, from the list and from the `args` of the workspace hook, and the scan then reads the file. A role that never writes the workspace asks the spec auditor to remove the line.
-- The spec auditor in the workspace and the reviewer in the new repository compare each listed file with the commit that rendered it. `sdd verify` does not prove it, because it passes when an adopted spec changed.
+- An excluded file stays as its tool rendered it, and a license stays as its official text. A role that edits one removes its line first, from the list and from the `args` of the workspace hook, and the scan then reads the file. A role that never writes the workspace asks the spec auditor to remove the line.
+- The spec auditor in the workspace and the reviewer in the new repository compare each listed file with its recorded commit. `sdd verify` does not prove it, because it passes when an adopted spec changed.
 - The two repositories land the same sdd version. Otherwise, each repository has its own list, as [Two versions of sdd](#two-versions-of-sdd) says.
 - The list stays in the workspace and never enters the new repository.
 
-The comparison reads two commits. For a file of sdd, it reads the tag `sdd-landed` of the workspace. For a file of another tool, it reads the commit of the new repository that `rendered-commit.txt` in the workspace names. At first, that is the trunk commit of the scaffold. The reviewer runs this command in the workspace, and it prints each listed file that differs:
+The comparison reads two commits. For a file of sdd, it reads the tag `sdd-landed` of the workspace. For a file of another tool and for a license, it reads the commit of the new repository that `rendered-commit.txt` in the workspace names. At first, that is the trunk commit of the scaffold. The reviewer runs this command in the workspace, and it prints each listed file that differs:
 
 ```sh
 sed 's/^--exclude=//' scan-excludes.txt | while read -r f; do { git show "sdd-landed:$f" 2>/dev/null || git -C ../<new-project> show "$(cat rendered-commit.txt):$f"; } | cmp -s - "../<new-project>/$f" || echo "$f"; done
@@ -87,23 +88,59 @@ The spec auditor runs this command for the workspace itself:
 git diff --name-only sdd-landed -- $(sed 's/^--exclude=//' scan-excludes.txt)
 ```
 
-A tool can render a listed file again, for example `flake.lock` at an input update. The new file gets a new base in this order, so that an edit of any other listed file never gets one:
+A tool can render a listed file again, for example `flake.lock` at an input update. A role can also replace the copy of a license. The new file gets a new base in this order, so that an edit of any other listed file never gets one:
 
-1. The role that runs the tool commits the output alone.
-2. The reviewer runs the comparison against the old commit. It prints only files of that tool.
-3. The reviewer runs the check of the tool on the new commit, in the new repository. Where a tool has no check, the reviewer reads the diff of the file.
+1. The role that runs the tool commits the output alone. A role that replaces a license commits the license alone.
+2. The reviewer runs the comparison against the old commit. It prints only files of that tool, or only the license.
+3. The reviewer runs the check of the tool on the new commit, in the new repository. Where a tool has no check, the reviewer reads the diff of the file. For a license, the check is the comparison with the official text.
 4. After the reviewer passes the commit and it is on the trunk, the spec auditor writes the trunk commit to `rendered-commit.txt`. The comparison then prints nothing.
 
-A commit of its own proves only which files changed. The check of the tool gives evidence that the tool wrote the bytes:
+A commit of its own proves only which files changed. The check of the tool gives evidence that the tool wrote the bytes, and the check of a license shows that the text is the official one:
 
-| Tool        | Check                                                                                      | What it finds                                                                                                         | What it does not prove                                                                                                                        |
-| ----------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| release-kit | `rk status --check --target "$PWD"`, with no `DRIFT` or `PENDING` line that names the file | A rendered file that differs from what this version of `rk` renders, also when its digest in the manifest changed too | Anything about a file that the project owns, such as a seeded `flake.nix`. The exit code is also 1 for an open setup step, so read the lines. |
-| Nix         | `nix flake archive --no-update-lock-file`, which exits 0                                   | A `flake.lock` that does not match `flake.nix`, and an input whose content does not match its hash                    | That nobody added a key, because Nix ignores an unknown key. Read the diff of the file too.                                                   |
+| Tool                    | Check                                                                                              | What it finds                                                                                                         | What it does not prove                                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| release-kit             | `rk status --check --target "$PWD"`, with no `DRIFT` or `PENDING` line that names the file         | A rendered file that differs from what this version of `rk` renders, also when its digest in the manifest changed too | Anything about a file that the project owns, such as a seeded `flake.nix`. The exit code is also 1 for an open setup step, so read the lines. |
+| Nix                     | `nix flake archive --no-update-lock-file`, which exits 0                                           | A `flake.lock` that does not match `flake.nix`, and an input whose content does not match its hash                    | That nobody added a key, because Nix ignores an unknown key. Read the diff of the file too.                                                   |
+| A license, with no tool | The comparison with [the official text](#compare-a-license-with-the-official-text), with no output | Each word that somebody added, removed, or changed                                                                    | That the project chose this license.                                                                                                          |
 
 A file that the project edits never enters the list. In the scaffold, the runner rewrites the word there. If a tool owns a block of that file, the runner records the edit as the tool allows. If the stack needs the word, such as `legacyPackages` in a flake, the spec auditor tunes the deny list.
 
 The handbook refuses a shorter default vocabulary, because that weakens the guard of every migration.
+
+### Compare a license with the official text
+
+The runner does this comparison in the workspace, before a license enters the list. If a license enters it later, the spec auditor does it. `<official-text>` is the address of the text:
+
+- For Apache-2.0, it is `https://www.apache.org/licenses/LICENSE-2.0.txt`.
+- For another license, it is `https://raw.githubusercontent.com/spdx/license-list-data/main/text/<id>.txt`, the text of the [SPDX license list](https://spdx.org/licenses/), with the SPDX identifier as `<id>`.
+
+The command compares the two texts word by word, so spaces and line breaks do not count:
+
+```sh
+diff <(curl -fsSL <official-text> | tr -s '[:space:]' '\n' | sed '/^$/d') <(tr -s '[:space:]' '\n' < ../<new-project>/<license-file> | sed '/^$/d')
+```
+
+Expected: no output. Each line that it prints is a word that differs. If `curl` prints an error, the command did not read the official text, and it proves nothing.
+
+A license file with a filled-in copyright line is not the unchanged text. For Apache-2.0, the command then prints this:
+
+```text
+1499,1503c1499,1501
+< [yyyy]
+< [name
+< of
+< copyright
+< owner]
+---
+> 2027
+> Ana
+> Silva
+```
+
+The runner then does one of these:
+
+- If the license does not need the line in this file, the runner puts the official text back, and the copyright line goes in another file, such as `NOTICE` or `README.md`. The appendix of Apache-2.0 is a template for the header of a source file, so its text stays as it is. Then the runner repeats the comparison.
+- If the line must stay, the file never enters the list, and the scan reads it. If the scan reports a word of the license, the spec auditor tunes the deny list.
 
 ### Two versions of sdd
 
@@ -122,7 +159,7 @@ If the new repository lands another version, or upgrades its `sdd` during the bu
    git -C ../<new-project> diff-tree -r --root --no-commit-id --name-only <landing-commit> | grep -vxE 'AGENTS\.md|\.markdownlint-cli2\.jsonc|\.pre-commit-config\.yaml|\.spec-driven-docs/manifest\.json' | sed 's/^/--exclude=/' > scan-excludes-new.txt
    ```
 
-2. The runner adds each line for a file of another tool, such as `--exclude=flake.lock`, to that list.
+2. The runner adds each line for a file of another tool or for a license, such as `--exclude=flake.lock`, to that list.
 3. Each scan of the new repository reads `scan-excludes-new.txt`. The hook and the scans of the workspace keep `scan-excludes.txt`.
 4. The reviewer compares each file with the commit in `rendered-commit.txt`, and never with `sdd-landed`:
 

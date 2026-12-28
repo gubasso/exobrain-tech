@@ -11,7 +11,7 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 ## Writes
 
 - The columns `Bundle feature`, `Rule ID`, `Test`, and `State` of `parity-map.md` of the workspace. `$EXOBRAIN_TECH/programming/greenfield-migration/templates/parity-map.md` states each one.
-- `deny-list.txt` of the workspace, tuned, each line of `scan-excludes.txt` to add or to remove, and `rendered-commit.txt`. Record a new commit there only after the reviewer passed it, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
+- `deny-list.txt` of the workspace, tuned, each line of `scan-excludes.txt` to add or to remove, and `rendered-commit.txt`. Record a new commit there, for a rendered file or a license, only after the reviewer passed it, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
 - The wrapper of the source run, in the workspace.
 - The line of this session in `read-log-spec.md` of the workspace, for each of the three parts.
 
@@ -34,7 +34,7 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 3. Compare the feature inventory of `SPEC-program/overview.md` with the parity map and with the specs. Each bundle feature has one row there, each rule ID in it exists in a spec, and each rule ID of a spec is in it. A difference is a finding for the spec writer.
 4. Judge each requirement, each interface contract, and the overview on the abstraction level: it states what a caller sees, never how the program works.
 5. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format.
-6. Make sure that each excluded file is as sdd installed it. The command prints nothing:
+6. Make sure that each excluded file of the workspace is as sdd installed it. The other files of the list, such as a license, are only in the new repository, and the reviewer compares them. The command prints nothing:
 
    ```sh
    git diff --name-only sdd-landed -- $(sed 's/^--exclude=//' scan-excludes.txt)
