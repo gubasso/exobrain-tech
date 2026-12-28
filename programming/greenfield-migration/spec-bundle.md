@@ -1,20 +1,33 @@
 # Spec Bundle
 
-The spec bundle is the written statement of behavior that the new project is built from. The spec writer writes it in the sdd instance of the clean-room workspace, from the source project and the decisions of the operator. Every later role reads the bundle and never the source. [`templates/spec-bundle.md`](./templates/spec-bundle.md) is its skeleton.
+The spec bundle is the written statement of behavior that the new project is built from. The spec writer writes it in the sdd instance of the clean-room workspace, from the source project and the decisions of the operator. Every later role reads the bundle and never the source. [`templates/`](./templates/README.md#the-spec-templates) holds the skeleton of each part.
 
 ## What the bundle holds
 
-- Goals: what the program is for, in one paragraph.
-- Non-goals: what the program never does.
-- A feature inventory: one line per feature, at the level of a resource, a function, or a top-level API. It holds each feature that the operator kept, changed, or added, and says nothing of a dropped one.
 - Behavior requirements in EARS form, each with its stable rule ID and its GIVEN/WHEN/THEN scenarios. EARS, the Easy Approach to Requirements Syntax, phrases each rule with one trigger and one response.
-- The interface contracts of the public API line, one per interface, from `sdd template interface-contract`.
+- The interface contracts of the public API line, one per domain that has a public interface.
+- The goals: the outcomes that a user sees.
+- The non-goals: what the program never does.
+- One feature inventory for the whole program: one line per feature, at the level of a resource, a function, or a top-level API. It holds each feature that the operator kept, changed, or added, and says nothing of a dropped one. Each line names the rule IDs of its feature.
+
+Each part has its own file under `_docs/specs/`:
+
+| File                                  | Holds                                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `SPEC-<domain>.md`                    | The purpose and the requirements of one domain                                           |
+| `SPEC-<domain>/interface-contract.md` | The interface contract of that domain, from `sdd template interface-contract`            |
+| `SPEC-program.md`                     | The purpose and the requirements that hold for the whole program, such as its exit codes |
+| `SPEC-program/overview.md`            | The goals, the non-goals, and the feature inventory of the program                       |
+
+The hooks of sdd hold a spec to two sections, `## Purpose` and `## Requirements`, and reject any other section except `## Unenforced`. The goals, the inventory, and the contracts are therefore companion files. A spec takes the `## Unenforced` table only when no command decides a rule, or a part of it.
+
+The overview holds no rule. A goal or a non-goal that a test can check becomes a requirement too. The rule IDs of the inventory change in the same commit as the specs.
 
 The bundle holds no implementation detail. It names no source identifier, no source path, no source file layout, and no old name. A requirement states what a caller sees, never how the program produces it. The spec writer states the contract of a callee before the contracts of its callers, because a fix to a callee contract otherwise breaks each caller spec.
 
 The specs say what the program does. The plan of the build says how the build gets there. The plan refers to the specs, and the specs never refer to the plan.
 
-The bundle uses the sdd conventions as they are. A requirement carries a `Verify:` line, a schema or a fixture sits in the `SPEC-<domain>/` companion folder of its spec, and the coverage markers `SATISFIES` and `VERIFIES <rule-id>` tie code and tests to rules in the new repository.
+The bundle uses the sdd conventions as they are. A requirement carries a `Verify:` line, a schema or a fixture sits beside the interface contract in the `SPEC-<domain>/` companion folder, and the coverage markers `SATISFIES` and `VERIFIES <rule-id>` tie code and tests to rules in the new repository.
 
 ## The public API line
 
@@ -52,7 +65,7 @@ The decision of each feature, kept, changed, dropped, or added, lives only in th
 The operator keeps the `list` command of the source. The source `jotter` reads `JOTTER_DIR` and writes notes as files with a `.jot` extension. Its `list` command prints one line per note, and a script of its users parses that line.
 
 1. The spec writer reads `jotter list` and its output.
-2. The spec writer writes this requirement in the bundle:
+2. The spec writer writes this requirement in `SPEC-notes.md`:
 
    ```markdown
    ### `notes:list-prints-one-line-per-note` — List prints one line per note
@@ -66,8 +79,9 @@ The operator keeps the `list` command of the source. The source `jotter` reads `
    - THEN stdout holds two lines, `1\t<title>` and `2\t<title>`, and the exit code is 0
    ```
 
-3. The spec writer adds three rows to the name map: `jotter` to `notewell`, `JOTTER_DIR` to `NOTEWELL_DIR`, and `.jot` to `.note`.
-4. The spec auditor reads the requirement. It names no bash function, no source path, and no old name, and it states the line format that the script parses. The auditor accepts it.
+3. The spec writer adds the row `List the notes` to the feature inventory in `SPEC-program/overview.md`, with the rule ID `notes:list-prints-one-line-per-note`.
+4. The spec writer adds three rows to the name map: `jotter` to `notewell`, `JOTTER_DIR` to `NOTEWELL_DIR`, and `.jot` to `.note`.
+5. The spec auditor reads the requirement. It names no bash function, no source path, and no old name, and it states the line format that the script parses. The auditor accepts it.
 
 ## References
 

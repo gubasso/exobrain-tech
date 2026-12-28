@@ -4,7 +4,7 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 
 ## Reads
 
-- The specs in `_docs/specs/` of the new repository.
+- The specs in `_docs/specs/` of the new repository: `SPEC-program/overview.md` first, for the goals and the non-goals. Then `SPEC-program.md` and each spec of the slice, each with its interface contract.
 - The plan of the build, in the folder that the brief names.
 - `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
 - The tests and the code of the new repository.
@@ -22,7 +22,7 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 
 ## Execution
 
-1. Take the slice that the brief names, and read its rules and its tests. When the plan disagrees with the specs, follow the specs and report the difference to the build lead.
+1. Take the slice that the brief names, and read its rules, the interface contracts that they link, and its tests. The merged rules of `SPEC-program.md` hold for the code of the slice too. Build nothing that the overview names as a non-goal. When the plan disagrees with the specs, follow the specs and report the difference to the build lead.
 2. Write code until the tests of the slice pass. Follow the idioms, the layout, and the tools of the new stack.
 3. Implement each behavior in full. Never stub a function, skip a test, or mark a test as ignored to pass.
 4. Name each item by the specs and the idioms of the new stack.

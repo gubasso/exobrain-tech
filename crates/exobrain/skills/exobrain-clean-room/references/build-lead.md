@@ -4,7 +4,7 @@ Hold the second conversation with the operator, write the stack sheet and the pl
 
 ## Reads
 
-- The bundle in `_docs/specs/` of the workspace.
+- The bundle in `_docs/specs/` of the workspace: `SPEC-program/overview.md` first, for the goals, the non-goals, and the feature inventory. Then each spec with its interface contract.
 - `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
 - The specs, the tests, the code, and the docs of the new repository.
 - The `AGENTS.md` in the folder above the plan, where one exists. Open that folder only after the runner says that its scan for the source names printed nothing.
@@ -29,8 +29,8 @@ Run the part that the brief names. Each conversation is free: the operator asks,
 
 ### The design and the plan
 
-1. Agree with the operator on the stack and the structure. Write them in `stack-sheet.md`, and commit it in the workspace.
-2. Write the plan from the specs: the slices, their order, and the rule IDs that each slice delivers. Write each rule ID as a list item that holds only the ID in backquotes.
+1. Read the overview of the bundle. Agree with the operator on a stack and a structure that serve its goals and add nothing that it names as a non-goal. Write them in `stack-sheet.md`, and commit it in the workspace.
+2. Write the plan from the feature inventory and the specs: the slices, their order, and the rule IDs that each slice delivers. Write each rule ID as a list item that holds only the ID in backquotes.
 3. Make sure that every rule ID of the specs is in exactly one slice. The last slice is the closing slice, which adds the acceptance tests to the hooks and CI and has no rule ID.
 4. Use only the words of the new project, in the plan and in its queue item. Say nothing of a source or of a migration.
 5. Correct each finding of the reviewer. Then ask the operator to approve the design and the plan. No code exists before that approval.

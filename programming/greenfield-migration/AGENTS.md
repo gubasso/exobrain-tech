@@ -1,7 +1,7 @@
 ---
 digest-of: programming/greenfield-migration
 last-synced: 2026-12-27
-token-estimate: 2950
+token-estimate: 3100
 ---
 
 # AGENTS
@@ -29,7 +29,7 @@ This tree is the handbook of a clean-room migration. A coding agent moves a proj
 - The new project is full greenfield. It matches each kept feature at the public API line, copies no implementation detail, follows the conventions of its own stack, and writes its docs, specs, and decisions from scratch.
 - The new project takes a new name. The binary name, the configuration paths, and the environment variable prefix follow it, and the bundle states each item only in the new form. The name map in the workspace holds the old forms.
 - The public API line: flags, exit codes, file formats, configuration keys, environment variables, machine output, and error codes are behavior and must match. Prose for humans is free. An item that does not fit the idioms of the new stack can change.
-- The bundle holds goals, non-goals, a feature inventory, EARS requirements with GIVEN/WHEN/THEN scenarios, and an interface contract per interface from `sdd template interface-contract`. It holds no source identifier, no source path, no old name, and no migration mark. The new project never learns that it comes from a migration.
+- The bundle has one part per file. `SPEC-<domain>.md` holds only the purpose and the EARS requirements with GIVEN/WHEN/THEN scenarios, because the hooks of sdd reject another section except `## Unenforced`. `SPEC-<domain>/interface-contract.md` holds the contract, from `sdd template interface-contract`. `SPEC-program.md` holds the rules of the whole program, and `SPEC-program/overview.md` holds the goals, the non-goals, and the one feature inventory. Each role after the spec writer starts with the overview, which holds no rule. The bundle holds no source identifier, no source path, no old name, and no migration mark. The new project never learns that it comes from a migration.
 - Every test is new, in the language of the new stack, written from the bundle by a fresh test writer that never read the source. Each test names its rule ID. The tests land before the first build slice and read the program under test from one generic setting, such as an environment variable for the binary path.
 - The spec auditor runs the new black-box tests against the source program before the build, through a wrapper that applies the name map. A wrong rule takes the return path, and a wrong test goes to the test writer. A failed test of a changed or added feature is an expected difference. A mutation run on the source is optional. No differential run happens during the build.
 - The tests of later slices fail until their code exists. The reviewer requires a pass for this slice and each merged slice, and names the later slice of the plan that owns each test that still fails. The acceptance tests stay outside the hooks and CI until one closing slice adds them, after the operator accepts the program.

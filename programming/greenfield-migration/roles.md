@@ -12,16 +12,24 @@ The skill never lands in the new repository, because its name alone tells the ne
 
 ## What each role reads, writes, and never touches
 
-| Role         | Reads                                                                                                                                   | Writes                                                                                                      | Never touches                                                                                                                                     |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spec writer  | The source project, and the bundle                                                                                                      | The bundle, the decisions of the parity map, the name map, and the first deny list, in the workspace        | The new repository, and the plan                                                                                                                  |
-| Spec auditor | The source project, the bundle, and the new tests                                                                                       | The parity map, the tuned deny list, the scan excludes, and the wrapper of the source run, in the workspace | The code of the new repository. It only runs the new tests and the new program.                                                                   |
-| Build lead   | The bundle, the stack sheet, and the new repository                                                                                     | The stack sheet, in the workspace, and the plan of the build                                                | The source project, every map and list of the workspace, and the specs, the tests, and the code of the new repository                             |
-| Test writer  | The bundle and the stack sheet                                                                                                          | The acceptance tests and the static checks, in the new repository                                           | The source project, every map and list of the workspace, and the feature code                                                                     |
-| Builder      | The bundle, the plan, the stack sheet, the tests, and the code of the new repository                                                    | The code, the docs, and the decision records of one slice of the plan                                       | The source project, the plan, and the workspace except the stack sheet and the read log. The test folder, except to restore it to the slice base. |
-| Reviewer     | The plan, the stack sheet, the deny list with its scan excludes, and the specs, the tests, the code, and the docs of the new repository | A verdict on the plan and on each slice, and its line in the read log                                       | The source project, and every file that it judges                                                                                                 |
+| Role         | Reads                                                                                                                                               | Writes                                                                                                      | Never touches                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spec writer  | The source project, and the bundle                                                                                                                  | The bundle, the decisions of the parity map, the name map, and the first deny list, in the workspace        | The new repository, and the plan                                                                                                                  |
+| Spec auditor | The source project, the bundle, and the new tests                                                                                                   | The parity map, the tuned deny list, the scan excludes, and the wrapper of the source run, in the workspace | The code of the new repository. It only runs the new tests and the new program.                                                                   |
+| Build lead   | The bundle, the stack sheet, and the new repository                                                                                                 | The stack sheet, in the workspace, and the plan of the build                                                | The source project, every map and list of the workspace, and the specs, the tests, and the code of the new repository                             |
+| Test writer  | The bundle and the stack sheet                                                                                                                      | The acceptance tests and the static checks, in the new repository                                           | The source project, every map and list of the workspace, and the feature code                                                                     |
+| Builder      | The bundle, the plan, the stack sheet, the tests, and the code of the new repository                                                                | The code, the docs, and the decision records of one slice of the plan                                       | The source project, the plan, and the workspace except the stack sheet and the read log. The test folder, except to restore it to the slice base. |
+| Reviewer     | The plan, the bundle, the stack sheet, the deny list with its scan excludes, and the specs, the tests, the code, and the docs of the new repository | A verdict on the plan and on each slice, and its line in the read log                                       | The source project, and every file that it judges                                                                                                 |
 
 Every session adds its own line to the read log of the workspace.
+
+The bundle includes its companion files, and each role after the spec writer starts with the overview, `SPEC-program/overview.md`:
+
+- The spec auditor compares its feature inventory with the parity map and with the rule IDs of the specs.
+- The build lead takes the design from its goals and its non-goals, and the slices from its inventory.
+- The test writer learns which features exist. It writes each test from a requirement and its interface contract, never from the overview.
+- The builder learns what the program never does. It also reads `SPEC-program.md` with its interface contract, because each merged rule there holds for every later slice.
+- The reviewer judges the plan and each slice against its goals and its non-goals. It judges the plan from the bundle of the workspace, because that copy is the master and exists before the new repository.
 
 ## Spec writer
 
@@ -40,6 +48,8 @@ The spec auditor does the final review of the bundle before the operator approve
 - The source run: the new black-box tests of the kept features pass against the source program, through the name map.
 
 The auditor returns a wrong rule to the spec writer and a wrong test to the test writer, in the words of the specs. It never changes the specs or the tests.
+
+The auditor makes sure that the feature inventory holds each kept, changed, or added feature once, and that each rule ID of a spec is in it.
 
 The auditor completes the parity map after the spec writer records the decisions. It names the test of each row before the build, and marks each row as proven after the last slice. It also tunes the migration vocabulary of the deny list, and makes sure that each file of the scan excludes is as its tool rendered it. [Tests and the source run](./tests-and-the-source-run.md) states the source run and the optional mutation run.
 
@@ -90,7 +100,7 @@ The reviewer judges each slice and fails it on any of these findings:
 - A test is a stub, a skip, or an ignored test.
 - A file of the scan excludes differs from the commit that rendered it.
 - `exobrain deny-scan`, run from the workspace over the new repository, prints a match.
-- The code, the specs, or the docs do not match the bundle, or do not follow the conventions of the stack sheet.
+- The code or the docs do not match the bundle, or do something that the overview names as a non-goal, or do not follow the conventions of the stack sheet.
 
 The reviewer names each test that still fails, with the later slice that owns it. In the closing slice, every test passes. After that slice is merged, the reviewer runs the close scan over the whole new repository.
 

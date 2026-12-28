@@ -81,7 +81,7 @@ The prior art shows each risk in practice:
 A team migrates `jotter`, a bash CLI that keeps notes, to a Rust CLI named `notewell`.
 
 1. The operator creates `notewell.ws/clean-room/` and lands an sdd instance in it.
-2. A spec-writer session reads `jotter` and lists its eight commands. The operator keeps six of them, changes the output of `jotter list`, and drops `jotter sync`. The session records each decision in the parity map. It then writes the bundle: goals, a feature inventory of seven commands, EARS requirements, and the interface contract of each command. The bundle says `notewell` everywhere.
+2. A spec-writer session reads `jotter` and lists its eight commands. The operator keeps six of them, changes the output of `jotter list`, and drops `jotter sync`. The session records each decision in the parity map. It then writes the bundle: an overview with the goals, the non-goals, and an inventory of seven commands, and for each domain a spec with EARS requirements and an interface contract. The bundle says `notewell` everywhere.
 3. The spec auditor maps each kept or changed command to its bundle feature in the parity map. One kept command, `jotter archive`, has no bundle feature. The auditor sends the bundle back, and the spec writer adds `notewell archive` as a plain feature. The operator approves the bundle.
 4. The deny-list scan over the bundle prints one match, a stray function name of the bash source in a scenario. The spec writer rewrites the scenario in behavior terms, and the scan exits 0.
 5. The operator and a build-lead session agree on Rust and on one crate. The build lead writes the stack sheet and a plan of seven slices, one command per slice, with a closing slice. The operator approves both.

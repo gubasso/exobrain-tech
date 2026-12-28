@@ -7,7 +7,7 @@ The acceptance tests and the static checks of the new project are new, and they 
 Nobody reuses, ports, or mirrors a test of the source project, not even one to one. Every test is new:
 
 - It is written in the language of the new stack. A bash source with a Rust target gets Rust tests.
-- It comes from the English text of the spec bundle only.
+- It comes from the English text of the spec bundle only: a requirement, with the interface contract that it links. The overview holds no rule, so no test comes from it.
 - It checks high-level behavior and APIs only, at the public API line of [Spec bundle](./spec-bundle.md).
 - It names the sdd rule ID that it checks, with a `VERIFIES <rule-id>` marker.
 
@@ -53,7 +53,7 @@ The auditor only runs the source program. It reads nothing across into the new r
 A wrong rule takes the same path before the build and during it. A change of behavior that the operator wants on side 2 takes it too. The build lead then writes the wanted behavior in the words of the specs, and the path starts at step 2:
 
 1. Before the build, the spec auditor returns the failed rule to the spec writer. During the build, the builder stops and reports the rule to the reviewer, and the reviewer returns it to the spec writer. The report describes the gap in the words of the specs.
-2. The spec writer fixes the rule in the workspace. For a change of behavior, the spec writer also records the decision in the parity map. `sdd verify` and `exobrain deny-scan` pass there.
+2. The spec writer fixes the rule in the workspace. For a change of behavior, the spec writer also records the decision in the parity map. If a feature or a rule ID is new or gone, the spec writer updates the feature inventory of `SPEC-program/overview.md` too. `sdd verify` and `exobrain deny-scan` pass there.
 3. The runner repeats the copy of the specs and the scan of the new repository, by [`runbook.md`](./runbook.md). The repeated copy also removes a spec file that the workspace no longer holds.
 4. The test writer fixes the test on the trunk from the new text of the rule.
 5. The spec auditor judges the changed rule, updates its row in the parity map, sets the row to `open`, and repeats the source run.

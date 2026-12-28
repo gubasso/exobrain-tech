@@ -5,7 +5,7 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 ## Reads
 
 - The source project.
-- The bundle in `_docs/specs/` of the workspace, and `name-map.md`.
+- The bundle in `_docs/specs/` of the workspace: `SPEC-program/overview.md` first, then each spec with its interface contract. Also `name-map.md`.
 - The tests of the new repository, which the auditor only runs.
 
 ## Writes
@@ -26,15 +26,16 @@ The runbook calls the auditor three times: for the audit of the bundle, for the 
 ### The audit
 
 1. Make sure that each source feature has a row in `parity-map.md` with a decision. Write the bundle feature and the rule ID of each kept, changed, or added feature, and set `State` to `open`. A feature with no row, no decision, or no bundle feature is a finding for the spec writer. A dropped feature that the bundle still holds is one too.
-2. Judge each requirement on its abstraction level: it states what a caller sees, never how the program works.
-3. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format.
-4. Make sure that each excluded file is as sdd installed it. The command prints nothing:
+2. Compare the feature inventory of `SPEC-program/overview.md` with the parity map and with the specs. Each bundle feature has one row there, each rule ID in it exists in a spec, and each rule ID of a spec is in it. A difference is a finding for the spec writer.
+3. Judge each requirement, each interface contract, and the overview on the abstraction level: it states what a caller sees, never how the program works.
+4. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format.
+5. Make sure that each excluded file is as sdd installed it. The command prints nothing:
 
    ```sh
    git diff --name-only sdd-landed -- $(sed 's/^--exclude=//' scan-excludes.txt)
    ```
 
-5. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. A match is a finding for the spec writer.
+6. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. A match is a finding for the spec writer.
 
 ### The source run
 

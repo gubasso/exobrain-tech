@@ -4,7 +4,9 @@ Judge the plan of the build, one slice of the new repository, or the close of th
 
 ## Reads
 
-- The specs, the tests, the code, and the docs of the new repository.
+- For the plan, the bundle in `_docs/specs/` of the workspace, because that copy is the master and exists before the new repository.
+- For a slice, the specs, the tests, the code, and the docs of the new repository.
+- `SPEC-program/overview.md` of either copy first, for the goals, the non-goals, and the feature inventory. Then each spec with its interface contract.
 - The plan of the build, in the folder that the brief names, and the text of its queue item, where the brief holds one.
 - `stack-sheet.md`, `deny-list.txt`, `scan-excludes.txt`, and `rendered-commit.txt` of the workspace. If the workspace holds `scan-excludes-new.txt`, the new repository landed another version of sdd. Then read that list for the new repository, and compare by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "Two versions of sdd".
 
@@ -33,7 +35,8 @@ Judge the plan before the first slice and after each change of the plan. A findi
    ```
 
 2. Compare the rule IDs of the specs with the rule IDs of the slices, by the command of the runbook. Every rule ID is in exactly one slice.
-3. Read the plan and the queue item in the brief. Each uses only the words of the new project, and says nothing of a source or of a migration.
+3. Compare the plan with the overview. Together, the slices serve each goal, and no slice does what a non-goal names.
+4. Read the plan and the queue item in the brief. Each uses only the words of the new project, and says nothing of a source or of a migration.
 
 ### A slice
 
@@ -59,7 +62,7 @@ Check out the slice head in the new repository, and run each check from the work
    exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>
    ```
 
-6. Read the code and the docs of the slice. They match the specs, and they follow the conventions of the stack sheet.
+6. Read the code and the docs of the slice. They match the specs and the interface contracts, they do nothing that the overview names as a non-goal, and they follow the conventions of the stack sheet.
 
 After the closing slice is merged, run the scan of step 5 once more over the trunk of the new repository.
 

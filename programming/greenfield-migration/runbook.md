@@ -260,11 +260,37 @@ The runner is the person or the session that follows this runbook. It opens each
    You are the spec writer of the clean-room migration in <new-project>.ws/. The source is <source>. Continue with the specs.
    ```
 
+   The spec writer copies the spec templates, and fills them. It never copies one over a file that exists:
+
+   - Copy the spec of the whole program, with its overview:
+
+     ```sh
+     [ -e _docs/specs/SPEC-program.md ] || cp -r "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/specs/SPEC-program{.md,} _docs/specs/
+     ```
+
+     Expected: `ls _docs/specs/SPEC-program` prints `overview.md`.
+
+   - Copy the spec of each domain. `program` is the name of the spec above, so no domain takes it:
+
+     ```sh
+     [ -e _docs/specs/SPEC-<domain>.md ] || cp "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/specs/SPEC-domain.md _docs/specs/SPEC-<domain>.md
+     ```
+
+   - Write the skeleton of the interface contract of each spec with a public interface, `SPEC-program.md` included. `<domain>` is then `program`:
+
+     `````sh
+     mkdir -p _docs/specs/SPEC-<domain> && [ -e _docs/specs/SPEC-<domain>/interface-contract.md ] || sdd template interface-contract | sed '1,/^````markdown$/d; /^````$/,$d' > _docs/specs/SPEC-<domain>/interface-contract.md
+     `````
+
+     Expected: `head -n 1 _docs/specs/SPEC-<domain>/interface-contract.md` prints `# <Domain> interface contract`.
+
+   The spec writer aligns the columns of each table that it fills, because the Markdown linter of the workspace rejects an uneven one. A placeholder that stays fails the hooks too.
+
    The spec writer drafts the specs, shows the behavior with examples, and asks its open questions. The operator corrects them until they are accepted.
 
-   Expected: the bundle is in `_docs/specs/`, in the form of [`templates/spec-bundle.md`](./templates/spec-bundle.md). `name-map.md` is filled, and `read-log.md` has the line of the session. Each commit passes the `deny-scan` hook.
+   Expected: the bundle is in `_docs/specs/`, in the files that [Spec bundle](./spec-bundle.md#what-the-bundle-holds) names. `name-map.md` is filled, and `read-log.md` has the line of the session. Each commit passes the hooks of the workspace.
 
-10. Open a fresh spec-auditor session for the final review of the whole bundle. It makes sure that every source feature has a row. It fills the columns `Bundle feature` and `Rule ID` of `parity-map.md`, and sets `State` to `open`. It judges the abstraction level and the contamination of the bundle.
+10. Open a fresh spec-auditor session for the final review of the whole bundle. It makes sure that every source feature has a row, and that the feature inventory of `SPEC-program/overview.md` matches the specs. It fills the columns `Bundle feature` and `Rule ID` of `parity-map.md`, and sets `State` to `open`. It judges the abstraction level and the contamination of the bundle.
 
     ```text
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the audit.
@@ -290,7 +316,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: each line of the sheet links a path that exists under `$EXOBRAIN_TECH`, and the commit passes the `deny-scan` hook.
 
-13. Write the plan of the build in `<plan-folder>`, in the same conversation. The build lead writes it from the specs and the stack sheet: the slices, their order, and the rule IDs that each slice delivers. See [Roles](./roles.md#the-plan-of-the-build).
+13. Write the plan of the build in `<plan-folder>`, in the same conversation. The build lead writes it from the overview, the specs, and the stack sheet: the slices, their order, and the rule IDs that each slice delivers. See [Roles](./roles.md#the-plan-of-the-build).
 
     - Scan the `AGENTS.md` and the `CLAUDE.md` of `_pending-plans/`, before a session of the build side opens that folder. Many coding agents load them without a request. The scan reads only the source names of the deny list, because ordinary rules hold words of the migration vocabulary:
 
@@ -330,10 +356,14 @@ The runner is the person or the session that follows this runbook. It opens each
     - Compare the rule IDs of the specs with the rule IDs of the slices:
 
       ```sh
-      diff <(git diff --name-only --diff-filter=d sdd-landed HEAD -- '_docs/specs/SPEC-*.md' | xargs grep -hoP '^### `\K[^`]+' | sort) <(find <plan-folder> -type f -exec grep -hoP '^\s*- `\K[a-z0-9-]+:[a-z0-9-]+(?=`$)' {} + | sort)
+      diff <(git diff --name-only --diff-filter=d sdd-landed HEAD -- ':(glob)_docs/specs/SPEC-*.md' | xargs -r grep -hoP '^### `\K[a-z0-9-]+:[a-z0-9-]+(?=`)' | sort) <(find <plan-folder> -type f -exec grep -hoP '^\s*- `\K[a-z0-9-]+:[a-z0-9-]+(?=`$)' {} + | sort)
       ```
 
       Expected: no output, because every rule ID is in exactly one slice.
+
+    - Compare the plan with `_docs/specs/SPEC-program/overview.md`.
+
+      Expected: together, the slices serve each goal, and no slice does what a non-goal names.
 
     - Read the queue item in the brief, if there is one. The reviewer never opens the queue, because the items of other plans can name the source.
 
@@ -377,13 +407,13 @@ The runner is the person or the session that follows this runbook. It opens each
 
 17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, or the read log.
 
-    - Copy each spec file that changed since the last copy:
+    - Copy each spec file and each companion file that changed since the last copy:
 
       ```sh
       git diff --no-renames --name-only --diff-filter=d specs-copied HEAD -- _docs/specs | xargs -r cp --parents -t ../<new-project>
       ```
 
-    - Remove each spec file that the workspace no longer holds:
+    - Remove each of these files that the workspace no longer holds:
 
       ```sh
       git diff --no-renames --name-only --diff-filter=D specs-copied HEAD -- _docs/specs | (cd ../<new-project> && xargs -r rm -f)
@@ -430,7 +460,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it.
 
-19. Open a fresh test-writer session. It reads only the specs and the stack sheet, and it lands the tests on the trunk before the first build slice. See [Tests and the source run](./tests-and-the-source-run.md).
+19. Open a fresh test-writer session. It reads only the specs, with their overview and their interface contracts, and the stack sheet. It lands the tests on the trunk before the first build slice. See [Tests and the source run](./tests-and-the-source-run.md).
 
     ```text
     You are the test writer of the clean-room migration in <new-project>.ws/.

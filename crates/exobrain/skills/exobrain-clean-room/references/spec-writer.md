@@ -1,6 +1,6 @@
 # Task: spec-writer
 
-Hold the first conversation with the operator, and turn the source project and its decisions into the spec bundle of the workspace. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/spec-bundle.md`, with its skeleton `$EXOBRAIN_TECH/programming/greenfield-migration/templates/spec-bundle.md`.
+Hold the first conversation with the operator, and turn the source project and its decisions into the spec bundle of the workspace. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/spec-bundle.md`, with the spec templates that `$EXOBRAIN_TECH/programming/greenfield-migration/templates/README.md` explains.
 
 ## Reads
 
@@ -9,7 +9,11 @@ Hold the first conversation with the operator, and turn the source project and i
 
 ## Writes
 
-- The bundle in `_docs/specs/` of the workspace.
+- The bundle in `_docs/specs/` of the workspace, one part per file:
+  - `SPEC-<domain>.md`: the purpose and the requirements of one domain.
+  - `SPEC-<domain>/interface-contract.md`: the interface contract of that domain.
+  - `SPEC-program.md`: the purpose and the requirements of the whole program.
+  - `SPEC-program/overview.md`: the goals, the non-goals, and the one feature inventory.
 - The columns `Source feature` and `Decision` of `parity-map.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/parity-map.md`.
 - `name-map.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/name-map.md`.
 - The first entries of `deny-list.txt` of the workspace, by the runbook steps that generate them.
@@ -30,13 +34,16 @@ The conversation is free. The operator decides live how to go through the featur
 
 ### The specs
 
-1. Give each name-bearing item its form in the new name, and record the old form beside it in `name-map.md`. The bundle holds only the new form.
-2. Write one EARS requirement per behavior of each kept, changed, or added feature, with a GIVEN/WHEN/THEN scenario, and an interface contract per interface from `sdd template interface-contract`. State what a caller sees, never how the source works. Write nothing of a dropped feature.
-3. Write the contract of a callee before the contracts of its callers.
-4. Show the behavior to the operator with examples, and ask each open question. Correct the specs until the operator accepts them.
-5. Run `sdd verify` and `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. Rewrite each match in behavior terms until the scan exits 0.
-6. Commit in the workspace. The published `deny-scan` hook passes on each commit.
+1. Copy each template to its place, by the commands of `$EXOBRAIN_TECH/programming/greenfield-migration/runbook.md` in the step that writes the specs. Never copy one over a file that exists. Align the columns of each table that you fill, because the Markdown linter rejects an uneven one.
+2. Write the goals and the non-goals in the overview with the operator.
+3. Give each name-bearing item its form in the new name, and record the old form beside it in `name-map.md`. The bundle holds only the new form.
+4. Write one EARS requirement per behavior of each kept, changed, or added feature, with a GIVEN/WHEN/THEN scenario. Write the interface contract of each domain that has a public interface, and link it from a requirement. Add no section to a spec except `## Unenforced`, for a rule that no command decides in full. State what a caller sees, never how the source works. Write nothing of a dropped feature.
+5. Write the contract of a callee before the contracts of its callers.
+6. Give each feature one row in the feature inventory of the overview, with each of its rule IDs. Every rule ID of the specs is in the inventory.
+7. Show the behavior to the operator with examples, and ask each open question. Correct the specs until the operator accepts them.
+8. Stage the specs with `git add _docs/specs`, because the hooks and the scan read only tracked files. Then run `prek run --all-files`, `sdd verify`, and `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. Rewrite each match in behavior terms until the scan exits 0. Correct each other failure until all three pass.
+9. Commit in the workspace. The hooks of the workspace pass on each commit.
 
 ### A wrong rule
 
-The source run or the build can return a wrong rule at any time before the workspace is deleted. Fix it in the workspace, never in the new repository, and repeat steps 5 and 6 of the specs. A change of behavior that the operator wants also arrives here, from the build lead. Record its decision in `parity-map.md` first. The runner then copies the specs again. `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule", states the steps that follow.
+The source run or the build can return a wrong rule at any time before the workspace is deleted. Fix it in the workspace, never in the new repository, and repeat steps 8 and 9 of the specs. If a feature or a rule ID is new or gone, update the feature inventory of the overview in the same commit. A change of behavior that the operator wants also arrives here, from the build lead. Record its decision in `parity-map.md` first. The runner then copies the specs again. `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule", states the steps that follow.
