@@ -1,10 +1,10 @@
 //! `exobrain hooks`: hold the hook revisions of a project to the
 //! reference sets of its exobrain-tech tag.
 //!
-//! `check` reads only local files, and prints its report on stdout. `sync` reads GitHub through
-//! the host `gh`, through the bounded call of the release cache. The set
-//! fetch, the set cache, and the comparison with the sets of a tag serve
-//! `exobrain outdated` too.
+//! `check` reads only local files, and prints its report on stdout. `sync`
+//! reads GitHub through the host `gh`, through the bounded call of the
+//! release cache. The set fetch, the set cache, and the comparison with the
+//! sets of a tag serve `exobrain outdated` too.
 //!
 //! The config parse reads the block style that prek documents and
 //! `prek update` keeps: a top-level `repos:` block sequence whose entries
