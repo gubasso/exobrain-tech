@@ -17,7 +17,7 @@ One-page sanity check before declaring a CLI shippable. If a box is unchecked, f
 
 ## Logging & output
 
-- [ ] Human-facing tools default to human-UX: stdout is command results; stderr carries prompts, progress, warnings, and terse error messages.
+- [ ] Human-facing tools default to human-UX: stdout is command results, the findings of a check included; stderr carries prompts, progress, warnings, and terse error messages.
 - [ ] Human-facing tools default to polished, colorful terminal output; a general CLI offers `--color {auto,always,never}` unless a recorded product constraint forbids that spelling.
 - [ ] Color is resolved once and follows the linked ladder, including active `FORCE_COLOR` winning over active `NO_COLOR` and empty values remaining inert.
 - [ ] JSON, log, and non-terminal output contains no ANSI, cursor control, decorative glyphs, progress, prompts, or table layout.

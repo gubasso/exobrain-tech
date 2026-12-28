@@ -83,7 +83,7 @@ Activation is an OS-string test, not boolean parsing: unset and empty values are
 
 Keep the convention families distinct. FreeBSD [`ls(1)`](https://man.freebsd.org/cgi/man.cgi?query=ls&sektion=1) is the presence-based source for `CLICOLOR` and `CLICOLOR_FORCE`; it does not define the later `CLICOLOR=0` ecosystem behavior. BSD `CLICOLOR_FORCE` still requires a color-capable `TERM`, while `FORCE_COLOR` does not. `TERM=dumb` is a separate portability rule documented by [Command Line Interface Guidelines](https://clig.dev/#colour).
 
-Terminal detection is stream-local. Test `stdout` for a successful result and `stderr` for a diagnostic, progress display, or prompt; never use stdout's terminal state as a proxy for stderr. Do not sniff `CI` or `GITHUB_ACTIONS`: a pipe is already handled by the destination-stream test, while a CI pseudo-terminal remains capable of displaying color.
+Terminal detection is stream-local. Test `stdout` for a result, the findings of a check included, and `stderr` for a diagnostic, progress display, or prompt; never use stdout's terminal state as a proxy for stderr. Do not sniff `CI` or `GITHUB_ACTIONS`: a pipe is already handled by the destination-stream test, while a CI pseudo-terminal remains capable of displaying color.
 
 Carry the resolved choice to every renderer and enforce it at the destination stream, where escapes can be applied or stripped. Renderers must not reread the environment or make their own terminal decision. Multiple detectors in one run are an anti-pattern because they can disagree about environment semantics or inspect different streams.
 
@@ -248,11 +248,12 @@ Inspired by the practices emerging around AI agents debugging from logs ([Observ
 
 What goes where, by event class:
 
-The `stdout`/`stderr` columns are the same for every CLI; only the cell _format_ notes differ by facing category. `stdout` carries the successful result only; errors and warnings always go to `stderr` with a non-zero exit code.
+The `stdout`/`stderr` columns are the same for every CLI; only the cell _format_ notes differ by facing category. `stdout` carries only the result: the result of a successful command, or the findings of a check with a non-zero exit code. Errors and warnings always go to `stderr`, and an error exits with a non-zero code.
 
 | Event / message type       | stdout                                                                  | stderr                                                         | log-file        | log-stderr (`-vv` etc.) |
 | -------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------- | --------------- | ----------------------- |
 | Command result (success)   | Yes — human-UX text, or machine-output JSON (human-facing via `--json`) | No                                                             | No              | No                      |
+| Findings of a check        | Yes — the result of the check, with a non-zero exit code                | No                                                             | No              | No                      |
 | User prompt                | No                                                                      | Yes — human-facing only; machine-facing never prompts          | No              | No                      |
 | Progress bar / spinner     | No                                                                      | Yes, TTY only — human-facing only                              | No              | No                      |
 | Warning reported to caller | No                                                                      | Yes — prose (human-facing) or structured JSON (machine-facing) | Yes             | Yes                     |
@@ -260,6 +261,13 @@ The `stdout`/`stderr` columns are the same for every CLI; only the cell _format_
 | Info-level operation log   | No                                                                      | No                                                             | Yes             | Yes                     |
 | Debug-level call trace     | No                                                                      | No                                                             | Yes             | Yes                     |
 | Trace-level firehose       | No                                                                      | No                                                             | Only if enabled | Yes                     |
+
+The caller decides which row a check takes:
+
+- A check that a caller runs for its findings, such as a linter or a scan, prints them as its result on `stdout`.
+- A check that only guards the next command, such as a tool check at the start of a recipe, reports a missing precondition as an error on `stderr`.
+
+A failure of the check itself, such as a missing input, is an error in both cases. It goes to `stderr`, with an exit code that differs from the code for findings.
 
 ### Anti-patterns
 

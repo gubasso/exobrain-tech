@@ -24,6 +24,7 @@ Language-agnostic CLI design canon: architecture, logging, errors, config, codin
 
 - Three message types: human-UX (human-facing default), machine-output (machine-facing default, human-facing opt-in), and log-messages (both, always). Log-messages default to `$XDG_STATE_HOME/<app>/<app>.log` in structured `key=value` or JSON with no ANSI; the terminal mirror is opt-in.
 - Machine-output does not paginate by default; where output can be large, document `--limit`/`--page`/`--cursor`/`--offset`.
+- Stdout carries only the result. The findings of a check are its result, with a non-zero exit code. A guard of the next command reports a missing precondition as an error on stderr, and so does a check that fails to run.
 - Verbosity: none=warn, `-v`=info, `-vv`=debug, `-vvv`=trace. Human-facing tools default to colorful terminal output; machine modes and non-terminal destinations are undecorated. Resolve presentation once at startup for the actual destination stream: active `FORCE_COLOR` wins over active `NO_COLOR`, and empty values are inert.
 
 ### Error Messages (02)
