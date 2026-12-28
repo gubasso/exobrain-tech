@@ -109,13 +109,14 @@ Corroboration: `nix flake` and `cargo` keep namespaces because their children ge
 
 Once several read-only jobs genuinely exist, naming goes vague fastest, because one word gets stretched over all of them. Pick by **what the command answers**:
 
-| The user asks                                | Subcommand | Returns                                                     |
-| -------------------------------------------- | ---------- | ----------------------------------------------------------- |
-| "What is in this object?"                    | `view`     | A document the tool holds, rendered — deterministic content |
-| "Is this healthy / current / selected?"      | `status`   | Live state: freshness, health, what is active right now     |
-| "What objects are there?"                    | `list`     | An enumeration, one row per object                          |
-| "Everything about this, including internals" | `inspect`  | The debugging view — more than a user normally wants        |
-| "Where did this value come from?"            | `path`     | Which files or sources were consulted                       |
+| The user asks                                | Subcommand | Returns                                                                                    |
+| -------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------ |
+| "What is in this object?"                    | `view`     | A document the tool holds, rendered — deterministic content                                |
+| "Is this healthy / current / selected?"      | `status`   | Live state: freshness, health, what is active right now                                    |
+| "What objects are there?"                    | `list`     | An enumeration, one row per object                                                         |
+| "Everything about this, including internals" | `inspect`  | The debugging view — more than a user normally wants                                       |
+| "Where did this value come from?"            | `path`     | Which files or sources were consulted                                                      |
+| "Which settings exist?"                      | `options`  | Each setting with its type, accepted values, and default ([14](./14-config-inspection.md)) |
 
 **`view` and `status` are the pair worth keeping distinct.** `view` renders content the tool already has; run it twice with no intervening change and the output is identical. `status` reports state that moves on its own — whether a generated file is stale, which profile is active, whether a credential still works. Collapsing them into one command means the output has to grow a section the user did not ask for.
 
