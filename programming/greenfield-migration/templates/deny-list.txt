@@ -10,6 +10,12 @@
 # and it does not match "claim". It also misses "aimList" and "aim2", so give
 # such a name its own entry.
 #
+# The prefix allow: makes a line an exception for one exact name. A match that
+# lies completely inside that name does not count, and each other match on the
+# line still counts. For example, allow:SSH_ORIGINAL_COMMAND keeps the entry
+# "original" in force everywhere else. contamination.md of the handbook, "Allow
+# an exact name", states who adds one and when.
+#
 # This file names the source, so it lives only in the clean-room workspace and
 # never enters the new repository.
 
@@ -17,7 +23,9 @@
 # feature of the new project. The list leaves out "port", which matches
 # "support" and "import", and which is a common word on its own too. The
 # auditor adds a phrase of the word that the bundle cannot hold, such as the
-# name of the source project with "port".
+# name of the source project with "port". For the exact name of another program
+# that holds a word, the auditor keeps the word and adds an allow: line below
+# the words, under a comment that names the program.
 rewrite
 rewritten
 legacy

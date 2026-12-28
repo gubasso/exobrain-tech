@@ -26,7 +26,7 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 
 ## Execution
 
-The reviewer can also name a word of the migration vocabulary inside the name of another program, in a slice. Then tune the list as step 4 of the source run says.
+The reviewer can also name a word of the migration vocabulary inside the name of another program, in a slice. Then add the exception as step 4 of the source run says.
 
 The runbook calls the auditor three times: for the audit of the bundle, for the source run after the test writer landed the tests, and for the close of the parity map after the last slice. Run the part that the brief names.
 
@@ -38,14 +38,14 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 2. Make sure that each source feature has a row in `parity-map.md` with a decision. Write the bundle feature and the rule ID of each kept, changed, or added feature, and set `State` to `open`. A feature with no row, no decision, or no bundle feature is a finding for the spec writer. A dropped feature that the bundle still holds is one too.
 3. Compare the feature inventory of `SPEC-program/overview.md` with the parity map and with the specs. Each bundle feature has one row there, each rule ID in it exists in a spec, and each rule ID of a spec is in it. A difference is a finding for the spec writer.
 4. Judge each requirement, each interface contract, and the overview on the abstraction level: it states what a caller sees, never how the program works. Never return a fact of an outside program in a contract as implementation detail, unless it says how the source uses the program. For each outside program that a contract names, make sure that the contract holds the facts, or that public documentation exists that the build side can read, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The facts of an outside program". A contract that says that it holds every fact must be complete and give no reason. A gap is a finding for the spec writer.
-5. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format.
+5. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. For a word inside the exact name of another program or of the stack, keep the word and add an `allow:` line. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format, and "Allow an exact name" states the rule.
 6. Make sure that each excluded file of the workspace is as sdd installed it. The other files of the list, such as a license, are only in the new repository, and the reviewer compares them. The command prints nothing:
 
    ```sh
    git diff --name-only sdd-landed -- $(sed 's/^--exclude=//' scan-excludes.txt)
    ```
 
-7. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. A match is a finding for the spec writer.
+7. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. For a match inside the exact name of another program or of the stack, return to step 5. Each other match is a finding for the spec writer.
 8. Commit `parity-map.md`, `deny-list.txt`, and `scan-excludes.txt` by path, as the general rules of the skill say, right after each edit. Never commit a spec or `name-map.md`. The spec writer writes `parity-map.md` too, so take turns: start an edit only when `git status --short -- parity-map.md` prints nothing.
 9. Compare the bundle with the judged commit, before the verdict and after each correction:
 
@@ -63,7 +63,7 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 2. Write a wrapper of the source program in the workspace, which applies `name-map.md`: each new name maps to its old form. If the source commands live things on the host, such as sessions, services, containers, or remote systems, the wrapper starts it in isolation.
 3. Prove that isolation before the first test, by `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The isolation of the source". Make sure, with a host tool and without the source program, that a live thing exists. Then run one harmless command through the isolation that shows the live thing if the isolation fails. Without the proof, run nothing of the source.
 4. Settle each match of the deny-list scan that the brief holds, before the first test runs. It comes from the tests that landed:
-   - For a word of the migration vocabulary inside the name of another program or of the stack, tune `deny-list.txt` by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list".
+   - For a word of the migration vocabulary inside the name of another program or of the stack, add an exception to `deny-list.txt` by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "Allow an exact name".
    - For a source name, judge it first. If any program can use the name, delete its entry. If it is distinctive, keep it, and give the runner the file and the line. The test writer then picks another name.
    - Commit `deny-list.txt` by path. Then run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>`, and report each match that remains.
 5. Write the test of each row in the `Test` column of `parity-map.md`. A row with a rule ID and no test returns to the test writer, unless the `Verify:` line of each of its rules names a reviewer and no command. For such a row, judge first whether a test can decide the rule. If it can, return the rule to the spec writer for a testable line. If not, write `reviewer` with no backquotes in the cell. For a kept feature, compare the rule with the source by reading. A difference takes step 7. Without one, write `reviewer: read` with `<path>:<line>` in backquotes.

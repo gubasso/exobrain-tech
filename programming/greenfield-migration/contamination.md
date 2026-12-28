@@ -4,7 +4,7 @@ Contamination is any trace of the source project in the bundle or in the new rep
 
 ## The deny list
 
-The deny list holds the words that must never appear in the bundle or in the new repository. [`templates/deny-list.txt`](./templates/deny-list.txt) states the format: one case-insensitive fixed string per line, `#` for a comment, and a blank line skipped. An entry also matches inside a longer word. The prefix `word:` makes an entry match only as a whole word.
+The deny list holds the words that must never appear in the bundle or in the new repository. [`templates/deny-list.txt`](./templates/deny-list.txt) states the format: one case-insensitive fixed string per line, `#` for a comment, and a blank line skipped. An entry also matches inside a longer word. The prefix `word:` makes an entry match only as a whole word. The prefix `allow:` makes a line an exception, as [Allow an exact name](#allow-an-exact-name) says.
 
 A script generates the first list from the source:
 
@@ -22,9 +22,35 @@ A whole-word entry matches where no letter and no digit touches it. An underscor
 - It does not match `claim`, `aiming`, or `aim2`.
 - It also misses a camel-case name such as `aimList`. Give each name that it misses, such as `aimList` or `aim2`, its own entry.
 
-The list carries the migration vocabulary by default: rewrite, legacy, original, source project, and their kin. A short word such as port matches support, and it is a common word on its own too, so it enters only inside a phrase. The spec auditor tunes that part, because a word like "migration" can be a real feature of the new project, for example in a database tool.
+The list carries the migration vocabulary by default: rewrite, legacy, original, source project, and their kin. A short word such as port matches support, and it is a common word on its own too, so it enters only inside a phrase. The spec auditor deletes a word of that part only when it is a real feature of the new project, as "migration" can be in a database tool.
 
 The deny list names the source, so it never enters the new repository. It lives in the workspace and goes when the workspace goes.
+
+### Allow an exact name
+
+A word of the migration vocabulary can stand inside a name that another program or the stack fixes, such as `SSH_ORIGINAL_COMMAND` of OpenSSH. No role can reword such a name. The list then takes an exception: the prefix `allow:` with the exact name, below a comment that names the program.
+
+```text
+# OpenSSH sets this variable for a forced command.
+allow:SSH_ORIGINAL_COMMAND
+```
+
+A match that lies completely inside an occurrence of the exact text does not count. The text occurs only where no letter and no digit touches it, as for a whole-word entry. Each other match on the line still counts. With the entry `original` and this exception, the scan reports only the second of these lines:
+
+```text
+SSH_ORIGINAL_COMMAND
+SSH_ORIGINAL_COMMAND  # the original way
+```
+
+These rules bind each exception:
+
+- Only the spec auditor adds it.
+- It holds one exact name that another program or the stack fixes. It never holds a common phrase or a source name.
+- A comment line directly above it names the program.
+- It stands above the line `# Source names`, so a scan that reads only the source names does not read it.
+- The bare word stays in the list.
+
+A correct sentence can hold such a word in the words of its writer, such as "Returns the original input". It gets no exception, and the writer rewords it.
 
 ### Tune a long deny list
 
@@ -33,7 +59,7 @@ A source can give more than a thousand names, and nobody reads such a list well 
 - Is the name distinctive? Keep it. `jot_index` and `NoteStore` say where they come from.
 - Can any program use the name? Delete it. Examples are `run`, `src`, `README.md`, and `parse_args`. The name of a test function that holds only plain words, such as `test_adds_a_note`, is common too.
 
-The line `# Source names` of the list splits the migration vocabulary above it from the source names below it. The scan of the shared rules beside the plan reads only the names, so a source name above the line escapes that scan. If the line is missing, the scan has no entry to match, and it exits 2.
+The line `# Source names` of the list splits the migration vocabulary and the exceptions above it from the source names below it. The scan of the shared rules beside the plan reads only the names, so a source name above the line escapes that scan. If the line is missing, the scan has no entry to match, and it exits 2.
 
 A short name is no reason to delete an entry, because `word:<name>` keeps it out of longer words.
 
@@ -103,7 +129,7 @@ A commit of its own proves only which files changed. The check of the tool gives
 | Nix                     | `nix flake archive --no-update-lock-file`, which exits 0                                           | A `flake.lock` that does not match `flake.nix`, and an input whose content does not match its hash                    | That nobody added a key, because Nix ignores an unknown key. Read the diff of the file too.                                                   |
 | A license, with no tool | The comparison with [the official text](#compare-a-license-with-the-official-text), with no output | Each word that somebody added, removed, or changed                                                                    | That the project chose this license.                                                                                                          |
 
-A file that the project edits never enters the list. In the scaffold, the runner rewrites the word there. If a tool owns a block of that file, the runner records the edit as the tool allows. If the stack needs the word, such as `legacyPackages` in a flake, the spec auditor tunes the deny list.
+A file that the project edits never enters the list. In the scaffold, the runner rewrites the word there. If a tool owns a block of that file, the runner records the edit as the tool allows. If the stack fixes a name that holds the word, such as `legacyPackages` in a flake, the spec auditor [adds an exception](#allow-an-exact-name).
 
 The handbook refuses a shorter default vocabulary, because that weakens the guard of every migration.
 
