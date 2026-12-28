@@ -561,7 +561,7 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the source run.
     ```
 
-    Expected: every row of `parity-map.md` with a rule ID names a test and the way that judged it. For a kept feature, the test passes against the source program, a command shows the behavior, or the auditor compares the rule with the source by reading. A changed or added feature can take `expected difference`. See [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row).
+    Expected: every row of `parity-map.md` with a rule ID names a test and the way that judged it, except a row that the operator accepts below. For a kept feature, the test passes against the source program, a command shows the behavior, or the auditor compares the rule with the source by reading. A changed or added feature can take `expected difference`. See [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row).
 
     - Count the rows of each way, and find each row with none:
 
@@ -569,7 +569,7 @@ The runner is the person or the session that follows this runbook. It opens each
       sed 's/\\|//g' parity-map.md | awk -F' *[|] *' '$3 !~ /^(kept|changed|added)/ { next } { w = $6; sub(/^`[^`]*`(, *`[^`]*`)*/, "", w); k = "no way" } w == ": passed" { k = "passed" } w ~ /^: command `.+`$/ { k = "command" } w ~ /^: read `.+:[0-9]+`$/ { k = "read" } w == ": expected difference" && $3 != "kept" { k = "expected difference" } { n[k]++ } k == "no way" { print NR ": " $0 } END { for (k in n) print k ": " n[k] }'
       ```
 
-      Expected: one count for each way in use, and no `no way` line, for example:
+      Expected: one count for each way in use, and no `no way` line except for an accepted row, for example:
 
       ```text
       passed: 9
@@ -578,7 +578,18 @@ The runner is the person or the session that follows this runbook. It opens each
       expected difference: 3
       ```
 
-      The order of the lines can differ. Each row that the command prints has no way, or a cell in another form. Correct the form. If no way works for the row, the operator decides on it before step 21.
+      The order of the lines can differ. Each row that the command prints has no way, or a cell in another form. Correct the form. A `no way` line is correct only for a row whose rule ID stands in `accepted-limits.md`.
+
+    - If no way works for a row, the operator decides on it before step 21. If the operator accepts the row, the runner adds its line to `accepted-limits.md`. The command also creates the file if step 12 did not. See [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row).
+
+      ```sh
+      cat >> accepted-limits.md <<'EOF'
+      - `<rule-id>`: no way of the source run shows it. The operator accepts it, because <reason of the operator>.
+      EOF
+      git add accepted-limits.md && git commit -m "chore: record the accepted limits" -- accepted-limits.md
+      ```
+
+      Expected: the commit passes, and `git show --stat` names only `accepted-limits.md`.
 
     - If a row has no test, return to step 19 with the row in the words of the specs.
     - If a test stops before its assertion, the auditor makes sure that the wrapper is not the cause. The row then takes another way.

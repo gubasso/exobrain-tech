@@ -72,6 +72,8 @@ A test can stop before its assertion, because the isolated source cannot do a st
 
 If the command or the reading shows that the source does something else, the rule or the test is wrong, and it takes the return path. If neither way works, the row is a finding for the operator, who decides on it before the build.
 
+If the operator accepts the row, its `Test` cell keeps the test ID alone. The runner records the rule ID and the reason in `accepted-limits.md`, in the form that [Contamination](./contamination.md#the-rules-of-the-host) gives. If the rule or its test changes later, the runner removes the line, and the next source run judges the row again.
+
 The auditor records the way in the `Test` cell of the parity map, after the test ID. The map lives only in the workspace, so the command and the place never reach the build side. The strongest way comes first:
 
 | `Test` cell                             | Meaning                                                                                                      |
@@ -80,14 +82,14 @@ The auditor records the way in the `Test` cell of the parity map, after the test
 | `` `<test id>`: command `<command>` ``  | The command showed the behavior in the isolated copy.                                                        |
 | `` `<test id>`: read `<path>:<line>` `` | The auditor compared the rule and the test with this place in the source.                                    |
 | `` `<test id>`: expected difference ``  | The source lacks the behavior that a changed or added feature decides. A kept feature never takes this form. |
-| `` `<test id>` ``                       | No way yet.                                                                                                  |
+| `` `<test id>` ``                       | No way judged the row. After the source run, this is correct only for a row that the operator accepted.      |
 
 - The backquotes around each test ID, command, and place are part of the form. A pipe in a command is written `\|`.
 - A row with several tests names them all, with a comma between them. The lowest line of the table that fits one of them counts for the row.
 - If the test of a changed or added feature stops before its assertion, the auditor shows the decided difference by a command or by reading. A rule of a changed feature that the source already follows takes one of the three ways.
 - When a rule or its test changes, its row goes back to the test ID alone until the next source run.
 
-The report of the source run counts each way apart, with the command of step 20 of [`runbook.md`](./runbook.md). It never calls a row shown by a command or compared by reading a pass.
+The report of the source run counts each way apart, with the command of step 20 of [`runbook.md`](./runbook.md). It never calls a row shown by a command or compared by reading a pass. It names each accepted row apart too.
 
 A test that stopped before its assertion proved nothing about itself. It can be wrong, and then it fails in the build on correct code. The builder reports it, and it goes to the test writer as any wrong test does.
 

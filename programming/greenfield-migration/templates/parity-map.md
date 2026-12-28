@@ -13,7 +13,7 @@ Write a pipe inside a cell as `\|`, also inside backquotes, such as `list \| hea
   - `: command` and the command in backquotes, if a direct command showed the behavior.
   - `: read` and `<path>:<line>` in backquotes, if the auditor compared the rule and the test with the source by reading.
   - `: expected difference` for a changed or added feature only.
-- A test ID alone means that no way judged the row yet. When the rule or the test changes, the auditor takes the way out again.
+- A test ID alone means that no way judged the row. After the source run, that is correct only for a row that the operator accepted and that `accepted-limits.md` records. When the rule or the test changes, the auditor takes the way out again.
 - After the last slice, a fresh spec-auditor session runs every test on the new program, and sets `State` to `proven` where the tests of the row pass.
 
 The workspace is deleted only when no row is `open`.

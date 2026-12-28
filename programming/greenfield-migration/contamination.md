@@ -185,6 +185,12 @@ If the sessions can work without a rule that shows the source, the operator leav
 - <path of the rule>: shows <what it shows of the source>. The sessions need it, because <reason>.
 ```
 
+The file also holds each row of the parity map that no way of the source run shows and that the operator accepts, by [The ways of a kept row](./tests-and-the-source-run.md#the-ways-of-a-kept-row). The runner writes one line per rule ID:
+
+```text
+- `<rule-id>`: no way of the source run shows it. The operator accepts it, because <reason of the operator>.
+```
+
 The file can name the source, so no role of the build side reads it, and no brief and no line of `read-log-build.md` speaks of it. It never enters the new repository, and it goes when the workspace goes.
 
 Three rules of the skill hold in every migration, so their presence tells a session nothing:
