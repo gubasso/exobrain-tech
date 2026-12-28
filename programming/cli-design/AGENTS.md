@@ -99,5 +99,5 @@ Language-agnostic CLI design canon: architecture, logging, errors, config, codin
 
 ## Maintenance Notes
 
-- Chapters 07 (CLI wrapper design) and 09 (testing & quality) are subdirectories; load them directly.
+- Chapters 07 (CLI wrapper design) and 09 (testing & quality) are subdirectories; load them directly. The place, the cost, and the kind of each test, linter, or other check are in `../testing/check-classification.md`.
 - Language-specific specs (`rust/cli-spec/`, `python/cli-spec/`, `bash/cli-spec/`) apply these principles to concrete ecosystems. Regenerate when the shelf's knowledge changes.

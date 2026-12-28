@@ -32,6 +32,8 @@ Decision rule: CLI/library → pyramid; service orchestrating I/O → trophy; mi
 - **Compile-fail / typestate** — only when a typestate API exists.
 - **E2E** — whole product against real systems. pre-push where the host can run it; CI-only only as a listed exception.
 
+[Tests, linters, and other checks](./check-classification.md) gives each tier its place and its cost.
+
 ## Test-structure vocabulary
 
 - **FIRST**: Fast, Independent, Repeatable, Self-validating, Timely.

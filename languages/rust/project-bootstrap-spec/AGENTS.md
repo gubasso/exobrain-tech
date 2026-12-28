@@ -21,6 +21,7 @@ Rust binding of the general `programming/project-bootstrap/` shelf: the once-per
 - **Quality gates:** `rustfmt` (non-negotiable formatter, `cargo fmt --check`, `rustfmt.toml` only to deviate from defaults); `clippy` with warnings denied (`cargo clippy --all-targets --all-features -- -D warnings`, plus crate-level `#![deny(...)]` or a `[lints]` table); `cargo audit` (fails on RUSTSEC advisories) and `cargo deny check` (advisories + license + source-ban policy) as the security baseline, both run in CI. Wire `cargo fmt --check` and `cargo clippy` into pre-commit so failures surface locally in seconds.
 - **CLI kind:** on the buildable, gated crate, layer in order — (1) directory & crate layout (binary/library split, module tree), (2) argument parsing & subcommands (e.g. `clap`), (3) error handling (consistent error type + exit-code strategy), (4) logging (structured, level-controlled), (5) configuration (file + env + flag precedence). This file owns only the bootstrap-time _ordering_ and delegates every detail to `../cli-spec/`.
 - **Publishing is out of scope:** publish-readiness (`cargo publish --dry-run`, metadata completeness) and binary distribution (installers, `cargo-binstall`) are later-phase work. Bootstrap stops at a crate that builds, formats, lints, and audits clean.
+- Place, cost, and kind of each test, linter, or other check: `../../../programming/testing/check-classification.md`.
 
 ## Maintenance Notes
 

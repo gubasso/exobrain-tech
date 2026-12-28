@@ -2,6 +2,8 @@
 
 The Zig concretion of the general [quality gates](../../../programming/project-bootstrap/04-quality-gates.md) and [security baseline](../../../programming/project-bootstrap/06-security-baseline.md) chapters.
 
+Before you add a test, a linter, or another check, [give it a place, a cost, and a kind](../../../programming/testing/check-classification.md).
+
 Zig's tooling is deliberately minimal: the formatter and the test runner ship **inside the compiler**, so there is almost nothing to install and no third-party linter to wire up. Do not reach for external Zig linters — the canonical gates below are the built-ins.
 
 ## Formatter — `zig fmt`

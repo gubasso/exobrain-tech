@@ -2,6 +2,8 @@
 
 The C concretion of the general [quality gates](../../../programming/project-bootstrap/04-quality-gates.md) and [security baseline](../../../programming/project-bootstrap/06-security-baseline.md) chapters. C has no single bundled toolbox, so wire each gate explicitly.
 
+Before you add a test, a linter, or another check, [give it a place, a cost, and a kind](../../../programming/testing/check-classification.md).
+
 ## Formatter — `clang-format`
 
 `clang-format` is the standard formatter. Commit a `.clang-format` (start from a named base style, e.g. `BasedOnStyle: LLVM`) and enforce in CI:

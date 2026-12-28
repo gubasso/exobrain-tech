@@ -2,6 +2,8 @@
 
 The CSS concretion of the general [quality gates](../../../programming/project-bootstrap/04-quality-gates.md) chapter.
 
+Before you add a test, a linter, or another check, [give it a place, a cost, and a kind](../../../programming/testing/check-classification.md).
+
 ## Linter — `stylelint`
 
 `stylelint` is the standard CSS/SCSS linter. Extend `stylelint-config-standard` (or `stylelint-config-standard-scss` for Sass) as the baseline, and add `stylelint-order` if you enforce declaration ordering. Enforce in CI with:

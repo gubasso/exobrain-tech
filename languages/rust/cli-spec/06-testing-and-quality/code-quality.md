@@ -21,6 +21,8 @@
 
 pre-commit builds the `cargo-machete` hook from its upstream repository. The devshell supplies every other tool, and CI repeats the hook stages in it. A scheduled CI job is outside the push rule and is listed, as [05 — CI](../../../../programming/project-bootstrap/05-ci.md#ci-only-checks) says.
 
+Before you add a tool to this stack, [give its check a place, a cost, and a kind](../../../../programming/testing/check-classification.md).
+
 ## Complexity metrics with `rust-code-analysis`
 
 [`rust-code-analysis`](https://github.com/mozilla/rust-code-analysis) (Mozilla) is the most comprehensive complexity analysis tool for Rust. It computes per-function metrics:

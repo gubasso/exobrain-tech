@@ -2,6 +2,8 @@
 
 The Nix concretion of the general [quality gates](../../../programming/project-bootstrap/04-quality-gates.md) chapter, for a flake that is the deliverable. Formatting, linting, and dead-code detection over the Nix code itself, all gated by `nix flake check`.
 
+Before you add a test, a linter, or another check, [give it a place, a cost, and a kind](../../../programming/testing/check-classification.md).
+
 ## Formatter — `nixpkgs-fmt` or `alejandra`
 
 Pick one canonical formatter and expose it as `formatter.<sys>` so `nix fmt` uses it:

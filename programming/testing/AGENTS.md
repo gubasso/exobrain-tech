@@ -8,9 +8,13 @@ token-estimate: 600
 
 ## Scope
 
-Testing principles, anti-pattern catalog, per-language tool matrix, and output templates for the `test-review` skill.
+Testing principles, anti-pattern catalog, per-language tool matrix, and output templates for the `test-review` skill. The directory also classifies linters, formatters, type checkers, and security scans, beside the tests.
 
 ## Key Points
+
+### Place, Cost, and Kind of a Check
+
+- Before you design a test suite, or add a test, a linter, or a Git hook, read `check-classification.md`. It says where each check runs, what it costs, and how to classify it.
 
 ### Non-Negotiable Principles
 

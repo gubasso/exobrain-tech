@@ -12,13 +12,13 @@ Each project uses its native package managers, lock files, build tools and test 
 
 ## Checks
 
-Each project runs prek with hooks that it owns and check commands that it can reuse. Every check carries three independent labels:
+Each project runs prek with hooks that it owns and check commands that it can reuse. Every check carries three labels:
 
-- Location: local, CI, or both.
-- Effort: exactly one of cheap and expensive.
+- Place: local, CI, or both.
+- Cost: exactly one of cheap and expensive.
 - Semantic kind: unit test, integration test, end-to-end test, lint, formatting, type check, security scan, or another explicit name.
 
-A developer can bypass a local hook, so protected landing relies on trusted server authorization and on CI. A cheap check can run at pre-commit, at pre-push and in CI. An expensive or network-heavy check runs in CI, and a developer can run it locally on demand. The effort of a semantic kind differs from project to project. [Check classification](../../workflows/check-classification.md) holds the model.
+A developer can bypass a local hook, so protected landing relies on trusted server authorization and on CI. A cheap check runs at pre-commit, and an expensive or network-heavy check runs at pre-push. CI repeats both stages, except for a hook that a [hook scope](../../programming/project-bootstrap/04-quality-gates.md#hook-scopes) limits to one runtime. The cost of a semantic kind differs from project to project. [Tests, linters, and other checks](../../programming/testing/check-classification.md) holds the model.
 
 ## Git and releases
 

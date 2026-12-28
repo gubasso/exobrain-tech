@@ -21,6 +21,7 @@ R binding of the general `programming/project-bootstrap/` shelf: the once-per-pr
 - **Package kind:** fill `DESCRIPTION`; source under `R/` (one topic per file, `use_r()` makes file
   - test stub); document with `roxygen2` `#'` blocks → `devtools::document()` generates `man/*.Rd` and `NAMESPACE` (never hand-edit those); `devtools` inner loop `load_all`/`document`/`test`/`check`; optional `use_vignette()`. Stops at a package that loads, docs, tests, lints, and `R CMD check`s clean.
 - **Analysis kind:** lock env first (`renv::init` + `snapshot`); conventional dirs `data-raw/` (immutable inputs, read-only), `R/`/`scripts/`, `output/` (git-ignored); declare the pipeline with `targets` in `_targets.R` (`tar_make()` re-runs only stale steps); author a Quarto `.qmd` / R Markdown `.Rmd` report as the terminal target; CI runs `renv::restore()` then `tar_make()`/render. No `R CMD check`. Stops at a pipeline that restores and runs green from the lockfile.
+- Place, cost, and kind of each test, linter, or other check: `../../../programming/testing/check-classification.md`.
 
 ## Maintenance Notes
 

@@ -21,6 +21,7 @@ Bash binding of the general `programming/project-bootstrap/` shelf: the once-per
 - **Quality gates:** `shfmt` formats (`shfmt -d -i 2 -ci -sr .`, `-d` diffs and exits non-zero); `shellcheck` lints, non-negotiable (`shellcheck -S style ...`), warnings as errors, silence only with inline `# shellcheck disable=SCxxxx` plus a why-comment. ShellCheck is _also_ the security gate (flags injection-prone patterns: unquoted expansion, `eval` on input, word-splitting). `bats-core` tests, one `.bats` per subcommand/unit, hermetic (no network, `mktemp` temp dirs).
 - **Gate wiring:** wire `shfmt -d`, `shellcheck`, `bats` into pre-commit and expose the same three as task-runner recipes (`fmt`, `lint`, `test`) so CI and local run one command each.
 - **CLI kind (bootstrap-time ordering):** layout (`bin/<name>` shim → `lib/loader.sh` → `lib/core.sh` → `main "$@"`, one function per file) → arg parsing via the `getopts` builtin (portable, no dependency; long options via a hand-rolled `case` loop) → subcommands (dispatch first non-flag arg via `case`, each with its own `getopts`) → `usage()` on `-h`/no-args/parse-errors (to stderr, non-zero) → config precedence (file + env + flag) using XDG paths.
+- Place, cost, and kind of each test, linter, or other check: `../../../programming/testing/check-classification.md`.
 
 ## Maintenance Notes
 

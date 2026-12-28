@@ -15,6 +15,8 @@ Testing strategy, per-language tooling, regression safeguards, and code quality 
 
 Read in this order: strategy first (principles), then tools (implementation), then safeguards (workflow), then quality tools (structural gates).
 
+To decide where a test, a linter, or another check runs and what it costs, read [Tests, linters, and other checks](../../testing/check-classification.md).
+
 ## When you need this chapter
 
 - You are setting up tests for a new CLI project.

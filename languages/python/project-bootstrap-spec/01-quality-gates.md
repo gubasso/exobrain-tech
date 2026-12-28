@@ -2,6 +2,8 @@
 
 The Python concretion of the general [quality gates](../../../programming/project-bootstrap/04-quality-gates.md) and [security baseline](../../../programming/project-bootstrap/06-security-baseline.md) chapters. The configuration of each tool lives in `pyproject.toml`. Each tool has one owner, as [03 — Who owns each dependency](../../../programming/project-bootstrap/03-local-dev-environment.md#who-owns-each-dependency) says: a tool that only a hook runs is pinned in `.pre-commit-config.yaml`, and the test suite is a dev dependency in `pyproject.toml`. A script without a project takes its configuration and its hooks from [A single Python script](../single-script.md#the-configuration).
 
+Before you add a test, a linter, or another check, [give it a place, a cost, and a kind](../../../programming/testing/check-classification.md).
+
 ## Formatter + linter — `ruff`
 
 `ruff` is the modern default: one fast tool that both formats and lints, replacing the older black + flake8 + isort stack. Configure it under `[tool.ruff]`. Its hooks run:

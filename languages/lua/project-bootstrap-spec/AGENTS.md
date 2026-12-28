@@ -18,6 +18,7 @@ Lua binding of the general `programming/project-bootstrap/` shelf: the once-per-
 - **Version pin + Nix:** pin the interpreter and tooling (`luarocks`, `stylua`, `luacheck`, `busted`) in the Nix devShell so local and CI share one runtime; the devShell hosts the chosen `lua`/`luajit` and puts LuaRocks on `PATH` (`nix/02-per-project-devshell`).
 - **Quality gates:** `stylua` (formatter; `.stylua.toml` only to deviate from defaults; enforce `stylua --check .`), `luacheck` (linter; `.luacheckrc` declaring `std` matched to the chosen runtime, e.g. `lua54`/`luajit`/`min`, plus allowed globals; `luacheck .`), `busted` (test runner; specs under `spec/`). `busted` and `luacheck` are themselves rocks — declare under rockspec `test_dependencies`/`build_dependencies` or install into the devShell. Wire all three into pre-commit so failures surface locally.
 - **Rock-library kind (bootstrap-time ordering):** write the initial `<name>-dev-1.rockspec` → lay out `src/<name>/init.lua` + submodules matching the `modules` map → verify the build locally with `luarocks make`/`luarocks build` and confirm the module is `require`-able from the devShell → add `busted` specs under `spec/` covering the public API. Stops at a locally-buildable, gated, `require`-able rock; tagging a real rockspec and `luarocks upload` is later-phase.
+- Place, cost, and kind of each test, linter, or other check: `../../../programming/testing/check-classification.md`.
 
 ## Maintenance Notes
 

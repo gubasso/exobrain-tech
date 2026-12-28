@@ -6,6 +6,8 @@
 
 Rust-specific testing and code quality tooling. These chapters apply the general principles from [`cli-design/09-testing-and-quality/`](../../../../programming/cli-design/09-testing-and-quality/) using the Rust ecosystem.
 
+To decide where a test, a linter, or another check runs and what it costs, read [Tests, linters, and other checks](../../../../programming/testing/check-classification.md).
+
 ## Chapters
 
 | Chapter                                   | What it covers                                                           | General principle                                                                                     |

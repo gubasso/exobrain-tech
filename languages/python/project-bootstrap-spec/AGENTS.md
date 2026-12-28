@@ -20,6 +20,7 @@ Python binding of the general `programming/project-bootstrap/` shelf: the once-p
 - **Quality gates (configured in `pyproject.toml`):** `ruff` with `select = ["ALL"]` (format + lint) as its upstream hook; mypy strict with the extra error codes and the pydantic and returns plugins, from the project venv where a plugin needs the `uv.lock` versions; pyright beside mypy for the one rule `reportUnusedCallResult`, in a project whose functions return `Result`; `pytest` (tests under `tests/`) and `pip-audit` (security baseline, PyPI Advisory DB / OSV) as dev dependencies. The typing contract is `../typing.md`. Wire all into pre-commit so failures surface locally.
 - **CLI kind:** console-script entry under `[project.scripts]`; arg-parsing via `argparse` (stdlib) or `click`/`typer`; consistent error type + non-zero exit codes; stdlib `logging` (human on stdout, logs on stderr); config precedence flags > env > file, validated early (e.g. `pydantic`).
 - **Library kind:** public API via `__all__` + private internals; `py.typed` marker (PEP 561); test the installed package (src layout enforces it); a docs skeleton (`mkdocs`/`sphinx`) if the API is non-trivial.
+- Place, cost, and kind of each test, linter, or other check: `../../../programming/testing/check-classification.md`.
 
 ## Maintenance Notes
 

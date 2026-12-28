@@ -21,6 +21,7 @@ Zig binding of the general `programming/project-bootstrap/` shelf: the once-per-
 - **Security baseline:** no `cargo-audit` equivalent; general baseline still applies — secrets hygiene, pinned dependency content hashes in `build.zig.zon` (tampering detectable), OpenSSF Scorecard.
 - **CLI kind:** keep the `addExecutable` step so `zig build run` works, drop `root.zig` if pure CLI; arg parsing reads `std.process.args`/`argsAlloc` directly (no stdlib `clap`) or adds a community parser via `zig fetch --save`; map errors to exit status early (return an error union from `main` or `std.process.exit(code)`); confirm run + test steps.
 - **Library kind:** keep `src/root.zig` as public entry, drop `main.zig` if pure library; export via `b.addModule("<name>", ...)` (the module, not a flag, defines the library); set `.name`, `.version`, `.paths` in `build.zig.zon` as the consumable contract; `test { ... }` blocks gate the public API. Consumers add it with `zig fetch --save` (records a hash) and import via `dependency(...).module("<name>")`.
+- Place, cost, and kind of each test, linter, or other check: `../../../programming/testing/check-classification.md`.
 
 ## Maintenance Notes
 

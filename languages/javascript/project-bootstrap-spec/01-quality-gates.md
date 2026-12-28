@@ -2,6 +2,8 @@
 
 The JavaScript/Node concretion of the general [quality gates](../../../programming/project-bootstrap/04-quality-gates.md) and [security baseline](../../../programming/project-bootstrap/06-security-baseline.md) chapters.
 
+Before you add a test, a linter, or another check, [give it a place, a cost, and a kind](../../../programming/testing/check-classification.md).
+
 ## Formatter — prettier
 
 [prettier](https://prettier.io/) is the non-negotiable formatter. Add it as a dev dependency, keep a minimal `.prettierrc` only if you deviate from defaults, and run it from the git hooks, which CI repeats. List every generated file in `.prettierignore` (the lockfile, a generated changelog), so the check never judges a file its generator owns ([04 — Generated files](../../../programming/project-bootstrap/04-quality-gates.md#generated-files)):

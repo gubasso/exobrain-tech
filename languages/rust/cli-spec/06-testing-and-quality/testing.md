@@ -2,6 +2,8 @@
 
 > Prerequisite: [General principles — Testing Strategy](../../../../programming/cli-design/09-testing-and-quality/testing-strategy.md) for the pyramid, isolation rules, and what to mock. This chapter is the Rust implementation.
 
+Before you add a test, [give it a place, a cost, and a kind](../../../../programming/testing/check-classification.md).
+
 ## Crate stack
 
 | Concern                  | Crate                    |

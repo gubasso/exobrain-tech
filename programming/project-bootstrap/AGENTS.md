@@ -35,6 +35,7 @@ This tree is the source of truth for what a new project must have and in what or
   - 02 governance and docs: `CLAUDE.md`, the `AGENTS.md` convention, the MADR-minimal ADR scaffold, and the README as an index.
   - 03 local dev environment: the Nix devShell and `.envrc`, the owner of each dependency, the host requirements, Rust builds, build output cleanup, and `.editorconfig`.
   - 04 quality gates: the formatter, the linter, git hooks in two stages, the hook scopes, the reference hook sets, the hook exception classes, generated files, and the task runner.
+    - `../testing/check-classification.md` classifies each test, linter, or other check by place, cost, and kind.
   - 05 CI: the hook stages repeated in the devshell, each step selected by stage and group, and the CI-only checks.
   - 06 security baseline: secrets hygiene with short-lived tokens and rotation by overlap, the protected trunk of a project that agents push to, dependency audit, and the OpenSSF Scorecard.
 - A tool is installed where it is used. A project holds a tool that it uses as a dev dependency, and the host holds a tool that a host tool uses. A tool with both uses is installed in both places, and each copy serves its own use.

@@ -21,6 +21,7 @@ JavaScript/TypeScript/Node binding of the general `programming/project-bootstrap
 - **Quality gates:** `prettier` (format, `--check .`), `eslint` (lint, flat `eslint.config.js`, `typescript-eslint`, `--max-warnings=0`, `eslint-config-prettier` to avoid overlap), a test runner (`vitest` modern default, `jest` alternative) wired to `npm test`, `tsc --noEmit` (typecheck), and `npm audit`/`pnpm audit` (`--audit-level=high`, the security baseline). Wire prettier/eslint/tsc into pre-commit; `lint-staged` can scope to changed files.
 - **CLI kind:** `bin` field mapping command → script (e.g. `./dist/cli.js`) with a `#!/usr/bin/env node` shebang; arg parsing via `util.parseArgs` (simple), `commander`/`yargs`, or `oclif`; non-zero exit + readable errors, no silent unhandled rejections; stdout vs stderr split with `--verbose`/`--quiet`; optional config precedence file + env + flags. Keep the `tsc` build and `bin` path in sync. Binary distribution (`pkg`, Node SEA) is later-phase.
 - **Web-app kind:** scaffold with `Vite` (`npm create vite@latest -- --template react-ts`, also `vue-ts`/`svelte-ts`/`vanilla-ts`); fold generated scripts and framework eslint plugins into the existing gates (vitest is Vite-native and reuses the config) rather than duplicating; ensure `dev`/`build`/`preview` scripts and git-ignored `dist/`; follow sibling framework review guides. Deployment is later-phase.
+- Place, cost, and kind of each test, linter, or other check: `../../../programming/testing/check-classification.md`.
 
 ## Maintenance Notes
 

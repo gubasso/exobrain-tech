@@ -87,7 +87,7 @@ Rust-specific CLI implementation spec applying the general principles from `prog
 
 ## Maintenance Notes
 
-- Chapter 06 (testing) is a subdirectory; load directly when reviewing test strategy.
+- Chapter 06 (testing) is a subdirectory; load directly when reviewing test strategy. The place, the cost, and the kind of each check are in `../../../programming/testing/check-classification.md`.
 - Templates in `templates/` provide bootstrap skeletons; not digested here.
 - The spec's own decision records live in `decisions/` and are cited by slug in the sections above.
 - Regenerate when any chapter file changes or crate ecosystem shifts.

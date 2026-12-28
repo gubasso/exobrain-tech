@@ -19,6 +19,7 @@ Nix binding of the general `programming/project-bootstrap/` shelf, for authoring
 - **Quality gates:** pick one canonical formatter — `nixpkgs-fmt` (conservative default) or `alejandra` (opinionated, faster) — exposed as `formatter.<sys>` so `nix fmt` uses it (`treefmt-nix` for multi-language repos); `statix` (Nix anti-patterns, `statix fix`); `deadnix --fail` (unused bindings/args). Expose all as `checks.<sys>.*` derivations so **`nix flake check`** validates the whole flake — the "one command fails fast" gate CI runs.
 - **Git hooks:** `.pre-commit-config.yaml` pins the hooks and the host prek runs them: `deadnix` through its upstream hook, the formatter and `statix` as `language: system` hooks on the devshell tools with an `# owner:` comment. No devshell holds the runner, and `no-hook-runner-in-flake` refuses one in `flake.nix` or `nix/`. CI runs `nix flake check` and both hook stages.
 - **flake-project kind:** the standard shape; layer onto an evaluable flake in order — `packages.default` (`stdenv.mkDerivation` or `buildRustPackage`/`buildGoModule`/`buildNpmPackage`), `devShells.default` (`mkShell` with formatter/`statix`/`deadnix`/`nix`), `apps.default` (`{ type; program; }` for `nix run`, if it ships an executable), `checks` for the gates, and optional `nixosModules` / `homeManagerModules`. Overlay-only and module-only are followup kinds.
+- Place, cost, and kind of each test, linter, or other check: `../../../programming/testing/check-classification.md`.
 
 ## Maintenance Notes
 

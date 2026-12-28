@@ -6,7 +6,7 @@ This repository is a public technical knowledge base. The KB is the library, the
 
 This index is the one page that states what belongs in each top-level knowledge folder. The filesystem owns which folders exist. A new top-level folder gets its entry here in the change that adds it.
 
-- [programming/](./programming/) - language-agnostic software craft: architecture, CLI design, testing, specs, project bootstrap, and agent integration.
+- [programming/](./programming/) - language-agnostic software craft: architecture, CLI design, testing, [the place and cost of tests, linters, and other checks](./programming/testing/check-classification.md), specs, project bootstrap, and agent integration.
 - [languages/](./languages/) - guidance for one programming language each, such as Bash, Python, Rust, and Nix.
 - [platforms/](./platforms/) - application platforms and their ecosystems, such as blockchains and the web.
 - [infra/](./infra/) - cloud, containers, Kubernetes, devops, networking, identity, secrets, storage, servers, and operations.

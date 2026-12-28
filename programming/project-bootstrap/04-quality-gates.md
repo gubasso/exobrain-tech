@@ -17,6 +17,8 @@ Git hooks run the checks locally, so a failure surfaces before it reaches CI. De
 - The commit stage runs the fast checks: the formatter, the linter, and the cheap file checks.
 - The push stage runs the costly checks: the integration tests, the builds, and the networked checks, such as a link check or a vulnerability audit.
 
+To decide the stage of a new test, linter, or other check, [classify it by place, cost, and kind](../testing/check-classification.md).
+
 The two stages together run every check that CI runs, except a CI-only hook of [Hook scopes](#hook-scopes), so a push that passed its hooks passes CI. The push stage does not rerun the commit stage. Install both hook types, for example `default_install_hook_types: [pre-commit, commit-msg, pre-push]`.
 
 `default_stages` covers only a hook that declares no `stages:` of its own. The `stages:` of a remote hook's manifest wins over it: the manifests of typos and shfmt declare `pre-push` beside `pre-commit`, so those hooks run at push too unless the configuration gives each one an explicit `stages:`. A prek built-in copies the stages of its upstream hook, so the fixers `trailing-whitespace` and `end-of-file-fixer` declare `pre-push` too. Read the pinned manifest of each remote repository, and set `stages:` where it names a stage the hook does not belong to. A project that gates its integration on the manual stage keeps `manual` in both lists.

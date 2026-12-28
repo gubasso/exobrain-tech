@@ -17,7 +17,7 @@ The stack sheet names the tech stack and the structure of the new project. The o
 - `$EXOBRAIN_TECH/languages/<language>/project-bootstrap-spec/`: the toolchain, the layout, and the quality gates of the language.
 - `$EXOBRAIN_TECH/programming/cli-design/`: the conventions of the command-line interface, for a CLI.
 - `$EXOBRAIN_TECH/company-tech-stack/<stack>/`: the reference stack, where the project joins one.
-- `$EXOBRAIN_TECH/workflows/check-classification.md`: where each check of the new project runs.
+- `$EXOBRAIN_TECH/programming/testing/check-classification.md`: where each test, linter, and other check of the new project runs, and what it costs.
 
 ## Program under test
 

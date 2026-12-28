@@ -65,6 +65,8 @@ End-to-end black-box tests sit above this pyramid and run in a separate CI pipel
 | Integration  | Two-or-more components together, OR your code's seam to one external dep | Stubs/fakes of the boundary, or a real contained dep               | tens of ms – s | pre-push   |
 | E2E (system) | The whole product through its public CLI entry point, against real state | The actual real things (live binary, real network, real container) | s – min        | pre-push   |
 
+[Tests, linters, and other checks](../../testing/check-classification.md) states the place and the cost of each tier, in the hooks and in CI.
+
 **The framing that trips people up: integration ≠ "touches real things." Integration = "tests the interaction between things."**
 
 A test that asserts your CLI wrapper passes the right argv to `podman` — with `podman` replaced by a recording stub — is _integration_, not unit. It tests the seam between two components (your argv builder and the subprocess executor), even though no live `podman` runs. See [Argv-contract tests](#argv-contract-tests-for-clis-that-wrap-other-binaries).

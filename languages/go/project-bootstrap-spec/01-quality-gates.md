@@ -2,6 +2,8 @@
 
 The Go concretion of the general [quality gates](../../../programming/project-bootstrap/04-quality-gates.md) and [security baseline](../../../programming/project-bootstrap/06-security-baseline.md) chapters.
 
+Before you add a test, a linter, or another check, [give it a place, a cost, and a kind](../../../programming/testing/check-classification.md).
+
 ## Formatter — `gofmt` / `goimports`
 
 `gofmt` is the canonical, non-configurable formatter; `goimports` is the superset that also fixes the import block. Enforce in CI that no file needs reformatting:

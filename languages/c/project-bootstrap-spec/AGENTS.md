@@ -19,6 +19,7 @@ C binding of the general `programming/project-bootstrap/` shelf: the once-per-pr
 - **Quality gates (each wired explicitly — no bundled toolbox):** `clang-format` (committed `.clang-format`, e.g. `BasedOnStyle: LLVM`; enforce with `--dry-run --Werror`); `clang-tidy` (reads `compile_commands.json` + committed `.clang-tidy`) plus `cppcheck` (independent analyzer, use both); ASan/UBSan build variant (`-fsanitize=address,undefined`; CMake option or Meson `b_sanitize`, run full suite under sanitizers in CI); a unit-test framework — Unity, CMocka, or Criterion — wired to CTest or `meson test`.
 - **CLI kind:** entry point `src/main.c` + build-system executable target; arg parsing via `getopt`/`getopt_long` (simple) or `argp`/vendored `argparse` (richer subcommands); consistent exit codes (`0` success, non-zero per class; `sysexits.h` a baseline); errors to `stderr`, results to `stdout`, single error-reporting helper.
 - **Library kind:** public header API under `include/<project>/` with include guards/`#pragma once` and `extern "C"`; shared and/or static build target (decide which you ship); hidden visibility (`-fvisibility=hidden`) + export macro; install headers + library plus a discovery file (`pkg-config` `.pc` and/or CMake package config); plan `soname`/version early, keep header changes additive within a major version.
+- Place, cost, and kind of each test, linter, or other check: `../../../programming/testing/check-classification.md`.
 
 ## Maintenance Notes
 
