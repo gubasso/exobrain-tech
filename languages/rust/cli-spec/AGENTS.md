@@ -62,7 +62,8 @@ Rust-specific CLI implementation spec applying the general principles from `prog
 
 ### Config
 
-- `figment` layered: defaults -> user file -> project file -> env (`APP_*`) -> CLI (serialized GlobalArgs).
+- `figment` layered: defaults -> user file -> project file -> env (`MYAPP_*`) -> CLI (the serialized `Flags` of the command).
+- `config list`, `config get <key> [--all-levels]`, `config options [<key>]`, and `doctor config` read the same `Sources` as every other command, and print the level, file, and line of each value.
 - `directories::ProjectDirs` for XDG. `deny_unknown_fields` on Config struct. Immutable after construction.
 
 ### Dependencies

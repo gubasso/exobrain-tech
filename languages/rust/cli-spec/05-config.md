@@ -6,7 +6,7 @@
 
 | Concern                     | Crate                         |
 | --------------------------- | ----------------------------- |
-| Layered config loader       | `figment` (`env`, `toml`)     |
+| Layered config loader       | `figment` (`toml`)            |
 | Serialization               | `serde` (`derive`)            |
 | Position of a key in a file | `toml`                        |
 | List of the settings        | `schemars` (`preserve_order`) |
@@ -27,7 +27,7 @@ The files below are one complete program. It builds with these dependencies:
 ```sh
 cargo add directories thiserror toml
 cargo add clap --features derive
-cargo add figment@0.10 --features env,toml
+cargo add figment@0.10 --features toml
 cargo add serde --features derive
 cargo add serde_json --features preserve_order
 cargo add --dev schemars --features preserve_order
@@ -40,15 +40,17 @@ cargo add --dev schemars --features preserve_order
 
 use std::path::{Path, PathBuf};
 
-use figment::providers::{Env, Format, Serialized, Toml};
-use figment::value::{Dict, Map, UncasedStr};
+use figment::providers::{Format, Serialized, Toml};
+use figment::value::{Dict, Map};
 use figment::{Figment, Metadata, Profile, Provider, error::Kind};
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use toml::de::{DeTable, DeValue};
 
 // The doc comment of each field is its text in `config options`. Only the test
-// build derives the schema, so `schemars` stays out of the binary.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+// build derives the schema, so `schemars` stays out of the binary. The type has
+// no `Debug`, because that prints the secret.
+#[derive(Clone, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -182,17 +184,49 @@ pub fn sources(context: &Context, flags: &impl Serialize) -> Sources {
         s.add_file("user", &path);
     }
     if let Some(folder) = s.project.clone() {
+        if !folder.is_dir() {
+            s.problems.push(Problem {
+                origin: folder.display().to_string(),
+                line: None,
+                message: "the project folder does not exist".into(),
+                next: "Give an existing folder to --project.".into(),
+            });
+        }
         s.add_file("project", &folder.join(PROJECT_FILE));
     }
-    let keys: Vec<String> = crate::settings::all().into_iter().map(|o| o.key).collect();
-    let known = move |k: &UncasedStr| keys.iter().any(|key| k == key);
-    s.add("env", Env::prefixed("MYAPP_").split("__").filter(known));
+    s.add("env", Serialized::defaults(variables()));
     s.add("flag", Serialized::defaults(flags));
 
     if let Err(errors) = s.merged.extract::<Config>() {
         s.problems.extend(errors.into_iter().map(describe));
     }
     s
+}
+
+/// `log.format` is `MYAPP_LOG__FORMAT`.
+fn variable(key: &str) -> String {
+    format!("MYAPP_{}", key.replace('.', "__").to_uppercase())
+}
+
+/// The settings that the environment sets. The `Env` provider of figment 0.10
+/// parses each text, so `MYAPP_EDITOR=123` becomes a number. This keeps the
+/// text of a string setting as it is, and it reads no unknown variable.
+fn variables() -> Value {
+    let mut root = json!({});
+    for setting in crate::settings::all() {
+        let Ok(text) = std::env::var(variable(&setting.key)) else {
+            continue;
+        };
+        let mut slot = &mut root;
+        for part in setting.key.split('.') {
+            slot = &mut slot[part];
+        }
+        *slot = match setting.kind.as_str() {
+            "string" => json!(text),
+            _ => serde_json::from_str(&text).unwrap_or(json!(text)),
+        };
+    }
+    root
 }
 
 /// The configuration of every other command, from the same sources.
@@ -247,7 +281,7 @@ pub fn origin(metadata: &Metadata, key: &str) -> (Option<String>, Option<usize>)
         return (Some(file.display().to_string()), line_of(file, key));
     }
     let name = match metadata.name.as_ref() {
-        "env" => format!("MYAPP_{}", key.replace('.', "__").to_uppercase()),
+        "env" => variable(key),
         "flag" => format!("--{}", key.replace(['.', '_'], "-")),
         _ => return (None, None),
     };
@@ -300,17 +334,17 @@ fn project_folder(context: &Context) -> Option<PathBuf> {
 }
 ```
 
-`deny_unknown_fields` makes a typo in a TOML file fail. A developer who writes `timeut_secs` gets an error that names the file and the line. The `filter` on the `Env` provider ignores an unknown `MYAPP_*` variable.
+`deny_unknown_fields` makes a typo in a TOML file fail. A developer who writes `timeut_secs` gets an error that names the file and the line. An unknown `MYAPP_*` variable is ignored, because `variables` looks up only the names of the settings.
 
 ## Canonical-layer → Rust mapping
 
-| Canonical layer (general chapter) | Rust source                                                        |
-| --------------------------------- | ------------------------------------------------------------------ |
-| Defaults                          | `Config::default()`                                                |
-| User file                         | `directories::ProjectDirs::config_dir().join("config.toml")`       |
-| Project file                      | `./.myapp/config.toml`, from the current folder up                 |
-| Env vars                          | `Env::prefixed("MYAPP_").split("__")` (double-underscore = nested) |
-| CLI flags                         | `clap` `Flags`, serialized into `figment`                          |
+| Canonical layer (general chapter) | Rust source                                                  |
+| --------------------------------- | ------------------------------------------------------------ |
+| Defaults                          | `Config::default()`                                          |
+| User file                         | `directories::ProjectDirs::config_dir().join("config.toml")` |
+| Project file                      | `./.myapp/config.toml`, from the current folder up           |
+| Env vars                          | `variables()`: `MYAPP_LOG__FORMAT` sets `log.format`         |
+| CLI flags                         | `clap` `Flags`, serialized into `figment`                    |
 
 ## XDG path resolution
 
@@ -751,7 +785,7 @@ fn run(cli: Cli) -> Result<u8, Refusal> {
 
 `skip_serializing_if` keeps a `None` out of the flag level. Only a flag that the user passed can win. The flags belong to `sync`, so the `config` commands do not see them.
 
-This program knows a project by its folder, so `--project` takes a folder.
+This program knows a project by its folder, so `--project` takes a folder. The folder must exist, and its project file is optional.
 
 ### The output
 

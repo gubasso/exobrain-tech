@@ -45,7 +45,7 @@ PROJECT_FILE = Path(f".{APP}") / "config.toml"
 
 
 def setting(default: Any, help: str, *, secret: bool = False) -> Any:
-    return field(default=default, metadata={"help": help, "secret": secret})
+    return field(default=default, repr=not secret, metadata={"help": help, "secret": secret})
 
 
 @dataclass(frozen=True)
@@ -75,7 +75,7 @@ class Reading:
 
     level: str
     origin: str | None
-    value: Any
+    value: Any = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -157,10 +157,13 @@ def resolve(context: Context) -> Resolved:
         else:
             readings[key].insert(0, Reading(level, origin, value))
 
-    def add_file(level: str, path: Path) -> None:
+    def add_file(level: str, path: Path, named_by: str | None = None) -> None:
         try:
             values = tomllib.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
+            if named_by:
+                step = f"Correct {named_by}, which names the file."
+                problems.append(Problem(named_by, None, f"{path} does not exist", step))
             return
         except tomllib.TOMLDecodeError as error:
             step = f"Correct the TOML syntax of {path}."
@@ -179,10 +182,14 @@ def resolve(context: Context) -> Resolved:
 
     project = project_folder(context)
     add_file("user", user_file())
-    # An explicit file replaces the project file. It sets no field of its own.
+    # An explicit file replaces the project file of the current folder. A context
+    # flag wins over it, as a flag wins over a variable.
     explicit = os.environ.get(CONFIG_FILE_ENV)
-    if explicit:
-        add_file("project", Path(explicit).absolute())
+    if explicit and not context.general and not context.project:
+        add_file("project", Path(explicit).absolute(), named_by=CONFIG_FILE_ENV)
+    elif project and not project.is_dir():
+        step = "Give an existing folder to --project."
+        problems.append(Problem(str(project), None, "the project folder does not exist", step))
     elif project:
         add_file("project", project / PROJECT_FILE)
     for key in SETTINGS:
@@ -207,10 +214,11 @@ def load_config(context: Context) -> Config:
 
 - `resolve` keeps the reading of each level, not only the last one. `load_config` and the commands that show the configuration use the same readings, so they cannot disagree.
 - `lru_cache` resolves each context once per process. The cache key must be hashable, so the flags are a tuple of pairs in a frozen `Context`. A plain `dict` argument raises `TypeError: unhashable type: 'dict'`.
-- `MYAPP_CONFIG_FILE` changes which file the project level reads. It does not set a field.
+- `MYAPP_CONFIG_FILE` changes which file the project level reads. It does not set a field. If `--project` or `--general` is present, the flag wins and the program ignores the variable.
+- A file that `MYAPP_CONFIG_FILE` names must exist, and so must a folder that `--project` names. The user file and the project file are optional.
 - `coerce` parses at the boundary. An environment variable is always a string, and a TOML value already has a type.
 - An unknown key in a file is a problem. An unknown environment variable is not, because `resolve` looks up only the names of the settings.
-- The text of a problem names the key and never the value, because the value can be a secret.
+- The text of a problem names the key and never the value, because the value can be a secret. `setting(secret=True)` also keeps the value out of the `repr` of `Config`.
 
 ### `myapp/cli.py`
 
