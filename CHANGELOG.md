@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0](https://github.com/gubasso/exobrain-tech/compare/v2.3.0...v2.4.0) - 2026-12-28
+
+### Added
+
+- *(exobrain/deny-scan)* add whole-word entries
+
+### Other
+
+- *(greenfield-migration)* close gaps in the first steps
+- *(greenfield-migration)* keep the other plans and folders
+
 ## [2.3.0](https://github.com/gubasso/exobrain-tech/compare/v2.2.0...v2.3.0) - 2026-12-27
 
 ### Added
