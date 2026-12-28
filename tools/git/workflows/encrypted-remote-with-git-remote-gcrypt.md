@@ -86,7 +86,7 @@ Push a repository to GitLab or GitHub so the forge stores only ciphertext: commi
    git add -A && git commit -m "chore: initial commit"
    ```
 
-7. Add the remote through the `gcrypt::` transport. The fragment names the single remote branch that carries every encrypted ref, and it is not a branch you ever check out.
+7. Add the remote through the `gcrypt::` transport. The fragment names the single remote branch that carries every encrypted ref, and it is not a branch you ever check out. For a repository on GitHub, `<git-url>` is its HTTPS address, `https://github.com/<owner>/<repo>.git`.
 
    ```sh
    git remote add origin 'gcrypt::<git-url>#gcrypt'

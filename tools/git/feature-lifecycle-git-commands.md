@@ -21,7 +21,7 @@ Clone from the remote using the main repo as an alternates store. This avoids du
 
 ```bash
 git clone --reference ~/Projects/org/repo \
-    git@github.com:org/repo.git \
+    https://github.com/org/repo.git \
     ~/Projects/org/repo.42-add-auth-module
 ```
 
@@ -44,7 +44,7 @@ BRANCH=$(gh issue develop 42 --list --json headRefName --jq '.[0].headRefName')
 
 # 3. Create work-clone using the forge-provided branch name
 git clone --reference ~/Projects/org/repo \
-    git@github.com:org/repo.git \
+    https://github.com/org/repo.git \
     ~/Projects/org/repo."$BRANCH"
 cd ~/Projects/org/repo."$BRANCH"
 git fetch origin "$BRANCH"
@@ -69,7 +69,7 @@ BRANCH=$(gh issue develop 42 --list --json headRefName --jq '.[0].headRefName')
 
 # 4. Create work-clone using the forge-provided branch name
 git clone --reference ~/Projects/org/repo \
-    git@github.com:org/repo.git \
+    https://github.com/org/repo.git \
     ~/Projects/org/repo."$BRANCH"
 cd ~/Projects/org/repo."$BRANCH"
 git fetch origin "$BRANCH"
@@ -96,7 +96,7 @@ BRANCH=$(gh issue develop 42 --list --json headRefName --jq '.[0].headRefName')
 
 # 5. Create work-clone using the forge-provided branch name
 git clone --reference ~/Projects/org/repo \
-    git@github.com:org/repo.git \
+    https://github.com/org/repo.git \
     ~/Projects/org/repo."$BRANCH"
 cd ~/Projects/org/repo."$BRANCH"
 git fetch origin "$BRANCH"
