@@ -108,7 +108,7 @@ def main(
 def sync() -> None:
     log = structlog.get_logger(__name__)
     log.info("sync.complete", op="sync", status="ok", count=12)
-    typer.echo('{"ok": true, "count": 12}')
+    typer.echo('{"schema_version": 1, "ok": true, "count": 12}')
 ```
 
 The command output stays separate from log records. Tests should set `XDG_STATE_HOME` to a temporary directory and assert that the log file contains newline-delimited JSON records.

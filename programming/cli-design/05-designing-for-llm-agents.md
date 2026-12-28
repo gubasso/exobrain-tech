@@ -45,7 +45,8 @@ The agent reads it once rather than walking `--help` on every subcommand.
 
 - `--json` is the canonical spelling. A human-facing command exposes machine output through it; a machine-facing command makes machine output the default and still accepts the flag.
 - Declare it per command, never as one global `--format`. Each command's document evolves on its own schedule, and a global flag is also permanently subtracted from what a wrapped child process can receive.
-- The schema is a contract. Version it, and never rename a field quietly: a silent parser break is worse than an error.
+- The schema is a contract. Every JSON output is one object that carries its version in the key `schema_version`, an integer that starts at 1. An error on stderr carries it too, and so does each object of a stream. A bare array has no place for the key, so put a list under a key of its own.
+- Raise `schema_version` when a key is renamed or removed, or changes its meaning, and never do that quietly: a silent parser break is worse than an error. An added key leaves the version as it is, and a reader ignores a key that it does not know.
 - Consider exposing the schema itself through a subcommand, so a consumer can validate before it parses.
 
 ### 2.3 Every output is a prompt

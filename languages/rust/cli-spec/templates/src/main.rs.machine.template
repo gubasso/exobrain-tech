@@ -54,10 +54,11 @@ fn run(cli: Cli) -> Result<(), AppError> {
     }
 }
 
-// Error envelopes share one stable schema — {"ok":false,"error":{kind,message,exit_code}} — and go
-// to stderr with a non-zero exit code, honoring the universal Unix stdout/stderr contract (see the
-// channel matrix in cli-design/01-logging-and-output.md): stdout carries only the successful result,
-// errors go to stderr. This holds for machine-facing tools too — agents expect it.
+// Error envelopes share one stable schema —
+// {"schema_version":1,"ok":false,"error":{kind,message,exit_code}} — and go to stderr with a
+// non-zero exit code, honoring the universal Unix stdout/stderr contract (see the channel matrix
+// in cli-design/01-logging-and-output.md): stdout carries only the successful result, errors go to
+// stderr. This holds for machine-facing tools too — agents expect it.
 //
 // If this binary is supervised by systemd rather than invoked from a shell, this envelope is what
 // lands in the journal, and it is the more valuable half of the failure report — the manager itself
@@ -65,7 +66,7 @@ fn run(cli: Cli) -> Result<(), AppError> {
 // supervises".
 fn print_error(e: &AppError) {
     eprintln!(
-        "{{\"ok\":false,\"error\":{{\"kind\":\"{}\",\"message\":{},\"exit_code\":{}}}}}",
+        "{{\"schema_version\":1,\"ok\":false,\"error\":{{\"kind\":\"{}\",\"message\":{},\"exit_code\":{}}}}}",
         error_kind(e),
         json_string(&e.to_string()),
         e.exit_code()

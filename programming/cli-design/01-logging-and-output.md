@@ -33,10 +33,10 @@ The stdout/stderr split below is **universal — it applies to every CLI regardl
 
 ```sh
 # Good — stdout is clean JSON, stderr shows progress
-app widget list --format json 2>/dev/null | jq '.[] | .id'
+app widget list --format json 2>/dev/null | jq '.widgets[].id'
 
 # Bad — progress messages corrupt the pipe
-[Loading config…] [...] [{"id":"a"},{"id":"b"}]
+[Loading config…] [...] {"schema_version":1,"widgets":[{"id":"a"},{"id":"b"}]}
 ```
 
 ### Output formats

@@ -240,6 +240,7 @@ import typer
 
 def error_payload(err: AppError) -> dict[str, object]:
     return {
+        "schema_version": 1,
         "ok": False,
         "error": {
             "kind": err.kind,
@@ -257,6 +258,7 @@ def run_with_error_boundary(call) -> None:
         raise typer.Exit(code=err.exit_code) from err
     except Exception as err:
         payload = {
+            "schema_version": 1,
             "ok": False,
             "error": {
                 "kind": "InternalError",

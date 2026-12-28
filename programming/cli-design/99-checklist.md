@@ -26,6 +26,7 @@ One-page sanity check before declaring a CLI shippable. If a box is unchecked, f
 - [ ] Machine-facing tools default to structured machine-output on stdout (JSON or best format).
 - [ ] Human-facing tools expose machine-output via `--json` for commands whose output might be piped or scripted.
 - [ ] `--json` is declared per command, not as a global `--format`/`-o`, so each command's output schema stays independent.
+- [ ] Every JSON output is one object with an integer `schema_version`, errors on stderr included.
 - [ ] Machine-output does not paginate by default; any too-large output documents `--limit`/`--page`/`--cursor`/`--offset` rules in `--help`.
 - [ ] Machine-output is token-friendly where possible without compromising machine readability.
 - [ ] Log-messages go to `$XDG_STATE_HOME/<app>/<app>.log` by default. File rotation configured.
