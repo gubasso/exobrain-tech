@@ -48,7 +48,7 @@ Project-config-file lookup precedence (per language) for "is this declared somew
 | `TR-016` snapshot abuse                               | Snapshot tool with redaction (`syrupy` filters, `insta` redactions).                                                |
 | Parser / codec / state machine without property tests | Property-based testing (`hypothesis` / `proptest` / `fast-check`).                                                  |
 | High coverage, low signal (suspected; codex verifies) | Mutation testing (`mutmut` / `cargo-mutants` / `stryker`).                                                          |
-| `TR-019` no isolation primitive                       | Language-appropriate fixture pattern; reference the `Fixture` snippet in `08-testing-and-quality/testing-tools.md`. |
+| `TR-019` no isolation primitive                       | Language-appropriate fixture pattern; reference the `Fixture` snippet in `09-testing-and-quality/testing-tools.md`. |
 | `TR-030` wrapper-mocks-subprocess                     | Recording stub binary on PATH + `assert_argv_equals`.                                                               |
 
 ## Pre-commit / CI tier suggestions
@@ -121,7 +121,7 @@ For projects without a `.pre-commit-config.yaml`, REFACTOR_PLAN.md's Suggestions
 
 ## Mutation-testing schedule snippet
 
-For projects that want mutation testing on a nightly schedule (the only sensible cadence — see `08-testing-and-quality/testing-strategy.md:#mutation-testing-as-quality-gate`):
+For projects that want mutation testing on a nightly schedule (the only sensible cadence — see `09-testing-and-quality/testing-strategy.md:#mutation-testing-as-quality-gate`):
 
 ```yaml
 # .github/workflows/mutation.yml

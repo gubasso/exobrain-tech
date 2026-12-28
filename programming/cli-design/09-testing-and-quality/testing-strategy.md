@@ -168,7 +168,7 @@ Every test runs in a **clean, hermetic environment**:
 
 - Fresh temporary directory (no test ever writes to `$HOME`, the real config dir, or a shared fixture).
 - Cleared environment variables — every CLI inherits the parent shell's env, so an active `RUST_LOG=trace` in your shell will break CI snapshots if tests don't scrub.
-- No network calls. Mock the adapter, or use a recording library (see [08a — Recording / HTTP fakes](./testing-tools.md#recording--http-fakes)).
+- No network calls. Mock the adapter, or use a recording library (see [09a — Recording / HTTP fakes](./testing-tools.md#recording--http-fakes)).
 - No clock dependencies. Use the abstracted `Clock` from `AppContext` so tests can pin the time.
 
 The defense against test pollution is a shared `support/` module that builds a per-test fixture:
@@ -330,7 +330,7 @@ def test_widget_report_renders(snapshot):
 
 **Review snapshot diffs as carefully as code diffs** — they're behavior, not implementation noise.
 
-See [08a — Snapshot](./testing-tools.md#snapshot-testing) for `insta` / `syrupy` / `vitest`-snapshot / `goldie` specifics and the "never auto-update snapshots in CI" rule.
+See [09a — Snapshot](./testing-tools.md#snapshot-testing) for `insta` / `syrupy` / `vitest`-snapshot / `goldie` specifics and the "never auto-update snapshots in CI" rule.
 
 ## Compile-fail / typestate (optional)
 
@@ -422,7 +422,7 @@ def test_widget_id_roundtrip(s):
 
 When a property test fails, the framework shrinks the input to the smallest failing case (often a single character or an empty list) — and you get a concrete bug, not a tangled megabyte of generated data. **Pin the failing seed in the regression suite** so the bug stays fixed.
 
-See [08a — Property-based testing](./testing-tools.md#property-based-testing) for `proptest` / `hypothesis` / `fast-check` / `gopter` specifics.
+See [09a — Property-based testing](./testing-tools.md#property-based-testing) for `proptest` / `hypothesis` / `fast-check` / `gopter` specifics.
 
 ## Mutation testing as quality gate
 
@@ -446,7 +446,7 @@ The tool mutates your source (flips `<` to `<=`, replaces `+` with `-`, deletes 
 
 Aim for ≥ 60% mutation score on critical modules. Treat surviving mutants like uncovered branches: triage, fix the test or kill the mutant by adding a test.
 
-Sources: [Stryker — Mutation testing intro](https://stryker-mutator.io/docs/) · [Microsoft Learn — Mutation testing](https://learn.microsoft.com/en-us/dotnet/core/testing/mutation-testing). Tooling per language: see [08a — Mutation testing](./testing-tools.md#mutation-testing).
+Sources: [Stryker — Mutation testing intro](https://stryker-mutator.io/docs/) · [Microsoft Learn — Mutation testing](https://learn.microsoft.com/en-us/dotnet/core/testing/mutation-testing). Tooling per language: see [09a — Mutation testing](./testing-tools.md#mutation-testing).
 
 ## Detecting "testing the third-party library"
 
@@ -528,7 +528,7 @@ These heuristics drive the lint rules in the `test-review` skill (Claude planner
 | Subject                               | Default                                                                                                                                          |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Filesystem                            | Real, sandboxed in tempdir. Don't mock.                                                                                                          |
-| Network HTTP                          | Fake at the adapter trait. Or use a recording library (vcr-style). See [08a — Recording / HTTP fakes](./testing-tools.md#recording--http-fakes). |
+| Network HTTP                          | Fake at the adapter trait. Or use a recording library (vcr-style). See [09a — Recording / HTTP fakes](./testing-tools.md#recording--http-fakes). |
 | Clock / time                          | Mock via the `Clock` trait on `AppContext`.                                                                                                      |
 | Subprocess invocations (wrapped CLIs) | Fake at the `Process` adapter trait.                                                                                                             |
 | Database                              | Use a sqlite tempfile in-process; don't run a real server in tests.                                                                              |
@@ -541,7 +541,7 @@ Test pollution from a live process modifying global state is the #1 source of fl
 
 ## Test runner
 
-Use a parallel-by-default runner with fail-fast and a flat summary. The complete per-language list with rationale lives in [08a — Unit/integration runner](./testing-tools.md#unit--integration-runner); short version:
+Use a parallel-by-default runner with fail-fast and a flat summary. The complete per-language list with rationale lives in [09a — Unit/integration runner](./testing-tools.md#unit--integration-runner); short version:
 
 | Language      | Runner                                   |
 | ------------- | ---------------------------------------- |
@@ -566,7 +566,7 @@ Wire it through a one-liner (`just test`, `make test`, `task test`). New contrib
   - pre-push also: E2E and the coverage gate. CI repeats both stages; a CI-only E2E is a listed exception.
   - Scheduled CI: mutation testing on critical modules, outside the push rule and listed.
 
-Ready-to-paste config snippets (pre-commit, GitHub Actions, Makefile / justfile targets) live in [08a — Pre-commit / CI tiering](./testing-tools.md#pre-commit--ci-tiering).
+Ready-to-paste config snippets (pre-commit, GitHub Actions, Makefile / justfile targets) live in [09a — Pre-commit / CI tiering](./testing-tools.md#pre-commit--ci-tiering).
 
 ## Coverage philosophy
 

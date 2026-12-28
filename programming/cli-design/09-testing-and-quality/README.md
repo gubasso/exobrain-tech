@@ -1,4 +1,4 @@
-# 08 — Testing & Quality
+# 09 — Testing & Quality
 
 > Part of the general [CLI design principles](../README.md).
 

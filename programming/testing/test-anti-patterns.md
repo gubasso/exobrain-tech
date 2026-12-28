@@ -5,7 +5,7 @@ Walked by Phase 1 of the `test-review` skill. Each rule produces zero or more fi
 - `id` — stable rule ID (e.g. `TR-001`).
 - `severity` — `critical` ⛔ / `high` ⚠️ / `info` ℹ️.
 - `file:line` — location in the test file.
-- `principle` — citation back to the principles file (e.g. `08-testing-and-quality/testing-strategy.md:10`).
+- `principle` — citation back to the principles file (e.g. `09-testing-and-quality/testing-strategy.md:#non-negotiable-principles`).
 - `fix` — short, prescriptive suggested fix.
 
 ## Table of contents
@@ -40,7 +40,7 @@ def test_serializes_widget():
 
 **Fix:** replace the assertion subject with a project-owned symbol. If the project has no wrapper around the third-party library yet, extracting one is part of the fix — that wrapper _is_ the boundary the project should be testing.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:10` (Principle 4) and `08-testing-and-quality/testing-strategy.md:#1-assertion-subject-is-a-non-project-import`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#non-negotiable-principles` (Principle 4) and `09-testing-and-quality/testing-strategy.md:#1-assertion-subject-is-a-non-project-import`.
 
 ### TR-002 — Mock is the only subject
 
@@ -66,7 +66,7 @@ def test_fetch_data_returns_widget():
 
 **Fix:** replace the mock with a fake (recording HTTP server, in-memory queue, sqlite tempfile, whichever fits the boundary). Assert on the project's return value or post-state, not on the fake's recorded calls. The fake's call shape can be a _secondary_ assertion if the argv contract is itself the test's subject, but it should never be the only one.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:#2-the-mock-is-the-only-subject`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#2-the-mock-is-the-only-subject`.
 
 ### TR-003 — Doc-mirroring
 
@@ -81,7 +81,7 @@ This is hard to detect mechanically — surface it as a finding when:
 
 **Fix:** delete the test, or convert it into a real integration test that exercises a project boundary. If the test was teaching documentation, write a docstring instead.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:#3-doc-mirroring`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#3-doc-mirroring`.
 
 ### TR-004 — Mocking your own pure function
 
@@ -106,7 +106,7 @@ def test_widget_handler():
 
 **Fix:** remove the patch. Call the pure function directly. If the patch was hiding a coupling problem, surface it as a separate finding (`TR-014 — implicit collaborator`).
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:335` (anti-pattern list) and `08-testing-and-quality/testing-strategy.md:#4-mocking-your-own-pure-function`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#anti-patterns` (anti-pattern list) and `09-testing-and-quality/testing-strategy.md:#4-mocking-your-own-pure-function`.
 
 ### TR-005 — Import-removal test
 
@@ -121,7 +121,7 @@ This is the _meta-heuristic_ — when TR-001 through TR-004 are not individually
 - A true unit test on the project-owned subject (no third-party import needed at all).
 - An integration test against a fake or recording stub of the external dependency, with assertions on the project's return value or post-state.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:#5-the-import-removal-test`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#5-the-import-removal-test`.
 
 ## High — isolation, determinism, mocking discipline
 
@@ -131,7 +131,7 @@ Tests in the same file reuse a top-level `TempDir` or `mktemp` result. Order-dep
 
 **Fix:** every test gets its own fixture; fixture builds a fresh tempdir.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:#test-isolation--the-single-most-important-rule`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#test-isolation--the-single-most-important-rule`.
 
 ### TR-011 — Global env / cwd mutation
 
@@ -139,7 +139,7 @@ Test calls `os.environ[...] = ...`, `os.chdir(...)`, `std::env::set_var(...)` ou
 
 **Fix:** mutate env in a fixture that restores on teardown, or use `env_clear` + curated env on a subprocess invocation.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:332` (anti-pattern list).
+**Principle:** `09-testing-and-quality/testing-strategy.md:#anti-patterns` (anti-pattern list).
 
 ### TR-012 — Mocking the filesystem
 
@@ -147,7 +147,7 @@ Test calls `os.environ[...] = ...`, `os.chdir(...)`, `std::env::set_var(...)` ou
 
 **Fix:** delete the FS mock; use a real tempdir.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:334`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#anti-patterns`.
 
 ### TR-013 — Real clock / sleep in test
 
@@ -155,7 +155,7 @@ Test calls `os.environ[...] = ...`, `os.chdir(...)`, `std::env::set_var(...)` ou
 
 **Fix:** inject a `Clock` via `AppContext`; advance it in the test. Or use the framework's fake-clock primitive.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:338`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#anti-patterns`.
 
 ### TR-014 — Implicit collaborator
 
@@ -171,7 +171,7 @@ Test uses exact-equality on long stdout / long strings, breaking on harmless whi
 
 **Fix:** use a `contains` matcher for prose; use a snapshot for structured output.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:174` (string-contains predicates for stdout).
+**Principle:** `09-testing-and-quality/testing-strategy.md:#integration-tests--one-per-subcommand` (string-contains predicates for stdout).
 
 ### TR-016 — Snapshot abuse
 
@@ -179,7 +179,7 @@ Snapshot contains data that changes every run (timestamps, UUIDs, ANSI escapes, 
 
 **Fix:** redact volatile fields before snapshotting; or pin clock / UUID generator / cwd / NO_COLOR in the fixture.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:#snapshot-tests`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#snapshot-tests`.
 
 ### TR-017 — Untested `--help`
 
@@ -187,7 +187,7 @@ CLI changes pass review without the `--help` text being verified. Easy to break,
 
 **Fix:** add a snapshot test on `--help` (and per-subcommand `--help`).
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:336`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#anti-patterns`.
 
 ### TR-018 — Monolithic integration test
 
@@ -195,7 +195,7 @@ One integration test runs every subcommand. When it fails, no signal about which
 
 **Fix:** split into one file per subcommand (`tests/cmd_<name>.{ext}`).
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:333`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#anti-patterns`.
 
 ### TR-019 — No isolation primitive
 
@@ -203,7 +203,7 @@ Test file has no fixture; every test does its own `tempfile.mkdtemp` + `setenv` 
 
 **Fix:** extract a `Fixture` builder into `tests/support/`. Every test starts with `fx = Fixture()`.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:#test-isolation--the-single-most-important-rule`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#test-isolation--the-single-most-important-rule`.
 
 ## Info — readability, naming, scenario-vs-mechanic balance
 
@@ -213,7 +213,7 @@ Test bodies have collapsed into one-liners that call into shared helpers; reader
 
 **Fix:** inline the scenario back into the test. Keep helpers for _mechanics_ (fixture, custom matcher), not for _what_ the test asserts.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:#dry-vs-damp-in-tests`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#dry-vs-damp-in-tests`.
 
 ### TR-021 — Test name describes implementation, not behavior
 
@@ -229,13 +229,13 @@ Subcommand has fewer than three integration tests; the missing ones are golden p
 
 **Fix:** add the missing tests so each subcommand has at least the three classes.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:175`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#integration-tests--one-per-subcommand`.
 
 ### TR-023 — Coverage-chasing test
 
 Test exists only to bump a line-coverage number — exercises a trivial getter or auto-generated code without any non-trivial assertion.
 
-**Fix:** delete. Coverage is not a goal. See `08-testing-and-quality/testing-strategy.md:#coverage-philosophy`.
+**Fix:** delete. Coverage is not a goal. See `09-testing-and-quality/testing-strategy.md:#coverage-philosophy`.
 
 **Principle:** Principle 6 (meaningful coverage).
 
@@ -257,7 +257,7 @@ Wrapper test stubs `Command::output` / `subprocess.run` / `exec.Command` and ass
 
 **Fix:** convert to argv-contract integration test (`assert_argv_equals` against a recording stub binary on PATH).
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:#argv-contract-tests-for-clis-that-wrap-other-binaries`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#argv-contract-tests-for-clis-that-wrap-other-binaries`.
 
 ### TR-031 — Missing signal/exit-code matrix
 

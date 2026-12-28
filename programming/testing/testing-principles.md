@@ -1,6 +1,6 @@
 # Testing Principles — Embedded Fallback
 
-Loaded by `test-review` only when the canonical principles file (`08-testing-and-quality/testing-strategy.md`) cannot be resolved from any of the higher-precedence paths.
+Loaded by `test-review` only when the canonical principles file (`09-testing-and-quality/testing-strategy.md`) cannot be resolved from any of the higher-precedence paths.
 
 **Authoritative source:** the full version of these principles, with examples and tooling pointers, lives at `programming/cli-design/09-testing-and-quality/testing-strategy.md` in this repo. Update this excerpt when the canonical file changes substantively — but the test-review skill should still prefer the canonical file via the resolution chain whenever it is reachable.
 
@@ -14,7 +14,7 @@ Loaded by `test-review` only when the canonical principles file (`08-testing-and
 6. **Meaningful coverage driven by risk and impact**, not line-count.
 7. **Clear names, minimal mocking, readable assertions.** A test reads as documentation of the contract it locks down.
 
-When the skill cites a violation, format the citation as `principles-excerpt:<heading>` if it had to fall back to this file (instead of `08-testing-and-quality/testing-strategy.md:<line>` against the canonical source).
+When the skill cites a violation, format the citation as `principles-excerpt:<heading>` if it had to fall back to this file (instead of `09-testing-and-quality/testing-strategy.md:#<heading>` against the canonical source).
 
 ## Test-shape models
 

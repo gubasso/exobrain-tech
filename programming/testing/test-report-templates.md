@@ -59,7 +59,7 @@ Human-readable report, grouped by file then severity. Written in Phase 2.
 # Test Review — Findings
 
 Generated: 2026-05-19T18:00:00Z Round: 1 Principles:
-`$HOME/.../08-testing-and-quality/testing-strategy.md` (sha256: abc123…) Scope: 47 test files,
+`$HOME/.../09-testing-and-quality/testing-strategy.md` (sha256: abc123…) Scope: 47 test files,
 312 test cases, languages: python, bash Excluded: e2e tier (use `--include-e2e` to audit it).
 
 ## Summary
@@ -100,7 +100,7 @@ The test fully stubs `requests` and only asserts on the stub's call shape. `fetc
 return value is never checked.
 
 **Why it matters:** principle 4 — _Don't test third-party libraries_
-(`08-testing-and-quality/testing-strategy.md:10`). This test would pass even if `fetch_data`
+(`09-testing-and-quality/testing-strategy.md:#non-negotiable-principles`). This test would pass even if `fetch_data`
 returned the wrong value or raised an exception after the call.
 
 **Fix:** replace the `MagicMock(requests)` with a recording HTTP fake (e.g. `respx` or `vcrpy`).
@@ -126,7 +126,7 @@ The assertion's subject is `json.dumps` — a symbol from the stdlib, not from t
 **Fix:** delete (this test verifies the standard library) or replace with a test of the project's
 `ResponseSerializer`.
 
-**Principle:** `08-testing-and-quality/testing-strategy.md:10`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#non-negotiable-principles`.
 
 ---
 
@@ -145,7 +145,7 @@ Per-task specification consumed by the codex twin. Plan only; no code. Written i
 # Test Review — Refactor Plan
 
 Generated: 2026-05-19T18:15:00Z Round: 1 Principles:
-`$HOME/.../08-testing-and-quality/testing-strategy.md` (sha256: abc123…) Findings approved: 21 of
+`$HOME/.../09-testing-and-quality/testing-strategy.md` (sha256: abc123…) Findings approved: 21 of
 23 (2 deferred; see MANIFEST.yaml) Tasks: 18 (S: 11 · M: 5 · L: 2)
 
 ## Execution order
@@ -162,7 +162,7 @@ test suite after each batch.
 - **Lines:** 42-58
 - **Severity:** ⛔ critical
 - **Source finding:** F-001 (TR-002)
-- **Principle:** `08-testing-and-quality/testing-strategy.md:10` (Principle 4)
+- **Principle:** `09-testing-and-quality/testing-strategy.md:#non-negotiable-principles` (Principle 4)
 - **Effort:** M
 - **Change spec:**
   1. Replace the `MagicMock(requests)` setup with `respx.mock(base_url="https://api.example.com")`.
@@ -182,7 +182,7 @@ test suite after each batch.
 - **Lines:** 71-74
 - **Severity:** ⛔ critical
 - **Source finding:** F-002 (TR-001)
-- **Principle:** `08-testing-and-quality/testing-strategy.md:10`
+- **Principle:** `09-testing-and-quality/testing-strategy.md:#non-negotiable-principles`
 - **Effort:** S
 - **Change spec:** delete the test. It verifies the standard library's `json.dumps`; nothing about
   the project's behavior is checked.
