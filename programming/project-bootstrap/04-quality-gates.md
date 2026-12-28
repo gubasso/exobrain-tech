@@ -127,7 +127,7 @@ The maintenance of the sets runs `prek update -c <set>.yaml` for each set, keeps
 
 ### Who builds a hook environment
 
-A hook takes the environment that prek builds by default: pin its upstream repository with `rev`, and the hook declares its own language. A hook with `language: system`, `script`, or `unsupported`, or an upstream `-system` id, is an exception. A comment directly above it names its owner, its class, and its reason, in the form `# owner: <owner> (<class>) <reason>`. The owner is the file that declares the tool, as [03 — Who owns each dependency](./03-local-dev-environment.md#who-owns-each-dependency) says: `pyproject.toml`, `package.json`, `devshell`, or `host`. The six classes:
+A hook takes the environment that prek builds by default: pin its upstream repository with `rev`, and the hook declares its own language. A hook with `language: system`, `script`, or `unsupported`, or an upstream `-system` id, is an exception. A comment directly above it names its owner, its class, and its reason, in the form `# owner: <owner> (<class>) <reason>`. The owner is the file that declares the tool, as [03 — Who owns each dependency](./03-local-dev-environment.md#who-owns-each-dependency) says: `pyproject.toml`, `package.json`, `devshell`, or `host`. For a tool that the hook entry itself pins, it is `.pre-commit-config.yaml`. The six classes:
 
 - `no-hook-language`: upstream publishes no hook in a language for which prek builds an environment, such as statix, lychee, or a script of the project.
 - `project-environment`: the hook runs the project itself or its toolchain, so prek cannot own the tool: the test suite (pytest, `cargo test`), a part of the toolchain (`cargo clippy`, `cargo fmt`, tsc), or a script that imports the code of the project. A type checker or a linter takes this class only with a reason in the comment that is specific to the repository.
@@ -187,7 +187,7 @@ A file that a person edits after the tool writes it is not generated, and neithe
 
 The cases that come up:
 
-- A lock file (`flake.lock`, `Cargo.lock`, `package-lock.json`, `uv.lock`, `renv.lock`) is generated. The whitespace fixers, the formatters, the spell checker, and editorconfig-checker exclude it.
+- A lock file (`flake.lock`, `Cargo.lock`, `package-lock.json`, `uv.lock`, `renv.lock`, the `<file>.py.lock` of a single script) is generated. The whitespace fixers, the formatters, the spell checker, and editorconfig-checker exclude it.
 - A changelog that a release tool writes, such as `CHANGELOG.md` from release-plz or git-cliff, is generated. The project excludes it from its Markdown formatter, its Markdown linter, and every prose gate. A content rule, such as naming an adopter's next step after a breaking change, goes into the commit body or the release request, never into a generator template.
 - A check that judges the words of a generated file excludes it. A check that verifies the generator's input through its output keeps it.
 - A workflow file that the forge runs with its secrets, such as a generated release workflow, keeps its security linters. A finding is accepted only in the linter's own configuration, never by an edit to the generated file.

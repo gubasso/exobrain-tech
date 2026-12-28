@@ -5,6 +5,10 @@
 # which prek builds with the uv of the host, even though it reads the code of
 # the project. The test suite must import the project, so pytest runs from the
 # uv environment of the project.
+#
+# A repository that holds only single scripts, with no pyproject.toml, takes
+# only the ruff hooks of this set. languages/python/single-script.md gives it
+# the other hooks and the configuration of each tool.
 
 minimum_prek_version: "0.5.7"
 default_install_hook_types: [pre-commit, commit-msg, pre-push, pre-merge-commit]

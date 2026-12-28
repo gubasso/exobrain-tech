@@ -58,15 +58,15 @@ repos:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
         stages: [pre-commit, pre-merge-commit]
-        exclude: '(^|/)(flake|Cargo|uv)\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^CHANGELOG\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
+        exclude: '(^|/)(flake|Cargo|uv)\.lock$|\.py\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^CHANGELOG\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
       - id: end-of-file-fixer
         stages: [pre-commit, pre-merge-commit]
-        exclude: '(^|/)(flake|Cargo|uv)\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^CHANGELOG\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
+        exclude: '(^|/)(flake|Cargo|uv)\.lock$|\.py\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^CHANGELOG\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
       # The default `auto` keeps the most frequent ending of a file, so a file
       # that holds only CRLF passes. `--fix=lf` holds every file to LF.
       - id: mixed-line-ending
         args: [--fix=lf]
-        exclude: '(^|/)(flake|Cargo|uv)\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^CHANGELOG\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
+        exclude: '(^|/)(flake|Cargo|uv)\.lock$|\.py\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^CHANGELOG\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
       # 2 MiB, the most common limit of the owned projects. A project that
       # tracks larger fixtures or documents raises it, or adds a second entry
       # with its own `files:` for that folder.
