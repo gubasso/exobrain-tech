@@ -35,7 +35,7 @@ The checker skips these entries:
 - a `local`, `meta`, or `builtin` entry, which has no `rev`
 - an entry that no named set holds
 
-For each difference, the checker prints one line on stderr with the repository, the pinned revision, the set, the exobrain-tech tag of the config, the expected revision, and the line. After the differences, it prints `fix: exobrain hooks sync --to <tag>`.
+For each difference, the checker MUST print one line on stdout with the repository, the pinned revision, the set, the exobrain-tech tag of the config, the expected revision, and the line. After the differences, it prints `fix: exobrain hooks sync --to <tag>` on stdout too, because the line belongs to the report. Every error goes to stderr.
 
 The parse reads the block style that prek documents: a top-level `repos:` block list whose entries hold one-line `repo:` and `rev:` values, plain or quoted. A layout outside that style, such as a flow list or an escaped string, fails the parse with its line.
 
@@ -43,7 +43,7 @@ The parse reads the block style that prek documents: a top-level `repos:` block 
 
 - GIVEN a config at exobrain-tech `v1.1.0` that pins typos at `v1.40.0` with its own `args`, and a `common` set that pins typos at `v1.52.2`
 - WHEN `hook-revisions` runs `exobrain hooks check --sets-dir <clone>/programming/project-bootstrap/hook-sets --set common .pre-commit-config.yaml`
-- THEN the checker names typos, `v1.40.0`, `common`, `v1.1.0`, and `v1.52.2`, and ignores the different `args`
+- THEN the checker names typos, `v1.40.0`, `common`, `v1.1.0`, and `v1.52.2` on stdout, and ignores the different `args`
 
 Verify: `cargo nextest run -E 'test(hooks_check_compares_shared_revisions)'`
 
@@ -59,7 +59,7 @@ The checker MUST exit with one of these codes:
 
 - GIVEN a tag whose set folder holds no `python.yaml`
 - WHEN `hook-revisions` runs the check with `--set python`
-- THEN the checker exits 2 and names the set
+- THEN the checker exits 2 and names the set on stderr
 
 Verify: `cargo nextest run -E 'test(hooks_check_exit_codes)'`
 

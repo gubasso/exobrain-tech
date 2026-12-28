@@ -1,7 +1,7 @@
 //! `exobrain hooks`: hold the hook revisions of a project to the
 //! reference sets of its exobrain-tech tag.
 //!
-//! `check` reads only local files. `sync` reads GitHub through
+//! `check` reads only local files, and prints its report on stdout. `sync` reads GitHub through
 //! the host `gh`, through the bounded call of the release cache. The set
 //! fetch, the set cache, and the comparison with the sets of a tag serve
 //! `exobrain outdated` too.
@@ -764,8 +764,8 @@ fn check(args: &CheckArgs) -> Result<u8, Error> {
     let of_tag = tag.map_or_else(String::new, |tag| format!(" of exobrain-tech {tag}"));
     let found = differences(&config, &expected);
     for difference in &found {
-        output::note(&format!(
-            "exobrain hooks check: {} pins {}, and set {}{of_tag} pins {} (line {})",
+        output::result(&format!(
+            "exobrain hooks check: {} pins {}, and set {}{of_tag} pins {} (line {})\n",
             difference.entry.repo.text,
             difference.pinned,
             difference.expected.set,
@@ -776,9 +776,9 @@ fn check(args: &CheckArgs) -> Result<u8, Error> {
     if found.is_empty() {
         return Ok(0);
     }
-    output::note(&tag.map_or_else(
-        || "fix: exobrain hooks sync".to_owned(),
-        |tag| format!("fix: exobrain hooks sync --to {tag}"),
+    output::result(&tag.map_or_else(
+        || "fix: exobrain hooks sync\n".to_owned(),
+        |tag| format!("fix: exobrain hooks sync --to {tag}\n"),
     ));
     Ok(FAILED)
 }

@@ -20,6 +20,9 @@ pub struct HooksArgs {
 #[derive(Debug, Subcommand)]
 pub enum HooksCommand {
     /// Compare the revisions of a config with the named sets, offline.
+    ///
+    /// Each revision that differs prints one line on stdout, then one line
+    /// names the fix, and the check exits 1. An error prints on stderr.
     Check(CheckArgs),
     /// Move a config to the sets of an exobrain-tech tag.
     Sync(SyncArgs),

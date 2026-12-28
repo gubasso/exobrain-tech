@@ -125,6 +125,10 @@ fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
+fn stdout(output: &Output) -> String {
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
 fn code(output: &Output) -> i32 {
     output.status.code().unwrap()
 }
@@ -153,13 +157,15 @@ fn hooks_check_compares_shared_revisions_and_names_the_one_that_differs() {
     let world = World::new();
     let out = world.check(&["common", "rust"]);
     assert_eq!(code(&out), 1);
-    let err = stderr(&out);
+    let report = stdout(&out);
+    let lines: Vec<&str> = report.lines().collect();
+    assert_eq!(lines.len(), 2, "only typos differs: {report}");
     assert!(
-        err.contains("https://github.com/crate-ci/typos pins v1.40.0, and set common of exobrain-tech v1.1.0 pins v1.52.2"),
-        "{err}"
+        lines[0].contains("https://github.com/crate-ci/typos pins v1.40.0, and set common of exobrain-tech v1.1.0 pins v1.52.2"),
+        "{report}"
     );
-    assert!(err.contains("fix: exobrain hooks sync"), "{err}");
-    assert_eq!(err.lines().count(), 2, "only typos differs: {err}");
+    assert_eq!(lines[1], "fix: exobrain hooks sync --to v1.1.0");
+    assert_eq!(stderr(&out), "");
 }
 
 #[test]
@@ -200,6 +206,7 @@ fn hooks_check_exit_codes_on_a_missing_set_and_a_malformed_config() {
     let out = world.check(&["python"]);
     assert_eq!(code(&out), 2);
     assert!(stderr(&out).contains("set python"), "{}", stderr(&out));
+    assert_eq!(stdout(&out), "");
     world.write(
         "project/.pre-commit-config.yaml",
         "repos:\n  - repo: https://github.com/x/y\n",
@@ -207,6 +214,7 @@ fn hooks_check_exit_codes_on_a_missing_set_and_a_malformed_config() {
     let out = world.check(&["common"]);
     assert_eq!(code(&out), 2);
     assert!(stderr(&out).contains("has no `rev`"), "{}", stderr(&out));
+    assert_eq!(stdout(&out), "");
 }
 
 #[test]
