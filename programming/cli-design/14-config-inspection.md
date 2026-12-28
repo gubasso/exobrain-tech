@@ -35,10 +35,12 @@ These rules bind every one of them:
 
 ### The context
 
-The context is the set of files that apply. By default, it is the context of the current folder.
+The context is the set of user and project settings that apply. By default, it is the context of the current folder.
 
-- `--general` applies no project file.
-- `--project <name>` applies the files of that project.
+Project settings live in a file inside the project, or in a table for that project in the user's own file. With the table, a file in a repository changes nothing. The level of these settings is `project` in both cases, and the flags select the settings, not the place that holds them.
+
+- `--general` applies no project settings, also where the user file holds a table for the current project.
+- `--project <name>` applies the settings of that project.
 - A CLI with another kind of context, such as a service or a profile, adds one flag for each kind.
 
 `config list`, `config get`, and `doctor config` take the same context flags. `config options` takes none, because the settings that exist do not depend on the folder.
@@ -47,42 +49,52 @@ A flag of another command is in no context. `pigeon sync --timeout-secs 5` sets 
 
 ### The output of `config list` and `config get`
 
-Each line holds three fields with a tab between them: the level, the origin, and `key=value`. `git config --list --show-scope --show-origin` is the model for the level and the file. The level and the file are always there. The line is there where the parser of the program gives it.
+Each line holds three fields with a tab between them: the level, the origin, and `key=value`. `git config --list --show-scope --show-origin` is the model for the level and the file. The level is always there, and so is the file where a file holds the value. The line is there where the parser of the program gives it.
 
-| Level     | Origin                                      |
-| --------- | ------------------------------------------- |
-| `flag`    | The name of the flag                        |
-| `env`     | The name of the variable                    |
-| `project` | The path of the file, then `:` and the line |
-| `user`    | The path of the file, then `:` and the line |
-| `default` | `-`                                         |
+| Level     | Origin                                                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `flag`    | The name of the flag                                                                                                              |
+| `env`     | The name of the variable                                                                                                          |
+| `project` | The path of the file that holds the project settings, then `:` and the line                                                       |
+| `user`    | The path of the file, then `:` and the line                                                                                       |
+| `default` | `-` for a default inside the program. The path of the file, then `:` and the line, for a default that a file of the program holds |
 
 - If the parser gives no line, the origin holds the path alone. Do not add a second resolver to find the line. A program gets the line from a parser that keeps the span of each key, as [the Rust configuration page](../../languages/rust/cli-spec/05-config.md) shows.
+- A program can ship its defaults in a file, such as a catalog, and let the user replace that file. The level of such a value stays `default`, and the origin is the file that the program read. That file holds no secret.
+- Where the user file holds the project settings, the levels `user` and `project` have the same file as origin. The level tells them apart.
 - A value prints as a TOML value, so a string carries its quotes. A secret prints as `<set>`, with no quotes.
 - `config list` prints one line for each setting. The order is the order of `config options`.
 - `config get <key>` prints the line of that setting.
 - `config get <key> --all-levels` prints one line for each level that sets the key, the highest level first. The first line is the value in use.
-- A setting with no value and no default prints as `<unset>`, with the level `default`. A reader can then tell a secret that is set from one that is not.
+- A setting with no value and no default prints as `<unset>`, with the level `default` and the origin `-`. A reader can then tell a secret that is set from one that is not.
 - An unknown key is a usage error, and the message names `config options`.
 
-`--json` prints one object with these keys:
+`--json` prints one object with at least these keys:
 
-| Key        | Holds                                                                                     |
-| ---------- | ----------------------------------------------------------------------------------------- |
-| `context`  | An object whose key `project` holds the root of the project, or `null` where none applies |
-| `settings` | One object for each line of the plain output, in the same order                           |
+| Key              | Holds                                                                                                                                                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema_version` | The version of this form, as [05 — Designing for LLM agents](./05-designing-for-llm-agents.md#22-machine-readable-output-everywhere) asks                                                                               |
+| `context`        | An object whose key `project` holds the root of the project whose settings apply, or `null` where none applies, as with `--general`. The root is the folder of the project, also where the user file holds its settings |
+| `settings`       | One object for each setting line of the plain output, in the same order                                                                                                                                                 |
 
-Each object in `settings` has the same six keys: `key`, `value`, `secret`, `level`, `origin`, and `line`. No key is ever left out. These cases hold `null`:
+Each object in `settings` has at least these six keys: `key`, `value`, `secret`, `level`, `origin`, and `line`. None of the six is ever left out. These cases hold `null`:
 
 - `value`, for a secret and for a setting with no value. A secret has `secret` as `true`, and it is set when its level is not `default`.
-- `origin`, for a default.
+- `origin`, for a default inside the program and for a setting with no value.
 - `line`, where the origin is not a file or the parser gives no line.
+
+### What a CLI can add
+
+A CLI can add its own keys to each JSON object of these commands, and its own lines after the settings, such as the variables of a session. An added line starts with a word that is not the name of a level.
+
+- Never rename, remove, or change the meaning of a key that this chapter names.
+- A reader ignores a key or a line that it does not know. An added key therefore leaves `schema_version` as it is.
 
 ### The output of `config options`
 
-`config options` prints one line for each setting, with a tab between the fields: the key, the type, the accepted values, the default, and the meaning. An empty field prints as `-`. With a key, it prints that setting only. `--json` prints one object whose key `options` holds one object for each setting, with the keys `key`, `type`, `accepted`, `default`, `description`, and `secret`.
+`config options` prints one line for each setting, with a tab between the fields: the key, the type, the accepted values, the default, and the meaning. An empty field prints as `-`. With a key, it prints that setting only. `--json` prints one object with `schema_version` and the key `options`, which holds one object for each setting, with the keys `key`, `type`, `accepted`, `default`, `description`, and `secret`.
 
-The configuration types own all five, as they own the example file in [12 — Config generation from types](./12-config-generation-from-types.md). Embed the generated JSON Schema in the binary as a file, and let the command read it. The generator and its schema library then stay out of the binary.
+The configuration types own all five, as they own the example file in [12 — Config generation from types](./12-config-generation-from-types.md). Embed the generated JSON Schema in the binary as a file, and let the command read it. The generator and its schema library then stay out of the binary. The one exception is a default that a file of the program holds: the command reads that default through the loader.
 
 ### The output of `doctor config`
 
@@ -132,6 +144,7 @@ $ pigeon config list --json
 
 ```json
 {
+  "schema_version": 1,
   "context": { "project": "/home/user/work/aviary" },
   "settings": [
     {
@@ -244,8 +257,9 @@ Next:
 - [ ] `config options` reads the type, the accepted values, the default, and the meaning from the configuration types.
 - [ ] `doctor config` uses the probes of the full `doctor`, and it runs when the configuration is broken.
 - [ ] `config list`, `config get`, and `doctor config` use the loader of the program and take the same context flags.
-- [ ] Each command has `--json`, and the plain output and the JSON output agree.
+- [ ] Each command has `--json` with a `schema_version`, and the plain output and the JSON output agree.
 - [ ] A test sets a secret, runs each command in both forms, and does not find the secret in the output.
+- [ ] A key that the CLI adds changes no key that this chapter names.
 - [ ] No command writes to a configuration file.
 
 ## See also
