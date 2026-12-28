@@ -59,7 +59,7 @@ Keep the guard cheap. It runs on every invocation of a hot command, so it should
 
 `doctor` is the single place a user or agent runs to answer "is my environment ready, and if not, exactly what do I fix?" It MUST check all program requirements (dependencies, permissions, config and schema validity, credentials, connectivity, state consistency, known-bad conditions) and MUST NOT limit itself to probing a single dependency or path. Each finding names the requirement precisely and gives a concrete remediation. (See [05 §2.8](./05-designing-for-llm-agents.md) for why agents lean on this so heavily.)
 
-Give `doctor` a `--scope` selector (host, config, auth, network, …) so it can run a category in isolation, and `--json` so agents and CI consume it structurally. Group the human report by category with a per-check status marker and a trailing summary.
+Let `doctor <category>` run one category in isolation, such as `doctor config`, `doctor network`, `doctor host`, or `doctor auth`. The plain `doctor` runs every category. A category selects from the same catalog and adds no check of its own. [14 — Configuration inspection](./14-config-inspection.md) states what `doctor config` prints. Give every form `--json` so agents and CI consume it structurally. Group the human report by category with a per-check status marker and a trailing summary.
 
 ## 3. Hard vs soft prerequisites
 
@@ -122,7 +122,7 @@ So `pigeon dispatch` refuses instantly when the token is expired (hard), but run
 ## Checklist
 
 - [ ] A first-class `doctor` (or `health`/`diagnose`) checks all prerequisites, not one path.
-- [ ] `doctor` supports `--scope` and `--json`; the human report is grouped with a summary.
+- [ ] `doctor <category>` runs one category, and every form supports `--json`; the human report is grouped with a summary.
 - [ ] Every check has a stable ID that doubles as an `err.kind` key and a doc anchor.
 - [ ] Each check is classified hard (blocks) or soft (warns + fallback) in the catalog.
 - [ ] Each subcommand runs its hard-prerequisite subset at entry and refuses before any side effect.
@@ -136,4 +136,5 @@ So `pigeon dispatch` refuses instantly when the token is expired (hard), but run
 - [02 — Error Messages](./02-error-messages.md): stable `err.kind` keys and BSD sysexits the guards reuse.
 - [05 — Designing for LLM coding agents](./05-designing-for-llm-agents.md) §2.8: `doctor`/`init` as machine surfaces agents run first.
 - [00 — Architecture](./00-architecture.md): the `AppContext` the checks read from.
+- [14 — Configuration inspection](./14-config-inspection.md): `doctor config` and the commands that show the configuration.
 - [99 — Checklist](./99-checklist.md): the one-page pre-ship rubric.
