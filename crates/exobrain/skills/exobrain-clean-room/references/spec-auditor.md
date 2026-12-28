@@ -55,11 +55,12 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 ### The source run
 
 1. Read the one setting of the program under test from the stack sheet, such as an environment variable for the binary path.
-2. Write a wrapper of the source program in the workspace, which applies `name-map.md`: each new name maps to its old form.
-3. Write the test of each row in the `Test` column of `parity-map.md`. A row with a rule ID and no test returns to the test writer.
-4. Set the setting to the wrapper, and run the black-box tests of the new repository against it.
-5. List each failed test of a changed or added feature as an expected difference, by its row, and make sure that the failure is the decided difference. Any other failed test names a wrong rule or a wrong test. Return a wrong rule to the spec writer, and a wrong test to the test writer, in the words of the specs. After the fix, update the row of the rule, and run again.
-6. Optionally, run a mutation tool on the source program in the workspace. A surviving mutant names a behavior that no test checks. It returns to the test writer where a rule states the behavior, and to the spec writer where no rule does.
+2. Write a wrapper of the source program in the workspace, which applies `name-map.md`: each new name maps to its old form. If the source commands live things on the host, such as sessions, services, containers, or remote systems, the wrapper starts it in isolation.
+3. Prove that isolation before the first test, by `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The isolation of the source". Make sure, with a host tool and without the source program, that a live thing exists. Then run one harmless command through the isolation that shows the live thing if the isolation fails. Without the proof, run nothing of the source.
+4. Write the test of each row in the `Test` column of `parity-map.md`. A row with a rule ID and no test returns to the test writer.
+5. Set the setting to the wrapper, and run the black-box tests of the new repository against it.
+6. List each failed test of a changed or added feature as an expected difference, by its row, and make sure that the failure is the decided difference. Any other failed test names a wrong rule or a wrong test. Return a wrong rule to the spec writer, and a wrong test to the test writer, in the words of the specs. After the fix, update the row of the rule, and run again.
+7. Optionally, run a mutation tool on the source program in the workspace, in the same isolation. A surviving mutant names a behavior that no test checks. It returns to the test writer where a rule states the behavior, and to the spec writer where no rule does.
 
 ### The close of the parity map
 

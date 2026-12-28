@@ -41,12 +41,27 @@ The spec auditor runs the new black-box tests against the source program before 
 
 1. The auditor sets the one setting from the workspace, so that it points at the source program.
 2. Where the source program carries an old name, the auditor applies the name map in the workspace, for example with a wrapper script that maps each new name to its old form.
-3. The auditor writes the test of each row in the `Test` column of the parity map. A row with no test returns to the test writer, who adds the test before the first build slice.
-4. The auditor runs the tests. If the wrapper is wrong, the auditor fixes it. Only the tests of kept features must pass.
-5. The auditor lists each failed test of a changed or added feature as an expected difference, by its row in the parity map. The auditor makes sure that the failure is the decided difference. Any other failure means a wrong rule or a wrong test. A dropped feature has no bundle feature and no test.
-6. A wrong rule takes the return path below. A wrong test goes to the test writer. The auditor then runs the tests again.
+3. If the source program commands live things on the host, the wrapper starts it [in isolation](#the-isolation-of-the-source). The auditor proves the isolation before the first test.
+4. The auditor writes the test of each row in the `Test` column of the parity map. A row with no test returns to the test writer, who adds the test before the first build slice.
+5. The auditor runs the tests. If the wrapper is wrong, the auditor fixes it. Only the tests of kept features must pass.
+6. The auditor lists each failed test of a changed or added feature as an expected difference, by its row in the parity map. The auditor makes sure that the failure is the decided difference. Any other failure means a wrong rule or a wrong test. A dropped feature has no bundle feature and no test.
+7. A wrong rule takes the return path below. A wrong test goes to the test writer. The auditor then runs the tests again.
 
 The auditor only runs the source program. It reads nothing across into the new repository, and nothing of the name map or of the source run enters the bundle or the new repository.
+
+### The isolation of the source
+
+A source program can command live things on the host, such as sessions, services, containers, or remote systems. A test can then stop or change a thing that somebody uses. Such a source runs only in isolation, where it reaches none of these things. This rule covers each test, each command that the auditor runs on the source, and the mutation run.
+
+The wrapper starts the source inside the isolation, so each test runs there. The auditor chooses the tool. One example is a container that holds a copy of the source, with no socket, no credential, and no network of the host.
+
+The auditor proves the isolation before the first test of each source run:
+
+1. With a tool of the host and without the source program, the auditor makes sure that a live thing exists, because an empty list proves nothing when nothing is live. If none exists, the auditor starts a harmless one.
+2. Through the isolation of the wrapper, the auditor runs one harmless command that shows the live thing if the isolation fails, such as a command that lists it. The auditor does this for each kind of live thing that the source commands.
+3. If the command shows the live thing, or fails for another reason, the isolation has no proof. The auditor fixes the wrapper and repeats the proof.
+
+Without the proof, nothing of the source runs.
 
 ## The return path of a wrong rule
 
@@ -67,7 +82,7 @@ A wrong test with a correct rule goes directly to step 4 of this path.
 A mutation run proves that a suite catches a fault. A mutation tool changes the program at one point, and a good suite fails on that change. [TestSuiteBench](https://arxiv.org/abs/2610.13065) found that agent suites written from specs are weak, so the mutation run is worth its cost on a large bundle.
 
 - On the new project, a mutation tool of its stack runs on the new code: cargo-mutants for Rust, mutmut for Python, Stryker for JavaScript, or PIT for Java.
-- In the workspace, the spec auditor can run a mutation run on the source program, beside the source run. A surviving mutant names a behavior that no test checks. If a rule states the behavior, the test writer adds a test from it. If no rule states it, the spec writer adds the rule first.
+- In the workspace, the spec auditor can run a mutation run on the source program, beside the source run. It runs in the same [isolation](#the-isolation-of-the-source), after the same proof, because a mutant can do what the source never does. A surviving mutant names a behavior that no test checks. If a rule states the behavior, the test writer adds a test from it. If no rule states it, the spec writer adds the rule first.
 
 ## No differential run during the build
 

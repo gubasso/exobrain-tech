@@ -555,7 +555,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: the tests of the new repository run and fail, because no feature code exists. Each test names the rule ID that it checks.
 
-20. Open a fresh spec-auditor session for the source run. It fills the `Test` column of `parity-map.md`. It sets the one setting for the program under test to a wrapper of the source program, which applies the name map, and runs the new black-box tests.
+20. Open a fresh spec-auditor session for the source run. It fills the `Test` column of `parity-map.md`. It sets the one setting for the program under test to a wrapper of the source program, which applies the name map, and runs the new black-box tests. If the source commands live things on the host, the wrapper starts it in isolation, and the auditor [proves the isolation](./tests-and-the-source-run.md#the-isolation-of-the-source) before the first test. No proof, no run.
 
     ```text
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the source run.
