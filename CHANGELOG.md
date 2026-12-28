@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0](https://github.com/gubasso/exobrain-tech/compare/v2.4.0...v3.0.0) - 2026-12-28
+
+### Added
+
+- *(exobrain/doctor)* [**breaking**] take the category as an argument
+- *(exobrain)* add schema_version to JSON output
+
+### Fixed
+
+- *(exobrain/deny-scan)* name each scope of the scan
+- *(exobrain/deny-scan)* read each file that the call names
+- *(greenfield-migration)* split commits by role
+- *(greenfield-migration)* keep host rules out of a design
+- *(greenfield-migration)* fit specs to the sdd shape
+
 ## [2.4.0](https://github.com/gubasso/exobrain-tech/compare/v2.3.0...v2.4.0) - 2026-12-28
 
 ### Added
