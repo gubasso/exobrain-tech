@@ -48,6 +48,17 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 11. The rules that the host and the user give to a session say how the session works, and they are never an input for the product. Each behavior comes from the specs. Each choice of structure comes from the stack sheet and the operator. This rule and the next one bind the build lead, the test writer, the builder, and the reviewer in every migration.
 12. A tool of the host that does what the new project will do serves only the work of the session. The session can run it for that work and use its output there, such as a list of sessions. The output is never an input for the product. Never read its source, its help, or its docs for the design.
 13. Commit with the workflow of the repository that the role writes, and never pass `--no-verify`.
+14. The workspace is one checkout, and several roles can have it open. Commit there only the files that this role wrote, by path, right after each edit:
+
+    ```sh
+    git diff HEAD -- <paths>
+    git commit -m "<message>" -- <paths>
+    ```
+
+    - The diff shows each change of this role, and nothing of another role.
+    - Run `git add <path>` first for a new file. Never run `git add -A`, `git add .`, or `git commit -a` there.
+    - While the hooks of a commit run, they take the open changes of every other role off the disk, and then put them back. A write of that moment can be lost. If the diff does not show your change, write it again.
+    - If the commit fails because `index.lock` exists or because a file changed during the hooks, run it again.
 
 ## Gate
 
@@ -75,7 +86,13 @@ Run the one task that the gate picks, and read its file into this context first.
 
 ## Post-flight
 
-1. Run `git -C <new-project>.ws/clean-room status --short`, and commit the line of the read log.
+1. Run `git -C <new-project>.ws/clean-room status --short`, and commit the line of the read log alone:
+
+   ```sh
+   git add read-log.md && git commit -m "docs: add to the read log" -- read-log.md
+   ```
+
+   Every role adds lines to this file. If the line of another role is open too, this commit takes it, and that is correct, because each line is complete. If git then says that nothing changed, make sure that `git log -1 -p -- read-log.md` shows your line.
 2. Where the role wrote to the new repository, run its check command, and record the last line.
 
 Fill this template from observation:

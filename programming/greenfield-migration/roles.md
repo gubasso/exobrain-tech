@@ -21,7 +21,7 @@ The skill never lands in the new repository, because its name alone tells the ne
 | Builder      | The bundle, the plan, the stack sheet, the tests, and the code of the new repository                                                                | The code, the docs, and the decision records of one slice of the plan                                       | The source project, `accepted-limits.md`, the plan, and the workspace except the stack sheet and the read log. The test folder, except to restore it to the slice base. |
 | Reviewer     | The plan, the bundle, the stack sheet, the deny list with its scan excludes, and the specs, the tests, the code, and the docs of the new repository | A verdict on the plan and on each slice, and its line in the read log                                       | The source project, `accepted-limits.md`, and every file that it judges                                                                                                 |
 
-Every session adds its own line to the read log of the workspace.
+Every session adds its own line to the read log of the workspace. The workspace is one checkout that several roles can have open, so each role commits only its own files, by path.
 
 `accepted-limits.md` of the workspace is a record of the runner. No role of the build side opens it, and a migration can have none. [The rules of the host](./contamination.md#the-rules-of-the-host) says what it holds, and how each role treats the rules and the tools of its host.
 
@@ -48,6 +48,8 @@ The spec auditor does the final review of the bundle before the operator approve
 - The abstraction level: each requirement states what a caller sees, never how the program works.
 - Contamination: the deny-list scan over the bundle exits 0, and no requirement leaks a source structure.
 - The source run: the new black-box tests of the kept features pass against the source program, through the name map.
+
+The auditor names the commit that it judged in its verdict. The spec writer can correct the bundle during the audit, so the auditor also judges each change since that commit before the operator approves the bundle.
 
 The auditor returns a wrong rule to the spec writer and a wrong test to the test writer, in the words of the specs. It never changes the specs or the tests.
 

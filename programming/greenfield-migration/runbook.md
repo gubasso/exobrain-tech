@@ -297,15 +297,44 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the audit.
     ```
 
+    The spec writer can correct the bundle while the auditor reads, in the same checkout:
+
+    - Each role commits only its own files, by path, right after each edit. For example, the auditor runs:
+
+      ```sh
+      git commit -m "docs: map the features to the bundle" -- parity-map.md
+      ```
+
+      Expected: `git show --stat` names only that file, and an open change of the other role is still in `git status --short`.
+
+    - The spec writer owns `_docs/specs` and `name-map.md`. The auditor owns `deny-list.txt` and `scan-excludes.txt`. Both write `parity-map.md`, so they take turns: a role starts an edit only when `git status --short -- parity-map.md` prints nothing.
+    - The auditor names the commit that it judged in its verdict, `<judged-commit>`. After each later correction, it judges what changed since that commit, and names the new one:
+
+      ```sh
+      git diff <judged-commit> -- _docs/specs
+      ```
+
+      Expected: no output after the last verdict.
+
     Expected: each kept, changed, or added feature names a bundle feature, and the auditor accepts the bundle. If the auditor finds a feature with no row, return to step 8. If it has another finding, return to step 9.
 
 11. Approve the bundle. The operator reads the specs, and tags the approved commit. The build side starts only after this step.
 
-    ```sh
-    git tag -f bundle-approved
-    ```
+    - Make sure that the bundle is the one that the last verdict names:
 
-    Expected: `git tag` prints `bundle-approved`. If the operator wants a change, return to step 9.
+      ```sh
+      git status --short -- _docs/specs && git diff --stat <judged-commit> HEAD -- _docs/specs
+      ```
+
+      Expected: no output. If it prints a file, return to step 10 for that change.
+
+    - Tag the commit. It can be later than `<judged-commit>`, because the check above shows that the bundle did not change:
+
+      ```sh
+      git tag -f bundle-approved
+      ```
+
+      Expected: `git tag --points-at HEAD` prints `bundle-approved`. If the operator wants a change, return to step 9.
 
 12. Open a fresh build-lead session for the second conversation. The operator and the build lead agree on the stack and the structure of the new project. The build lead writes `stack-sheet.md`, with one line per exobrain-tech shelf that the stack uses.
 
@@ -324,7 +353,7 @@ The runner is the person or the session that follows this runbook. It opens each
       - If the sessions need it, the rule stays. Record it in `accepted-limits.md`, as one line with its path, what it shows of the source, and why the sessions need it. Write the home folder as `~`, because a hook of the workspace rejects a personal path. No role of the build side reads this file. See [Contamination](./contamination.md#the-rules-of-the-host).
 
       ```sh
-      git add accepted-limits.md && git commit -m "chore: record the accepted limits"
+      git add accepted-limits.md && git commit -m "chore: record the accepted limits" -- accepted-limits.md
       ```
 
       Expected: the commit passes. With no rule that stays, there is no file and no commit.

@@ -30,7 +30,7 @@ The conversation is free. The operator decides live how to go through the featur
 
 1. Read `parity-map.md` first. A decision that it holds is made, and the conversation continues from there.
 2. Inventory the features of the source at the public API line: commands, flags, exit codes, file formats, configuration keys, environment variables, machine output, and error codes. `spec-bundle.md`, "The public API line", states where behavior ends. List each feature in plain words, as a row with the decision `undecided`.
-3. Ask the operator what to keep, change, drop, or add. Save each decision in `parity-map.md` when the operator makes it, and commit it.
+3. Ask the operator what to keep, change, drop, or add. Save each decision in `parity-map.md` when the operator makes it, and commit that file by path. The spec auditor writes the same file, so take turns: start an edit only when `git status --short -- parity-map.md` prints nothing.
 
 ### The specs
 
@@ -42,7 +42,7 @@ The conversation is free. The operator decides live how to go through the featur
 6. Give each feature one row in the feature inventory of the overview, with each of its rule IDs. Every rule ID of the specs is in the inventory.
 7. Show the behavior to the operator with examples, and ask each open question. Correct the specs until the operator accepts them.
 8. Stage the specs with `git add _docs/specs`, because the hooks and the scan read only tracked files. Then run `prek run --all-files`, `sdd verify`, and `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. Rewrite each match in behavior terms until the scan exits 0. Correct each other failure until all three pass.
-9. Commit in the workspace. The hooks of the workspace pass on each commit.
+9. Commit `_docs/specs` and `name-map.md` by path, as the general rules of the skill say. Never commit an open change of the spec auditor. The hooks of the workspace pass on each commit.
 
 ### A wrong rule
 

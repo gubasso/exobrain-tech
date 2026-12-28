@@ -25,17 +25,30 @@ The runbook calls the auditor three times: for the audit of the bundle, for the 
 
 ### The audit
 
-1. Make sure that each source feature has a row in `parity-map.md` with a decision. Write the bundle feature and the rule ID of each kept, changed, or added feature, and set `State` to `open`. A feature with no row, no decision, or no bundle feature is a finding for the spec writer. A dropped feature that the bundle still holds is one too.
-2. Compare the feature inventory of `SPEC-program/overview.md` with the parity map and with the specs. Each bundle feature has one row there, each rule ID in it exists in a spec, and each rule ID of a spec is in it. A difference is a finding for the spec writer.
-3. Judge each requirement, each interface contract, and the overview on the abstraction level: it states what a caller sees, never how the program works.
-4. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format.
-5. Make sure that each excluded file is as sdd installed it. The command prints nothing:
+The spec writer can correct the bundle while you read. Judge one commit, and name it.
+
+1. Make sure that `git status --short -- _docs/specs` prints nothing. If it prints a file, wait for the commit of the spec writer. Then hold the output of `git rev-parse HEAD` as the judged commit. After a correction of a bundle that an auditor judged before, take the judged commit of the last verdict, and start at the step that compares the bundle with it.
+2. Make sure that each source feature has a row in `parity-map.md` with a decision. Write the bundle feature and the rule ID of each kept, changed, or added feature, and set `State` to `open`. A feature with no row, no decision, or no bundle feature is a finding for the spec writer. A dropped feature that the bundle still holds is one too.
+3. Compare the feature inventory of `SPEC-program/overview.md` with the parity map and with the specs. Each bundle feature has one row there, each rule ID in it exists in a spec, and each rule ID of a spec is in it. A difference is a finding for the spec writer.
+4. Judge each requirement, each interface contract, and the overview on the abstraction level: it states what a caller sees, never how the program works.
+5. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format.
+6. Make sure that each excluded file is as sdd installed it. The command prints nothing:
 
    ```sh
    git diff --name-only sdd-landed -- $(sed 's/^--exclude=//' scan-excludes.txt)
    ```
 
-6. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. A match is a finding for the spec writer.
+7. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. A match is a finding for the spec writer.
+8. Commit `parity-map.md`, `deny-list.txt`, and `scan-excludes.txt` by path, as the general rules of the skill say, right after each edit. Never commit a spec or `name-map.md`. The spec writer writes `parity-map.md` too, so take turns: start an edit only when `git status --short -- parity-map.md` prints nothing.
+9. Compare the bundle with the judged commit, before the verdict and after each correction:
+
+   ```sh
+   git status --short -- _docs/specs
+   git diff <judged-commit> -- _docs/specs
+   ```
+
+   If both print nothing, the verdict covers the bundle. If the first one prints a file, wait for the commit of the spec writer. If the second one prints a change, judge the change by the steps above, and read each rule that it touches in full. The present commit is then the judged commit. Repeat this step.
+10. Name the judged commit in the verdict.
 
 ### The source run
 
