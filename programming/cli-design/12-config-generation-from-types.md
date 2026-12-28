@@ -59,7 +59,7 @@ In Rust this is a `cargo xtask` workspace member; in Python, a dev-only package 
 
 There is a catch worth planning for in Rust: an `xtask` in a separate crate cannot import config types from a **binary-only** crate. The package needs a library target exposing just those types. That is a real structural consequence — if a project has a documented "one binary crate, no workspace until X" rule, the generator is usually the thing that trips it, and the honest move is to note that the trigger fired rather than to route around it with a hidden subcommand.
 
-A `schema` / `--print-config` subcommand is the runtime companion to the committed artifacts: expose the JSON Schema ([the worked example's `schema` subcommand](../agent-integration/worked-example.md)) and let `--print-config` dump the effective config ([03 — Schema discipline](./03-config-precedence.md#schema-discipline)). Same source of truth, three surfaces: committed example, committed schema, live command.
+`config options` is the runtime reader of the generated schema: it prints each setting with its type, accepted values, default, and meaning ([14 — Configuration inspection](./14-config-inspection.md#the-output-of-config-options)). The binary embeds the committed schema as a file, so it carries no schema library. A `schema` subcommand can print the same file whole ([the worked example's `schema` subcommand](../agent-integration/worked-example.md)). Same source of truth, three surfaces: committed example, committed schema, live command.
 
 ## Freshness: a pre-commit gate
 
@@ -153,7 +153,8 @@ Keep both kinds in **one directory** with the same header convention, and say in
 ## See also
 
 - [11 — XDG scaffolding & `init`](./11-xdg-scaffolding.md) — copy-don't-scaffold; where `init` may write.
-- [03 — Config precedence](./03-config-precedence.md#schema-discipline) — schema discipline, `--print-config`.
+- [03 — Config precedence](./03-config-precedence.md#schema-discipline) — schema discipline.
+- [14 — Configuration inspection](./14-config-inspection.md) — `config options`, the runtime reader of the schema.
 - [05 — Designing for LLM agents](./05-designing-for-llm-agents.md) — machine-readable output as a contract, and the `schema` subcommand that exposes it.
 - [`design-decisions/config-state-ownership/`](../design-decisions/config-state-ownership/README.md) — config is read-only to the tool (the _why_).
 - [`best-practices/pre-commit.md`](../best-practices/pre-commit.md) — freshness-gate hook wiring.
