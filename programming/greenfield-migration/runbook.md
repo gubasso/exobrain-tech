@@ -299,7 +299,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
    Expected: the bundle is in `_docs/specs/`, in the files that [Spec bundle](./spec-bundle.md#what-the-bundle-holds) names. `name-map.md` is filled, and `read-log-spec.md` has the line of the session. Each commit passes the hooks of the workspace.
 
-10. Open a fresh spec-auditor session for the final review of the whole bundle. It makes sure that every source feature has a row, and that the feature inventory of `SPEC-program/overview.md` matches the specs. It fills the columns `Bundle feature` and `Rule ID` of `parity-map.md`, and sets `State` to `open`. It judges the abstraction level and the contamination of the bundle.
+10. Open a fresh spec-auditor session for the final review of the whole bundle. It makes sure that every source feature has a row, and that the feature inventory of `SPEC-program/overview.md` matches the specs. It fills the columns `Bundle feature` and `Rule ID` of `parity-map.md`, and sets `State` to `open`. It judges the abstraction level and the contamination of the bundle. For each outside program that a contract names, it makes sure that the contract holds the facts, or that public documentation exists that the build side can read. See [Contamination](./contamination.md#the-facts-of-an-outside-program).
 
     ```text
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the audit.
@@ -547,7 +547,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it.
 
-19. Open a fresh test-writer session. It reads only the specs, with their overview and their interface contracts, and the stack sheet. It lands the tests on the trunk before the first build slice. See [Tests and the source run](./tests-and-the-source-run.md).
+19. Open a fresh test-writer session. It reads only the specs, with their overview and their interface contracts, the stack sheet, and the documentation of outside programs that [the rule](./contamination.md#the-facts-of-an-outside-program) allows. It lands the tests on the trunk before the first build slice. See [Tests and the source run](./tests-and-the-source-run.md).
 
     ```text
     You are the test writer of the clean-room migration in <new-project>.ws/.
@@ -617,13 +617,13 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output, and the exit code is 0. Step 21 starts only after that.
 
-21. Open a fresh builder session for the next slice of the plan. The build lead picks the slice. The builder reads the specs, the plan, the stack sheet, and the tests, and it never reads the source.
+21. Open a fresh builder session for the next slice of the plan. The build lead picks the slice. The builder reads the specs, the plan, the stack sheet, the tests, and the documentation of [outside programs](./contamination.md#the-facts-of-an-outside-program). It never reads the source.
 
     ```text
     You are the builder of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Build the slice <slice>.
     ```
 
-    Expected: the tests of the slice pass on the slice branch. If the builder reports a wrong rule or a wrong test, open the reviewer of step 22 for that report.
+    Expected: the tests of the slice pass on the slice branch. If the builder reports a wrong rule, a missing fact, or a wrong test, open the reviewer of step 22 for that report.
 
 22. Open a fresh reviewer session, with the slice head checked out in the new repository. It judges the slice. See [Roles](./roles.md#reviewer).
 
@@ -648,7 +648,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: the commit passes the `deny-scan` hook. With no such rule in the slice, there is no commit.
 
-    - List each behavior that the slice adds, with the rule ID that it satisfies. Expected: no behavior is left without a rule ID, also when the scan prints nothing. A choice of structure traces to the stack sheet.
+    - List each behavior that the slice adds, with the rule ID that it satisfies. Expected: no behavior is left without a rule ID, also when the scan prints nothing. A choice of structure traces to the stack sheet, and a fact of an outside program needs no rule ID.
     - Make sure that no excluded file changed since its recorded commit, a license included:
 
       ```sh

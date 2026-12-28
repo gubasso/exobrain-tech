@@ -9,6 +9,7 @@ Judge the plan of the build, one slice of the new repository, or the close of th
 - `SPEC-program/overview.md` of either copy first, for the goals, the non-goals, and the feature inventory. Then each spec with its interface contract.
 - The plan of the build, in the folder that the brief names, and the text of its queue item, where the brief holds one.
 - `stack-sheet.md`, `deny-list.txt`, `scan-excludes.txt`, and `rendered-commit.txt` of the workspace. If the workspace holds `scan-excludes-new.txt`, the new repository landed another version of sdd. Then read that list for the new repository, and compare by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "Two versions of sdd".
+- The official public documentation and the help text of each outside program that a spec or an interface contract names, for facts only, by general rule 17 of the skill.
 
 ## Writes
 
@@ -39,7 +40,7 @@ Judge the plan before the first slice and after each change of the plan. A findi
 
 2. Compare the rule IDs of the specs with the rule IDs of the slices, by the command of the runbook. Every rule ID is in exactly one slice.
 3. Compare the plan with the overview. Together, the slices serve each goal, and no slice does what a non-goal names.
-4. Trace each behavior that the plan states to the rule ID that its line names, and read that rule. Trace each choice of structure to the stack sheet. A behavior with no rule ID is a finding, also when the scan prints nothing.
+4. Trace each behavior that the plan states to the rule ID that its line names, and read that rule. Trace each choice of structure to the stack sheet. A fact of an outside program needs no rule ID. A behavior with no rule ID is a finding, also when the scan prints nothing.
 5. Read the plan and the queue item in the brief. Each uses only the words of the new project, and says nothing of a source or of a migration.
 
 ### A slice
@@ -66,7 +67,7 @@ Check out the slice head in the new repository, and run each check from the work
    exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>
    ```
 
-6. List each behavior that the slice adds, with the rule ID that it satisfies, and put the list in the verdict. Read the diff for a command, a flag, an output, a file, a default, and an error that a caller sees. A behavior with no rule ID is a finding, also when the scan prints nothing. A choice of structure traces to the stack sheet.
+6. List each behavior that the slice adds, with the rule ID that it satisfies, and put the list in the verdict. Read the diff for a command, a flag, an output, a file, a default, and an error that a caller sees. A behavior with no rule ID is a finding, also when the scan prints nothing. A choice of structure traces to the stack sheet. A fact of an outside program, such as the name of its option, needs no rule ID, and the behavior that uses it does.
 7. Confirm each rule of the slice whose `Verify:` line names a reviewer and no command. Name its rule ID in the verdict, with what you confirmed. If the slice passes, add one line per rule to `reviewed-rules.txt`, in the form of `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The reviewed rules", and commit that file by path. If you cannot confirm the rule, the slice fails.
 8. Read the code and the docs of the slice. They match the specs and the interface contracts, they do nothing that the overview names as a non-goal, and they follow the conventions of the stack sheet.
 
@@ -74,4 +75,4 @@ After the closing slice is merged, run the scan of step 5 once more over the tru
 
 ### A report of the builder
 
-When the builder reports a wrong rule or a wrong test, read the rule and the test. Return a wrong rule to the spec writer, and a wrong test with a correct rule to the test writer. Describe the gap in the words of the specs. If both are correct, return the report to the builder.
+When the builder reports a wrong rule, a missing fact of an outside program, or a wrong test, read the rule and the test. Return a wrong rule or a missing fact to the spec writer, and a wrong test with a correct rule to the test writer. Describe the gap in the words of the specs. If both are correct, return the report to the builder.

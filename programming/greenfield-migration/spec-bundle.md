@@ -25,9 +25,33 @@ The overview holds no rule. A goal or a non-goal that a test can check becomes a
 
 The bundle holds no implementation detail. It names no source identifier, no source path, no source file layout, and no old name. A requirement states what a caller sees, never how the program produces it. The spec writer states the contract of a callee before the contracts of its callers, because a fix to a callee contract otherwise breaks each caller spec.
 
+### The facts of an outside program in a contract
+
+A fact of an outside program that the product calls is no implementation detail. It says what that program accepts and returns, never how the source uses it. [Contamination](./contamination.md#the-facts-of-an-outside-program) says when a contract must hold the facts, and when the build side reads the documentation of the program instead.
+
+The skeleton of sdd has no section for these facts, so the spec writer adds `## Outside programs` to the contract. Each `Rule` cell names the rule that needs the program:
+
+```markdown
+## Outside programs
+
+| Program | Facts                | Rule                                |
+| ------- | -------------------- | ----------------------------------- |
+| `git`   | Public documentation | `history:log-shows-the-last-change` |
+| `<cmd>` | Every fact is below  | `sync:sync-sends-each-changed-note` |
+
+### `<cmd>`
+
+This contract holds every fact of `<cmd>` that the product needs.
+
+- `<cmd> push <file>` accepts one file. It prints one JSON object with the key `id`, and exits 0.
+- It exits 3 when the server refuses the file.
+```
+
 The specs say what the program does. The plan of the build says how the build gets there. The plan refers to the specs, and the specs never refer to the plan.
 
 The bundle uses the sdd conventions as they are. A requirement carries a `Verify:` line, a schema or a fixture sits beside the interface contract in the `SPEC-<domain>/` companion folder, and the coverage markers `SATISFIES` and `VERIFIES <rule-id>` tie code and tests to rules in the new repository.
+
+A contract that holds every fact gives no reason for it, and the reason stands in no file that the build side reads. The spec auditor accepts such a contract only when the facts are complete.
 
 ## The public API line
 

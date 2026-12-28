@@ -9,6 +9,7 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 - The tests of the new repository, which the auditor runs, and compares with the source where the source run does not reach a rule.
 - `accepted-limits.md` of the workspace, where one exists, for the rows that the operator accepted.
 - `reviewed-rules.txt` of the workspace, which the reviewer writes. Never change it.
+- The documentation and the help text of each outside program that a contract names.
 
 ## Writes
 
@@ -36,7 +37,7 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 1. Make sure that `git status --short -- _docs/specs` prints nothing. If it prints a file, wait for the commit of the spec writer. Then hold the output of `git rev-parse HEAD` as the judged commit. After a correction of a bundle that an auditor judged before, take the judged commit of the last verdict, and start at the step that compares the bundle with it.
 2. Make sure that each source feature has a row in `parity-map.md` with a decision. Write the bundle feature and the rule ID of each kept, changed, or added feature, and set `State` to `open`. A feature with no row, no decision, or no bundle feature is a finding for the spec writer. A dropped feature that the bundle still holds is one too.
 3. Compare the feature inventory of `SPEC-program/overview.md` with the parity map and with the specs. Each bundle feature has one row there, each rule ID in it exists in a spec, and each rule ID of a spec is in it. A difference is a finding for the spec writer.
-4. Judge each requirement, each interface contract, and the overview on the abstraction level: it states what a caller sees, never how the program works.
+4. Judge each requirement, each interface contract, and the overview on the abstraction level: it states what a caller sees, never how the program works. Never return a fact of an outside program in a contract as implementation detail, unless it says how the source uses the program. For each outside program that a contract names, make sure that the contract holds the facts, or that public documentation exists that the build side can read, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The facts of an outside program". A contract that says that it holds every fact must be complete and give no reason. A gap is a finding for the spec writer.
 5. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format.
 6. Make sure that each excluded file of the workspace is as sdd installed it. The other files of the list, such as a license, are only in the new repository, and the reviewer compares them. The command prints nothing:
 

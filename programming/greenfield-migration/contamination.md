@@ -196,8 +196,27 @@ The file can name the source, so no role of the build side reads it, and no brie
 Three rules of the skill hold in every migration, so their presence tells a session nothing:
 
 - The rules of the host and of the user say how the session works. They are never an input for the product.
-- A tool of the host that does what the new project will do serves only the work of the session. The session can run it for that work, and its output is never an input for the product. The session never reads its source, its help, or its docs for the design.
+- A tool of the host that does what the new project will do serves only the work of the session. The session can run it for that work, and its output is never an input for the product. The session never reads its source, its help, or its docs for the design, also when a spec names the tool.
 - The reviewer traces each behavior of the plan and of the code to a rule ID. A behavior with no rule ID is a finding, also when the scan prints nothing. This check catches an idea that no word shows.
+
+## The facts of an outside program
+
+An outside program is a program that the product calls, such as `git`. The specs state what the product does with it. They do not have to repeat its options, its events, or its file formats, because its public documentation holds them.
+
+The build lead, the test writer, the builder, and the reviewer can read the official public documentation and the help text of an outside program that a spec or an interface contract names. They read it for facts only, such as an option, an event, or a file format. It is never a source of behavior for the product. Each behavior still needs its rule ID, and a fact needs none.
+
+These limits hold:
+
+- The source is never an outside program, under any of its names.
+- [The rules of the host](#the-rules-of-the-host) stay. Nobody reads the docs or the help of a host tool that does what the new project will do, also when a spec names it.
+- If a page or a help text turns out to show the source, it counts as a closed path of [the read log](#the-read-log), and the session stops.
+- If a contract says that it holds every fact of a program, no build role opens the documentation or the help of that program.
+
+The build side cannot learn the facts itself when a program has no public documentation, when its documentation shows the source, or when a limit closes it. The spec writer then puts the needed facts into the interface contract before the build. They say what that program accepts and returns, never how the source uses it. The contract also says that it holds every fact of the program that the product needs. [Spec bundle](./spec-bundle.md#the-facts-of-an-outside-program-in-a-contract) gives the form.
+
+At the audit of the bundle, the spec auditor looks at each outside program that a contract names. The contract holds the facts, or public documentation exists that the build side can read. A gap returns to the spec writer. If a gap shows up during the build, the session stops and reports the missing fact, and the gap takes [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
+
+Each session notes each page and each help command in the read log of its side.
 
 ## The parity map
 
@@ -226,7 +245,7 @@ The reviewer writes the file in the words of the specs, and the spec auditor onl
 
 ## The read log
 
-The read log records what each session read: one line per session, with its role, its date, and the paths that it opened. A session that reads the source and then writes the new repository breaks the clean room, and the read log shows it.
+The read log records what each session read: one line per session, with its role, its date, the paths that it opened, and each page and help command of [an outside program](#the-facts-of-an-outside-program). A session that reads the source and then writes the new repository breaks the clean room, and the read log shows it.
 
 The log has one file for each side, because the line of a spec role names the source. A role reads, writes, and commits only the file of its side. The operator can read both. Write each path relative to the workspace, or with `~` for the home folder, because a hook of the workspace rejects a personal path.
 
@@ -242,13 +261,16 @@ The log has one file for each side, because the line of a spec role names the so
 ```text
 2027-01-07 build-lead   read: _docs/specs/  wrote: stack-sheet.md, the plan
 2027-01-09 test-writer  read: _docs/specs/ stack-sheet.md  wrote: ../notewell/tests/
+2027-01-11 builder      read: _docs/specs/ https://git-scm.com/docs/git-log `git log --help`  wrote: ../notewell/src/
 ```
+
+Write a page as its full address, with no part after `#`. Write a help command in backquotes, as the session ran it.
 
 These rules keep the source out of the build side:
 
 - Every line that names the source goes in `read-log-spec.md`, whatever step writes it. The spec roles write such lines in the first conversation, at the audit, at each source run, at the close of the parity map, and on each return path during the build.
 - The runner holds no role and writes no line. If it records a step that reads the source, such as the similarity audit, that line also goes in `read-log-spec.md`.
-- A line of `read-log-build.md` holds only the paths that the role can read or write. If a build session opened another path, it stops. Its line then says `read: a closed path`, and the session gives the path only to the operator. The `deny-scan` hook of the workspace reads this file, so a commit of a source name in it fails.
+- A line of `read-log-build.md` holds only the paths, the page addresses, and the help commands that the role can read, and the paths that it can write. If a build session opened another path, it stops. Its line then says `read: a closed path`, and the session gives the path only to the operator. The `deny-scan` hook of the workspace reads this file, so a commit of a source name in it fails. If the scan rejects a word of a page address or of a help command, the session gives the line to the runner. The spec auditor judges the word before the session commits the line, as for [a match in a test](./roles.md#who-fixes-each-finding).
 - No build role opens `read-log-spec.md`, not even to find out if its session is fresh. A session that worked on one side and then takes a role of the other side does not see its old line. The session therefore looks at its own conversation first. It stops if it held another role or read a file of the other side.
 
 No tool proves that a clean room is clean, and a model can hold the source in its training data. The read log is the best record that the method offers.

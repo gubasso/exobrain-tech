@@ -8,6 +8,7 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 - The plan of the build, in the folder that the brief names.
 - `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
 - The tests and the code of the new repository.
+- The official public documentation and the help text of each outside program that a spec or an interface contract names, for facts only, by general rule 17 of the skill.
 
 ## Writes
 
@@ -27,9 +28,9 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 
 1. Take the slice that the brief names, and read its rules, the interface contracts that they link, and its tests. The merged rules of `SPEC-program.md` hold for the code of the slice too. Build nothing that the overview names as a non-goal. When the plan disagrees with the specs, follow the specs and report the difference to the build lead.
 2. Write code until the tests of the slice pass. Follow the idioms, the layout, and the tools of the new stack.
-3. Add no behavior that has no rule ID in the specs. Implement each behavior in full. Never stub a function, skip a test, or mark a test as ignored to pass.
+3. Add no behavior that has no rule ID in the specs. The documentation of an outside program gives facts, never a behavior. Implement each behavior in full. Never stub a function, skip a test, or mark a test as ignored to pass.
 4. Name each item by the specs and the idioms of the new stack.
-5. When a rule or a test looks wrong, stop and report it to the reviewer, in the words of the specs. Never change it.
+5. When a rule or a test looks wrong, or a fact of an outside program is missing, stop and report it to the reviewer, in the words of the specs. Never change it.
 6. After the fix reaches the trunk, bring the new trunk into the slice branch. Continue from the new rule and the new test.
 7. When a tool renders one of its files again, such as `flake.lock`, commit its output alone. Never edit such a file by hand.
 8. Record each choice of the new project in its own decision records, as a fresh project does.

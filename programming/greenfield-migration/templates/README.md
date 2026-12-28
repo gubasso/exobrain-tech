@@ -16,4 +16,4 @@ This folder holds the skeletons that the [runbook](../runbook.md) copies into th
 
 The files under `specs/` have the names and the folders of their copies, so each link between them also works in the copy. Only `domain` changes: write the name of the domain in its place. Each file holds one part of the [spec bundle](../spec-bundle.md) and no instruction to delete.
 
-The skeleton of an interface contract is not here, because sdd owns it. `sdd template interface-contract` prints it, and the runbook writes it to `SPEC-<domain>/interface-contract.md`. A contract keeps only the sections that its domain has.
+The skeleton of an interface contract is not here, because sdd owns it. `sdd template interface-contract` prints it, and the runbook writes it to `SPEC-<domain>/interface-contract.md`. A contract keeps only the sections that its domain has. For a program that the product calls, the spec writer adds [the section `Outside programs`](../spec-bundle.md#the-facts-of-an-outside-program-in-a-contract).

@@ -8,6 +8,7 @@ Hold the second conversation with the operator, write the stack sheet and the pl
 - `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
 - The specs, the tests, the code, and the docs of the new repository.
 - The `AGENTS.md` in the folder above the plan, where one exists. Open that folder only after the runner says that its scan for the source names printed nothing.
+- The official public documentation and the help text of each outside program that a spec or an interface contract names, for facts only, by general rule 17 of the skill.
 
 ## Writes
 
@@ -32,7 +33,7 @@ Run the part that the brief names. Each conversation is free: the operator asks,
 ### The design and the plan
 
 1. Read the overview of the bundle. Agree with the operator on a stack and a structure that serve its goals and add nothing that it names as a non-goal. Write them in `stack-sheet.md`, and commit that file by path in the workspace.
-2. Write the plan from the feature inventory and the specs: the slices, their order, and the rule IDs that each slice delivers. Write each rule ID as a list item that holds only the ID in backquotes. In each other line that states a behavior, name its rule ID too. State no behavior that has no rule ID, and take each choice of structure from the stack sheet.
+2. Write the plan from the feature inventory and the specs: the slices, their order, and the rule IDs that each slice delivers. Write each rule ID as a list item that holds only the ID in backquotes. In each other line that states a behavior, name its rule ID too. State no behavior that has no rule ID, and take each choice of structure from the stack sheet. A fact of an outside program needs no rule ID.
 3. Make sure that every rule ID of the specs is in exactly one slice. The last slice is the closing slice, which adds the acceptance tests to the hooks and CI and has no rule ID.
 4. Use only the words of the new project, in the plan and in its queue item. Say nothing of a source or of a migration.
 5. Correct each finding of the reviewer. Then ask the operator to approve the design and the plan. No code exists before that approval.

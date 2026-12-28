@@ -42,7 +42,7 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 
 1. Read only what the reference of the role lets the role read. Each other path stays closed for the whole session, even when a tool or a person offers it.
 2. Write only what the reference of the role lets the role write.
-3. Add one line for this session to the read log of your side before the session ends: the date, the role, each path read, and each path written. A role reads, writes, and commits only that log. A line of `read-log-build.md` never names the source. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The read log", gives the form.
+3. Add one line for this session to the read log of your side before the session ends: the date, the role, each path read, each page and each help command of an outside program, and each path written. A role reads, writes, and commits only that log. A line of `read-log-build.md` never names the source. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The read log", gives the form.
 4. The specs say what the program does. The plan says how the build gets there. The plan refers to the specs, and the specs never refer to the plan. When they disagree, the specs win. The folder of the plan holds only the plan of the build. Never open another plan or the queue beside it, because they can name the source.
 5. State every feature and API as a plain feature of the new project, in the new name. Never mark an item as changed, redesigned, new, or kept.
 6. Never copy the deny list, the scan excludes, the rendered commit, the parity map, the name map, `accepted-limits.md`, `reviewed-rules.txt`, or a read log into the new repository. Never land this skill there.
@@ -51,7 +51,7 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 9. An excluded file of `scan-excludes.txt` stays as its tool rendered it, and an excluded license stays as its official text. If the role must edit one, its line leaves the list first, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
 10. In the workspace, run the `sdd` of the host. In the new repository, run the `sdd` that it pins, and each other tool, in its own dev environment, for example `nix develop --command sdd verify`. Never run the `sdd` of the host there.
 11. The rules that the host and the user give to a session say how the session works, and they are never an input for the product. Each behavior comes from the specs. Each choice of structure comes from the stack sheet and the operator. This rule and the next one bind the build lead, the test writer, the builder, and the reviewer in every migration.
-12. A tool of the host that does what the new project will do serves only the work of the session. The session can run it for that work and use its output there, such as a list of sessions. The output is never an input for the product. Never read its source, its help, or its docs for the design.
+12. A tool of the host that does what the new project will do serves only the work of the session. The session can run it for that work and use its output there, such as a list of sessions. The output is never an input for the product. Never read its source, its help, or its docs for the design, also when a spec names it.
 13. Commit with the workflow of the repository that the role writes, and never pass `--no-verify`.
 14. The workspace is one checkout, and several roles can have it open. Commit there only the files that this role wrote, by path, right after each edit:
 
@@ -66,6 +66,7 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
     - If the commit fails because `index.lock` exists or because a file changed during the hooks, run it again.
 15. A build role names a path that it can read in each `git status`, `git diff`, `git log`, `git show`, and `git grep` in the workspace. Without a path, these commands can print a line of `read-log-spec.md`. For the same reason, a build role never runs `prek run --all-files` there, and never opens a patch file that a hook run names.
 16. A commit message in the workspace never names the source, because `git log` prints it to every role. This rule binds the spec writer and the spec auditor above all, because only they know the source.
+17. An outside program is a program that the product calls, such as `git`. A build role reads the official public documentation and the help text of one that a spec or an interface contract names, for facts only. Each behavior still comes from a rule ID. If a contract says that it holds every fact of the program, read only the contract. If a page or a help text shows the source, stop, as for a closed path. If a fact is missing, stop and report it in the words of the specs. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The facts of an outside program", states the limits.
 
 ## Gate
 
@@ -107,7 +108,7 @@ Fill this template from observation:
 ```text
 Role: <role>
 Result: <the verdict, or the last line of the check command>
-Read: <each path read>
+Read: <each path, page, and help command read>
 Wrote: <each path written>
 Findings:
   - <finding>; <fixed in <commit> | returned to <role>>
