@@ -313,10 +313,24 @@ These rules keep the source out of the build side:
 
 - Every line that names the source goes in `read-log-spec.md`, whatever step writes it. The spec roles write such lines in the first conversation, at the audit, at each source run, at the close of the parity map, and on each return path during the build.
 - The work of the runner is not a role, so the runner writes no line, also when it makes the scaffold itself. If it is also the spec writer, it writes its lines as `spec-writer` in `read-log-spec.md`, with each path of the new repository that it opened or wrote, and never opens `read-log-build.md`. If a runner, or a session with no role, records a step that reads the source, such as the similarity audit, that line also goes in `read-log-spec.md`.
-- A line of `read-log-build.md` holds only the paths, the page addresses, and the help commands that the session can read, and the paths that it can write. If a build session opened another path, it stops. Its line then says `read: a closed path`, and the session gives the path only to the operator. The `deny-scan` hook of the workspace reads this file, so a commit of a source name in it fails. If the scan rejects a word of a page address or of a help command, the session gives the line to the runner. The spec auditor judges the word before the session commits the line, as for [a match in a test](./roles.md#who-fixes-each-finding).
+- A line of `read-log-build.md` holds only the paths, the page addresses, and the help commands that the session can read, and the paths that it can write. If a build session opened another path, it stops. Its line then says `read: a closed path`, and the session gives the path only to the operator.
+- The `deny-scan` hook of the workspace reads `read-log-build.md`, so a commit of a source name in it fails. The session then follows the rules for [a refused line](#a-refused-line).
 - No build role opens `read-log-spec.md`, not even to find out if its session is fresh. A session that worked on one side and then takes a role of the other side does not see its old line. The session therefore looks at its own conversation first. It stops if it held another role or read a file of the other side.
 
 No tool proves that a clean room is clean, and a model can hold the source in its training data. The read log is the best record that the method offers.
+
+### A refused line
+
+The `deny-scan` hook prints an entry only where it matches, so a refusal shows only a word that the scanned files already hold. The session learns that the word is on the list. This is an accepted limit, and no option of the scan hides the entry.
+
+These rules bind each session that writes in `read-log-build.md`:
+
+- The build lead, the test writer, the builder, and the scaffold session never open the deny list. The reviewer opens it for its scans.
+- No session commits or scans other words to find more entries. The scans that the role of the reviewer requires stay as they are.
+- If the refused word is a loose word of the session, the session takes it out of the line and goes on in its role.
+- If the word is part of a path, a page address, or a help command, the session gives the line to the runner. The spec auditor judges the word before the session commits the line, as for [a match in a test](./roles.md#who-fixes-each-finding).
+- The session tells the runner about each refusal. If it reaches the runner only through another build session, such as the build lead, it writes the refused line to a file outside the workspace and the new repository. The other session passes on only the path of that file, so it sees no entry of the list.
+- If the entry stands below the line `# Source names`, the runner gives the refusal to the spec auditor. The auditor judges how the word came into the line, and deletes an entry that any program can use. Nobody tells the session that the word is a source name.
 
 ## The similarity audit
 

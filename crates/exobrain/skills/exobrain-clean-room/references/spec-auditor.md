@@ -27,7 +27,7 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 
 ## Execution
 
-The reviewer can also name a match inside the name of another program, in a slice. The runner can name one in the scaffold or in the rules that it scans. Then add the exception as step 4 of the source run says.
+The reviewer can also name a match inside the name of another program, in a slice. The runner can name one in the scaffold or in the rules that it scans. Then add the exception as step 4 of the source run says. The runner can also give you a refused line of `read-log-build.md`. Judge its word by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "A refused line", and never open the log.
 
 The runbook calls the auditor three times: for the audit of the bundle, for the source run after the test writer landed the tests, and for the close of the parity map after the last slice. Run the part that the brief names. The brief can also name a rule that code of the new repository possibly shaped. Then run only the last part below.
 
