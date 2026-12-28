@@ -611,7 +611,11 @@ The runner is the person or the session that follows this runbook. It opens each
 
     - If a row has no test, and a test can decide its rule, return to step 19 with the row in the words of the specs. If its `Verify:` line names only a reviewer, return the rule to the spec writer first. If no test can decide it, the row takes `reviewer`.
     - If a test stops before its assertion, the auditor makes sure that the wrapper is not the cause. The row then takes another way.
-    - If any other test fails, or another way shows a difference, and the rule is wrong, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
+    - If any other test fails, or another way shows a difference, and the rule is plainly a mistake of the spec writer, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
+    - If the rule of a kept row differs from the source in any other case, open a spec-writer session with the report of the auditor. It asks the operator once for all such rows, before step 21. See [A difference on a kept row](./tests-and-the-source-run.md#a-difference-on-a-kept-row).
+
+      Expected: each such row is `changed`, or its rule took the return path.
+
     - If the rule is right and the test is wrong, return to step 19 with the test. Then run this step again.
     - Run the scan of step 19 again, after the last change of the tests and of the deny list.
 

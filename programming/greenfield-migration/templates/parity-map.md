@@ -6,7 +6,7 @@ Each source feature has a row. A feature that the operator adds has a row with `
 
 Write a pipe inside a cell as `\|`, also inside backquotes, such as `list \| head`. A plain pipe starts a new column and breaks the row.
 
-- In the first conversation, the spec writer writes `Source feature` and `Decision`. The decision is `undecided` until the operator makes it, and the spec writer saves it at once. It is `kept`, `dropped`, `changed: <the wanted behavior>`, or `added: <the wanted behavior>`.
+- In the first conversation, the spec writer writes `Source feature` and `Decision`. The decision is `undecided` until the operator makes it, and the spec writer saves it at once. It is `kept`, `dropped`, `changed: <the wanted behavior>`, or `added: <the wanted behavior>`. If the source run shows that the rule of a `kept` row differs from the source, and the operator wants the rule, the spec writer sets the row to `changed`.
 - At the audit of the bundle, the spec auditor writes `Bundle feature`, as the feature inventory of `SPEC-program/overview.md` names it, and `Rule ID`, and sets `State` to `open`.
 - At the source run, before the build, the spec auditor writes `Test`: each test ID in backquotes, with a comma between two of them. After the run, the auditor adds the way that judged the row:
   - `: passed` if the test passed against the source program.

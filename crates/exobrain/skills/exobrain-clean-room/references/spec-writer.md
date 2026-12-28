@@ -47,6 +47,15 @@ The conversation is free. The operator decides live how to go through the featur
 8. Stage the specs with `git add _docs/specs`, because the hooks and the scan read only tracked files. Then run `prek run --all-files`, `sdd verify`, and `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. Rewrite each match in behavior terms until the scan exits 0. Correct each other failure until all three pass.
 9. Commit `_docs/specs` and `name-map.md` by path, as the general rules of the skill say. Never commit an open change of the spec auditor. The hooks of the workspace pass on each commit.
 
+### A difference on a kept row
+
+The spec auditor can report a rule of a kept feature that differs from the source. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "A difference on a kept row".
+
+1. If the rule is plainly your mistake, fix it as a wrong rule, and do not ask.
+2. Ask the operator once for all other rows together. For each row, state the behavior of the source, the behavior of the rule, what a user notices, and your recommendation.
+3. If the operator wants the rule, set `Decision` to `changed`, with the wanted behavior in the words of the operator. Take turns on `parity-map.md` with the auditor, and commit it by path.
+4. If the operator wants the behavior of the source, fix the rule as a wrong rule.
+
 ### A wrong rule
 
 The source run or the build can return a wrong rule, or a missing fact of an outside program, at any time before the workspace is deleted. Fix it in the workspace, never in the new repository, and repeat steps 8 and 9 of the specs. If a feature or a rule ID is new or gone, update the feature inventory of the overview in the same commit. A change of behavior that the operator wants also arrives here, from the build lead. Record its decision in `parity-map.md` first. The runner then copies the specs again. `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule", states the steps that follow.

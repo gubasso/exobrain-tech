@@ -44,7 +44,7 @@ The spec auditor runs the new black-box tests against the source program before 
 3. If the source program commands live things on the host, the wrapper starts it [in isolation](#the-isolation-of-the-source). The auditor proves the isolation before the first test.
 4. The auditor writes the test of each row in the `Test` column of the parity map. A row with no test returns to the test writer, who adds the test before the first build slice, unless [only a reviewer proves its rules](#a-row-that-only-a-reviewer-proves).
 5. The auditor runs the tests. If the wrapper is wrong, the auditor fixes it. Each row of a kept feature that has a test must end with [one of three ways](#the-ways-of-a-kept-row): its test passes, a command shows the behavior, or the auditor compares the rule with the source by reading.
-6. The auditor lists each failed test of a changed or added feature as an expected difference, by its row in the parity map. The auditor makes sure that the failure is the decided difference. A test that stops before its assertion proves neither, so [the ways](#the-ways-of-a-kept-row) judge its row. Any other failure means a wrong rule or a wrong test. A dropped feature has no bundle feature and no test.
+6. The auditor lists each failed test of a changed or added feature as an expected difference, by its row in the parity map. The auditor makes sure that the failure is the decided difference. A test that stops before its assertion proves neither, so [the ways](#the-ways-of-a-kept-row) judge its row. Any other failure means a wrong rule or a wrong test, or [a difference on a kept row](#a-difference-on-a-kept-row) that the operator decides. A dropped feature has no bundle feature and no test.
 7. A wrong rule takes the return path below. A wrong test goes to the test writer. The auditor then runs the tests again.
 
 The auditor never changes the source project. Nothing of the source, of the name map, or of the source run enters the bundle or the new repository.
@@ -70,7 +70,7 @@ A test can stop before its assertion, because the isolated source cannot do a st
 1. A direct command in the isolated copy of the source shows the behavior of the rule.
 2. The auditor compares the rule and its test with the source by reading, and records the place in the source.
 
-If the command or the reading shows that the source does something else, the rule or the test is wrong, and it takes the return path. If neither way works, the row is a finding for the operator, who decides on it before the build.
+If the command or the reading shows that the source does something else than the rule, the row has [a difference](#a-difference-on-a-kept-row). If only the test is wrong, it goes to the test writer. If neither way works, the row is a finding for the operator, who decides on it before the build.
 
 If the operator accepts the row, its `Test` cell keeps the test ID alone, or `reviewer` alone. The runner records the rule ID and the reason in `accepted-limits.md`, in the form that [Contamination](./contamination.md#the-rules-of-the-host) gives. If the rule or its test changes later, the runner removes the line, and the next source run judges the row again.
 
@@ -95,12 +95,25 @@ The report of the source run counts each way apart, with the command of step 20 
 
 A test that stopped before its assertion proved nothing about itself. It can be wrong, and then it fails in the build on correct code. The builder reports it, and it goes to the test writer as any wrong test does.
 
+### A difference on a kept row
+
+A rule of a kept feature can differ from the source. A failed test, a direct command, or a reading can show it, also in a row that only a reviewer proves. The decision `kept` told the operator that the behavior stays, so the difference is a decision of the operator. The approval of the bundle does not show that the operator knew of it.
+
+1. The auditor makes sure that the test is right. A wrong test of a rule that matches the source goes to the test writer.
+2. The auditor reports each such row to the spec writer, with the behavior of the source, the behavior of the rule, and what a user notices. The report names the source, so it stays between the spec roles and the operator. No build session reads it.
+3. If the rule is plainly a mistake of the spec writer, it takes [the return path](#the-return-path-of-a-wrong-rule) with no question.
+4. The spec writer asks the operator once for all other rows together, with a recommendation for each:
+   - If the operator wants the rule, the spec writer sets the row to `changed`, with the wanted behavior in its words. The auditor then writes `expected difference`, or another form that fits a changed row. The rule and its test stay as they are.
+   - If the operator wants the behavior of the source, the rule takes the return path.
+
+All of it ends before the first build slice. If a later source run finds such a difference during the build, it takes the same steps, and the slice that owns the rule waits.
+
 ### A row that only a reviewer proves
 
 Some rules have the line `Verify: reviewer confirms <what>`, because no test can decide them. A row takes the word `reviewer` in the place of the test ID only when the `Verify:` line of each of its rules names a reviewer and no command. The word has no backquotes, so it differs from a test with the ID `` `reviewer` ``.
 
 1. The auditor first judges whether a test can decide the rule. If it can, the rule returns to the spec writer, who gives it a testable `Verify:` line.
-2. A row of a changed or added feature takes `reviewer` alone. For a row of a kept feature, the auditor also compares the rule with the source by reading, and records the place.
+2. A row of a changed or added feature takes `reviewer` alone. For a row of a kept feature, the auditor also compares the rule with the source by reading, and records the place. If they differ, the row has [a difference](#a-difference-on-a-kept-row).
 3. The reviewer of the slice that owns the rule confirms it, and names the rule ID in the verdict with what it confirmed. When the slice passes, the reviewer adds that line to `reviewed-rules.txt` of the workspace, by [Contamination](./contamination.md#the-reviewed-rules).
 4. After the last slice, the auditor sets the row to `proven` only when each of its rule IDs has a line there.
 
@@ -108,7 +121,7 @@ A row with both kinds of rules names its tests, and the ways above judge it. Eac
 
 ## The return path of a wrong rule
 
-A wrong rule takes the same path before the build and during it. A change of behavior that the operator wants on side 2 takes it too. The build lead then writes the wanted behavior in the words of the specs, and the path starts at step 2. A missing [fact of an outside program](./contamination.md#the-facts-of-an-outside-program) takes the path as a wrong rule, whichever build role finds it. The spec writer then fixes the interface contract:
+A wrong rule takes the same path before the build and during it. A rule of a kept feature that differs from the source is wrong only when [the steps for a difference](#a-difference-on-a-kept-row) say so. A change of behavior that the operator wants on side 2 takes it too. The build lead then writes the wanted behavior in the words of the specs, and the path starts at step 2. A missing [fact of an outside program](./contamination.md#the-facts-of-an-outside-program) takes the path as a wrong rule, whichever build role finds it. The spec writer then fixes the interface contract:
 
 1. Before the build, the spec auditor returns the failed rule to the spec writer. During the build, the builder stops and reports the rule to the reviewer, and the reviewer returns it to the spec writer. The report describes the gap in the words of the specs.
 2. The spec writer fixes the rule in the workspace. For a change of behavior, the spec writer also records the decision in the parity map. If a feature or a rule ID is new or gone, the spec writer updates the feature inventory of `SPEC-program/overview.md` too. `sdd verify` and `exobrain deny-scan` pass there.
@@ -143,7 +156,7 @@ The new project `notewell` is a Rust CLI. Its tests read the binary from `NOTEWE
    NOTEWELL_BIN="$PWD/bin/notewell" cargo test --manifest-path ../notewell/Cargo.toml --test cli
    ```
 
-4. One test fails. The source sorts the notes by title, not by id. The rule was wrong, so the spec writer fixes it in the workspace. The runner copies the specs again, the test writer fixes the test, and that test passes.
+4. One test fails. The source sorts the notes by title, not by id. The rule is plainly a mistake of the spec writer, who fixes it in the workspace. The runner copies the specs again, the test writer fixes the test, and that test passes.
 5. The test of `notewell archive` stops before its assertion, because `jotter archive` calls that service and the container has none. The wrapper is not the cause. A direct command stops at the same call, so the auditor reads the source and records the place:
 
    ```text
