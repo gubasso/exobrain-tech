@@ -502,7 +502,11 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: a line that starts with `OK`. If it fails on a copied spec, the spec writer fixes the spec in the workspace, and this step runs again.
 
-    - Commit the specs to the trunk of the new repository by its workflow.
+    - Commit the specs to the trunk of the new repository by its workflow. A hook there can refuse a copied spec that passed every hook of the workspace. For example, a spell checker refuses a deliberately wrong key in an example, or a generated anchor. For each hook that refuses a copied spec, do one of these:
+      - If the spec is wrong, the spec writer fixes it in the workspace, and this step runs again. A spec that holds a name of the source is wrong.
+      - If the spec is right, the runner adds the narrowest exception to the configuration of that tool in the new repository, such as one word in `_typos.toml`. Then the runner commits it with the specs.
+
+      The runner never edits the copied spec, never skips the hook, and never adds a name of the source to the configuration.
     - Mark the copy in the workspace:
 
       ```sh
