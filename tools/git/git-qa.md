@@ -85,25 +85,8 @@ git add [file_name]
 git commit -m "Revert [file_name] to a previous version from [commit_hash]"
 ```
 
-## how do I git commit without running pre-commit hook
+## what does git commit --no-verify do
 
-If you want to skip the `pre-commit` hook when making a Git commit, you can bypass the `pre-commit` hooks using the `--no-verify` option.To commit without running `pre-commit` hooks:
+The `--no-verify` option of `git commit` bypasses two hooks: `pre-commit` and `commit-msg`. The other hooks of the commit, such as `prepare-commit-msg` and `post-commit`, still run. The `pre-push` hook belongs to `git push`, so this option does not affect it. The [git commit](https://git-scm.com/docs/git-commit) and [githooks](https://git-scm.com/docs/githooks) pages define this behavior.
 
-```bash
-git commit --no-verify -m "Your commit message"
-```
-
-### Explanation
-
-- The `--no-verify` option tells Git to skip all the verification hooks, including `pre-commit`, `pre-push`, and others, allowing you to commit without triggering any of the hooks.
-
-This is useful when you know that the changes are okay, or you're temporarily bypassing the checks (e.g., fixing them later or in case of urgency).
-
-### Example
-
-```bash
-git add file.txt
-git commit --no-verify -m "Commit without running pre-commit hooks"
-```
-
-This will bypass the `pre-commit` hooks and allow the commit to proceed.
+The commit then holds content that no hook checked. If a hook fails, read its output, fix the cause, and commit again.
