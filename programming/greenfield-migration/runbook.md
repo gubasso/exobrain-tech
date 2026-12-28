@@ -20,7 +20,7 @@ The runner is the person or the session that follows this runbook. It opens each
 - The name and the email address that the commits of the new project carry.
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
-- The host tools `git`, `prek`, `sdd`, Universal Ctags, and an `exobrain` CLI with `exobrain deny-scan`. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
+- The host tools `git`, `prek`, `sdd` 0.20.2 or newer, Universal Ctags, and an `exobrain` CLI with `exobrain deny-scan`. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
 
   ```sh
   for t in git prek sdd exobrain; do command -v "$t" > /dev/null || echo "missing: $t"; done
@@ -279,10 +279,10 @@ The runner is the person or the session that follows this runbook. It opens each
    - Write the skeleton of the interface contract of each spec with a public interface, `SPEC-program.md` included. `<domain>` is then `program`:
 
      `````sh
-     mkdir -p _docs/specs/SPEC-<domain> && [ -e _docs/specs/SPEC-<domain>/interface-contract.md ] || sdd template interface-contract | sed '1,/^````markdown$/d; /^````$/,$d' > _docs/specs/SPEC-<domain>/interface-contract.md
+     mkdir -p _docs/specs/SPEC-<domain> && [ -s _docs/specs/SPEC-<domain>/interface-contract.md ] || sdd template interface-contract | sed '1,/^````markdown$/d; /^````$/,$d' > _docs/specs/SPEC-<domain>/interface-contract.md
      `````
 
-     Expected: `head -n 1 _docs/specs/SPEC-<domain>/interface-contract.md` prints `# <Domain> interface contract`.
+     Expected: `head -n 1 _docs/specs/SPEC-<domain>/interface-contract.md` prints `# <Domain> interface contract`. If the command prints `no such document`, the `sdd` of the host is older than 0.20.2. Install a newer one, and run the command again.
 
    The spec writer aligns the columns of each table that it fills, because the Markdown linter of the workspace rejects an uneven one. A placeholder that stays fails the hooks too.
 
