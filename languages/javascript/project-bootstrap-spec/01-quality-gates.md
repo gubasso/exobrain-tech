@@ -40,7 +40,7 @@ npx tsc --noEmit
 
 ## Security — `npm audit`
 
-`npm audit` is the Node tool behind the general security baseline: it fails on dependencies with known advisories. Run it in CI so a vulnerable dependency cannot merge:
+`npm audit` is the Node tool behind the general security baseline: it fails on dependencies with known advisories. Run it at pre-push, which CI repeats, so a vulnerable dependency cannot merge:
 
 ```bash
 npm audit --audit-level=high

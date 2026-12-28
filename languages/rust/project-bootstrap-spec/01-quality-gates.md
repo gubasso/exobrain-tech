@@ -29,7 +29,7 @@ These are the Rust tools behind the general security baseline:
 - `cargo audit` — fails on dependencies with known RUSTSEC advisories.
 - `cargo deny check` — advisories plus license and source-ban policy.
 
-Run both in CI so a vulnerable or disallowed dependency cannot merge.
+Run both at pre-push, which CI repeats, so a vulnerable or disallowed dependency cannot merge.
 
 ## Pre-commit wiring
 

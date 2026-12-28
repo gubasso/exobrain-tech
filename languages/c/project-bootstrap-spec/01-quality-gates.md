@@ -30,13 +30,13 @@ Use both; they catch different classes of defect:
 
 ## Sanitizers — ASan / UBSan
 
-Build a dedicated test/CI variant with AddressSanitizer and UndefinedBehaviorSanitizer so memory and UB bugs fail the test run rather than shipping:
+Build a dedicated test variant with AddressSanitizer and UndefinedBehaviorSanitizer so memory and UB bugs fail the test run rather than shipping:
 
 ```bash
 cc -fsanitize=address,undefined -fno-omit-frame-pointer -g ...
 ```
 
-In CMake, gate this behind an option (e.g. `-DENABLE_SANITIZERS=ON`); in Meson use `-Db_sanitize=address,undefined`. Run the full test suite under sanitizers in CI.
+In CMake, gate this behind an option (e.g. `-DENABLE_SANITIZERS=ON`); in Meson use `-Db_sanitize=address,undefined`. Run the full test suite under sanitizers at pre-push, which CI repeats.
 
 ## Unit-test framework
 

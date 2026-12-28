@@ -48,4 +48,4 @@ Wire the formatter (`--check` mode) and `lintr` into the pre-commit hooks from t
 
 ## Dependency review (security baseline)
 
-The R analogue of the general security baseline is keeping `renv.lock` reviewed and current; check for known-vulnerable dependencies with [`oysteR`](https://sonatype-nexus-community.github.io/oysteR/) (OSS Index audit). Run it in CI alongside the other gates. Publish-readiness checks (CRAN policy, `R CMD check --as-cran`) belong to a later phase, not bootstrap.
+The R analogue of the general security baseline is keeping `renv.lock` reviewed and current; check for known-vulnerable dependencies with [`oysteR`](https://sonatype-nexus-community.github.io/oysteR/) (OSS Index audit). Run it at pre-push, which CI repeats. Publish-readiness checks (CRAN policy, `R CMD check --as-cran`) belong to a later phase, not bootstrap.

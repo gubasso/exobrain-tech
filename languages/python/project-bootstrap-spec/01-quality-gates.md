@@ -91,7 +91,7 @@ pytest
 pip-audit
 ```
 
-Run it in CI so a vulnerable dependency cannot merge.
+Run it at pre-push, which CI repeats, so a vulnerable dependency cannot merge.
 
 ## Pre-commit wiring
 
