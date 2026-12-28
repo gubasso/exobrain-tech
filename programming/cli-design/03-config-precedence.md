@@ -77,7 +77,7 @@ The resolved `Config` is **immutable after construction**. It is built in `main`
 
 - **Config holds user-facing knobs.** What the user can tune.
 - **Config does NOT hold domain invariants.** Those live in `domain/`. (E.g. "widget IDs must be 1..=64 chars" is a domain invariant, not a config knob.)
-- **Config is serializable both ways.** It deserializes from the file/env layers and can be re-serialized for a `--print-config` debug subcommand.
+- **Config is serializable both ways.** It deserializes from the file/env layers, and the commands of [14 — Configuration inspection](./14-config-inspection.md) print it with the source of each value.
 
 ## Loader-library choices
 
@@ -177,7 +177,7 @@ For full Python guidance see [`python/cli-spec/config-precedence-python.md`](../
 - **Implicit precedence**: different keys with different ordering rules ("for `timeout`, env wins; for `editor`, file wins"). Pick one global rule and apply it to every key.
 - **Mutating config at runtime**: makes behavior unrepeatable. Resolve once at startup.
 - **Mixing config and CLI parser definitions**: keep them separate. The CLI parser knows about flags; the config knows about persistent settings.
-- **No way to inspect the resolved config**: add a `--print-config` (or `config view`) subcommand that dumps the resolved value with source annotations. Indispensable for support.
+- **No way to inspect the resolved config**: a user then cannot tell which value is in use, or which level set it. Add the commands of [14 — Configuration inspection](./14-config-inspection.md).
 - **Silent unknown-key acceptance** at the file layer. Typos like `timeut_secs = 30` should fail loudly.
 - **App-specific env vars for ecosystem concerns**: don't invent `MYAPP_LOG_LEVEL` when `RUST_LOG`/`PYTHONLOGLEVEL` already exists.
 - **Reading from `~/.<app>/`** instead of XDG: surprises users and breaks tooling that scans XDG dirs.
