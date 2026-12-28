@@ -7,6 +7,9 @@
   - [`deny-scan:reads-the-list` — deny-scan reads one fixed string per line](#deny-scanreads-the-list--deny-scan-reads-one-fixed-string-per-line)
     - [Scenario: A list names a symbol in lowercase](#scenario-a-list-names-a-symbol-in-lowercase)
     - [Scenario: A source has a short name](#scenario-a-source-has-a-short-name)
+  - [`deny-scan:allows-an-exact-name` — deny-scan allows an exact name that the list states](#deny-scanallows-an-exact-name--deny-scan-allows-an-exact-name-that-the-list-states)
+    - [Scenario: A name of another program holds an entry](#scenario-a-name-of-another-program-holds-an-entry)
+    - [Scenario: A longer name holds the text of an exception](#scenario-a-longer-name-holds-the-text-of-an-exception)
   - [`deny-scan:scans-the-tracked-files` — deny-scan scans the files that git tracks](#deny-scanscans-the-tracked-files--deny-scan-scans-the-files-that-git-tracks)
     - [Scenario: A reviewer scans the new repository from the workspace](#scenario-a-reviewer-scans-the-new-repository-from-the-workspace)
   - [`deny-scan:scans-a-named-file` — deny-scan scans each file that the call names](#deny-scanscans-a-named-file--deny-scan-scans-each-file-that-the-call-names)
@@ -30,9 +33,9 @@ These rules govern `exobrain deny-scan`, the verb of the `exobrain` binary that 
 
 ### `deny-scan:reads-the-list` — deny-scan reads one fixed string per line
 
-When `exobrain deny-scan --list <file>` runs, the scan MUST read the list as one entry per line. It trims each line. It skips a blank line and a line that starts with `#`. Each entry is a fixed string, never a pattern, and it matches without regard to case. A plain entry matches inside a longer word too. The scan folds the case of the entry and of each line with the Unicode lowercase mapping. A list that holds no entry is an error, because a scan with nothing to match proves nothing.
+When `exobrain deny-scan --list <file>` runs, the scan MUST read the list as one entry per line, except a line that `deny-scan:allows-an-exact-name` owns. It trims each line. It skips a blank line and a line that starts with `#`. Each entry is a fixed string, never a pattern, and it matches without regard to case. A plain entry matches inside a longer word too. The scan folds the case of the entry and of each line with the Unicode lowercase mapping. A list that holds no entry is an error, because a scan with nothing to match proves nothing.
 
-A line that starts with the prefix `word:`, in any case, is a whole-word entry. Its fixed string is the text after the prefix, trimmed, and it can hold a phrase. The scan MUST match it only where the character before the match and the character after it are each absent or not a Unicode letter or digit. An underscore and a hyphen are therefore boundaries. An occurrence inside a longer word does not hide a whole word on the same line. A prefix with no text after it is an error that names its line. A plain entry and a whole-word entry with the same text are two entries.
+A line that starts with the prefix `word:`, in any case, is a whole-word entry. Its fixed string is the text after the prefix, trimmed, and it can hold a phrase. The scan MUST match it only where the character before the match and the character after it are each absent or not a Unicode letter or digit. An underscore, a dot, and a hyphen are therefore boundaries. An occurrence inside a longer word does not hide a whole word on the same line. A prefix with no text after it is an error that names its line. A plain entry and a whole-word entry with the same text are two entries.
 
 #### Scenario: A list names a symbol in lowercase
 
@@ -47,6 +50,33 @@ A line that starts with the prefix `word:`, in any case, is a whole-word entry. 
 - THEN the scan reports the second and the third line with the entry `word:aim`, and reports nothing for the first
 
 Verify: `cargo nextest run -E 'test(deny_scan_reads_the_list)'`
+
+### `deny-scan:allows-an-exact-name` — deny-scan allows an exact name that the list states
+
+When a line of the list starts with the prefix `allow:`, in any case, the scan MUST read it as an exception and not as an entry. The text of the exception is the text after the prefix, trimmed. It is a fixed string that can hold a phrase, and the scan folds its case as it folds the case of an entry. An exception covers one exact name, such as the name of a setting of another program that holds a word of the list. `programming/greenfield-migration/` states who adds one.
+
+When a match of an entry lies completely inside one occurrence of an exception, the scan MUST NOT count that match. The text occurs only where the boundaries of a `word:` entry hold on both sides of it. These rules bind the exception:
+
+- It applies to a plain entry and to a `word:` entry. The scan judges the boundaries of a `word:` entry first.
+- Each other match on the same line counts, also a match of the same entry.
+- A match that is only partly inside an occurrence counts. Two occurrences never join to cover one match.
+- When an exception has the text of a plain entry, a match inside a longer word still counts.
+
+The scan MUST NOT print an exception or say that one applied. An exception that matches nothing is no error. A list that holds only exceptions holds no entry, so it is an error. A prefix with no text after it is an error that names its line.
+
+#### Scenario: A name of another program holds an entry
+
+- GIVEN a list with the entry `original` and the exception `allow:SSH_ORIGINAL_COMMAND`
+- WHEN a tracked file holds `SSH_ORIGINAL_COMMAND` on its first line and `SSH_ORIGINAL_COMMAND  # the original way` on its second
+- THEN the scan reports the second line once with the entry `original`, and prints nothing for the first
+
+#### Scenario: A longer name holds the text of an exception
+
+- GIVEN a list with the entry `legacy` and the exception `allow:legacy_tiocsti`
+- WHEN a tracked file holds `dev.tty.legacy_tiocsti` on its first line and `my2legacy_tiocsti` on its second
+- THEN the scan reports only the second line, because a digit touches the text there
+
+Verify: `cargo nextest run -E 'test(deny_scan_allows_an_exact_name)'`
 
 ### `deny-scan:scans-the-tracked-files` — deny-scan scans the files that git tracks
 
@@ -147,7 +177,7 @@ The scan MUST exit with one of these codes:
 - 1 when at least one line holds an entry
 - 2 when one of these errors stops the scan, which prints the error on stderr:
   - the list is missing, unreadable, or holds no entry
-  - a line of the list holds the prefix `word:` with no text after it
+  - a line of the list holds the prefix `word:` or `allow:` with no text after it
   - a path does not exist, or lies in a git folder with no work tree
   - the call names no path, and the current folder lies outside every repository
   - git does not run, refuses the repository, such as for its owner, or finds the repository broken

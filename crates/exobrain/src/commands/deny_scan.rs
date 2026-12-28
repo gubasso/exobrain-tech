@@ -1,14 +1,16 @@
 //! `exobrain deny-scan`: scan files for the strings of a deny list.
 //!
 //! The list holds one case-insensitive fixed string per line, and the prefix
-//! `word:` makes an entry match only as a whole word. The verb asks
-//! git for the tracked files under each folder, so a build output or an
-//! ignored file is out of scope. A file that the call names is in scope,
-//! tracked or not. A folder of the call that lies outside every git
-//! repository has no tracked files, so the verb walks it whole and names
-//! each entry that it skips. A path of the call that gives nothing to read
-//! prints a line on stderr that says why. Each match prints
-//! `<file>:<line>: <entry>` on stdout, because the matches are the result.
+//! `word:` makes an entry match only as a whole word. A line with the prefix
+//! `allow:` is an exception: a match inside that exact name does not count.
+//!
+//! The verb asks git for the tracked files under each folder, so a build
+//! output or an ignored file is out of scope. A file that the call names is in
+//! scope, tracked or not. A folder of the call that lies outside every git
+//! repository has no tracked files, so the verb walks it whole and names each
+//! entry that it skips. A path of the call that gives nothing to read prints a
+//! line on stderr that says why. Each match prints `<file>:<line>: <entry>` on
+//! stdout, because the matches are the result.
 
 use std::collections::{BTreeSet, HashSet};
 use std::ffi::{OsStr, OsString};
@@ -32,48 +34,131 @@ pub const FOUND: u8 = 1;
 /// The prefix, in any case, of an entry that matches only as a whole word.
 const WORD: &str = "word:";
 
-/// One entry of a deny list: its text as the list writes it, the lowercase
-/// form that the matcher reads, and whether it matches only as a whole word.
+/// The prefix, in any case, of an exception: an exact name that no entry
+/// matches inside of.
+const ALLOW: &str = "allow:";
+
+/// What a line of a deny list asks for.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Form {
+    /// An entry that matches inside a longer word too.
+    Plain,
+    /// An entry with the prefix [`WORD`].
+    Word,
+    /// An exception, with the prefix [`ALLOW`].
+    Allow,
+}
+
+/// One entry of a deny list: its text as the list writes it, and whether it
+/// matches only as a whole word.
 struct Entry {
     text: String,
-    folded: String,
     word: bool,
 }
 
-/// Parse a deny list: trim each line, skip a blank line and a line that
-/// starts with `#`, and keep each entry once.
-///
-/// The error names the line of a [`WORD`] prefix with nothing after it. An
-/// empty string would match every line.
-fn entries(list: &str) -> Result<Vec<Entry>, String> {
-    let mut seen = HashSet::new();
-    let mut entries = Vec::new();
-    for (index, line) in list.lines().enumerate() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let (word, string) = match line.split_at_checked(WORD.len()) {
-            Some((prefix, rest)) if prefix.eq_ignore_ascii_case(WORD) => (true, rest.trim_start()),
-            _ => (false, line),
-        };
-        if string.is_empty() {
-            return Err(format!("line {}: `{line}` has no text after it", index + 1));
-        }
-        let folded = string.to_lowercase();
-        if seen.insert((word, folded.clone())) {
-            entries.push(Entry {
-                text: line.to_owned(),
-                folded,
-                word,
-            });
+/// A deny list: its entries, the matcher of their lowercase forms in the same
+/// order, and the matcher of the lowercase exceptions.
+struct DenyList {
+    entries: Vec<Entry>,
+    matcher: AhoCorasick,
+    exceptions: AhoCorasick,
+}
+
+/// The form of a trimmed line of a deny list, and its text with no prefix.
+fn form(line: &str) -> (Form, &str) {
+    for (prefix, form) in [(WORD, Form::Word), (ALLOW, Form::Allow)] {
+        if let Some((start, rest)) = line.split_at_checked(prefix.len())
+            && start.eq_ignore_ascii_case(prefix)
+        {
+            return (form, rest.trim_start());
         }
     }
-    Ok(entries)
+    (Form::Plain, line)
+}
+
+impl DenyList {
+    /// Parse a deny list: trim each line, skip a blank line and a line that
+    /// starts with `#`, and keep each entry and each exception once.
+    ///
+    /// The error names the line of a [`WORD`] or an [`ALLOW`] prefix with
+    /// nothing after it, because an empty string is in every line. A list
+    /// with no entry is an error too, and an exception is not an entry.
+    fn parse(list: &str) -> Result<Self, String> {
+        let mut seen = HashSet::new();
+        let mut entries = Vec::new();
+        let mut strings = Vec::new();
+        let mut exceptions = Vec::new();
+        for (index, line) in list.lines().enumerate() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let (form, string) = form(line);
+            if string.is_empty() {
+                return Err(format!(
+                    ": line {}: `{line}` has no text after it",
+                    index + 1
+                ));
+            }
+            let folded = string.to_lowercase();
+            if !seen.insert((form, folded.clone())) {
+                continue;
+            }
+            if form == Form::Allow {
+                exceptions.push(folded);
+            } else {
+                entries.push(Entry {
+                    text: line.to_owned(),
+                    word: form == Form::Word,
+                });
+                strings.push(folded);
+            }
+        }
+        if entries.is_empty() {
+            return Err(" holds no entry".to_owned());
+        }
+        let matcher = |strings| AhoCorasick::new(strings).map_err(|e| format!(": {e}"));
+        Ok(Self {
+            entries,
+            matcher: matcher(strings)?,
+            exceptions: matcher(exceptions)?,
+        })
+    }
+
+    /// The entries that `line` holds, each once, in the order of the list.
+    ///
+    /// A match that lies completely inside one occurrence of an exception
+    /// does not count. Both spans are of the lowercase line.
+    fn hits(&self, line: &str) -> impl Iterator<Item = &Entry> {
+        let folded = line.to_lowercase();
+        let mut matches = self
+            .matcher
+            .find_overlapping_iter(&folded)
+            .filter(|m| !self.entries[m.pattern().as_usize()].word || is_word(&folded, m.range()))
+            .peekable();
+        let mut allowed = Vec::new();
+        if matches.peek().is_some() {
+            allowed.extend(
+                self.exceptions
+                    .find_overlapping_iter(&folded)
+                    .map(|m| m.range())
+                    .filter(|span| is_word(&folded, span.clone())),
+            );
+        }
+        let hits: BTreeSet<usize> = matches
+            .filter(|m| {
+                !allowed
+                    .iter()
+                    .any(|span| span.start <= m.start() && m.end() <= span.end)
+            })
+            .map(|m| m.pattern().as_usize())
+            .collect();
+        hits.into_iter().map(|hit| &self.entries[hit])
+    }
 }
 
 /// Whether the match at `span` of `line` is a whole word: no letter and no
-/// digit touches it. An underscore and a hyphen are boundaries.
+/// digit touches it. An underscore, a dot, and a hyphen are boundaries.
 fn is_word(line: &str, span: Range<usize>) -> bool {
     let before = line[..span.start].chars().next_back();
     let after = line[span.end..].chars().next();
@@ -327,12 +412,7 @@ fn named(path: &Path, exclude: &[String]) -> Result<Vec<Target>, Error> {
 ///
 /// The scan reads no tracked file that the work tree no longer holds, no
 /// tracked file that is not a regular file, and no file with a NUL byte.
-fn scan(
-    file: &Path,
-    whole: bool,
-    matcher: &AhoCorasick,
-    entries: &[Entry],
-) -> Result<Option<usize>, Error> {
+fn scan(file: &Path, whole: bool, list: &DenyList) -> Result<Option<usize>, Error> {
     let failed = |source| Error::Io {
         what: format!("file {}", file.display()),
         source,
@@ -355,18 +435,12 @@ fn scan(
     let text = String::from_utf8_lossy(&bytes);
     let mut found = 0;
     for (index, line) in text.lines().enumerate() {
-        let folded = line.to_lowercase();
-        let hits: BTreeSet<usize> = matcher
-            .find_overlapping_iter(&folded)
-            .filter(|m| !entries[m.pattern().as_usize()].word || is_word(&folded, m.range()))
-            .map(|m| m.pattern().as_usize())
-            .collect();
-        for hit in hits {
+        for entry in list.hits(line) {
             output::result(&format!(
                 "{}:{}: {}\n",
                 file.display(),
                 index + 1,
-                entries[hit].text
+                entry.text
             ));
             found += 1;
         }
@@ -380,7 +454,7 @@ fn scan(
 ///
 /// [`Error::Io`] when git does not run or when the list, a path, or a file
 /// in scope cannot be read, [`Error::DenyList`] when the list holds no
-/// entry or a `word:` with no text, [`Error::NotGit`] when a path is in a
+/// entry or a prefix with no text, [`Error::NotGit`] when a path is in a
 /// git folder with no work tree or when the call names no path and runs
 /// outside every repository, and [`Error::GitFiles`] when git cannot list
 /// the files.
@@ -389,16 +463,8 @@ pub fn run(args: &DenyScanArgs) -> Result<u8, Error> {
         what: format!("deny list {}", args.list.display()),
         source,
     })?;
-    let entries = entries(&list)
-        .map_err(|reason| Error::DenyList(format!("{}: {reason}", args.list.display())))?;
-    if entries.is_empty() {
-        return Err(Error::DenyList(format!(
-            "{} holds no entry",
-            args.list.display()
-        )));
-    }
-    let matcher = AhoCorasick::new(entries.iter().map(|e| e.folded.as_str()))
-        .map_err(|e| Error::DenyList(format!("{}: {e}", args.list.display())))?;
+    let list = DenyList::parse(&list)
+        .map_err(|reason| Error::DenyList(format!("{}{reason}", args.list.display())))?;
     let mut roots = Vec::new();
     if args.paths.is_empty() {
         // Only a path that the call names is scanned whole, so a call from
@@ -431,7 +497,7 @@ pub fn run(args: &DenyScanArgs) -> Result<u8, Error> {
         for target in &root.targets {
             let file = target.path.as_path();
             if seen.insert(file)
-                && let Some(matches) = scan(file, whole.contains(file), &matcher, &entries)?
+                && let Some(matches) = scan(file, whole.contains(file), &list)?
             {
                 read.insert(file);
                 found += matches;

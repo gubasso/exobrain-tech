@@ -4,7 +4,7 @@
 //!
 //! Each word of the fixture list comes from that list, never from this file,
 //! so the local twin of the hook passes on this repository. A test of the
-//! whole-word form writes its own list.
+//! whole-word form or of an exception writes its own list.
 
 #![allow(clippy::unwrap_used, reason = "a test aborts on a broken fixture")]
 
@@ -242,6 +242,168 @@ fn deny_scan_reads_the_list_matches_overlapping_entries() {
     );
     // The first occurrence overlaps the only whole one.
     assert_report("word:a-a\n", "1a-a-a\n", &["1: word:a-a"]);
+}
+
+// deny-scan:allows-an-exact-name
+
+#[test]
+fn deny_scan_allows_an_exact_name_and_counts_each_other_match() {
+    let list = "original\nallow:SSH_ORIGINAL_COMMAND\n";
+    for text in [
+        "SSH_ORIGINAL_COMMAND",
+        "ssh_original_command",
+        "env $SSH_ORIGINAL_COMMAND.",
+        "SSH_ORIGINAL_COMMAND SSH_ORIGINAL_COMMAND",
+    ] {
+        assert_report(list, text, &[]);
+    }
+    for text in [
+        "SSH_ORIGINAL_COMMAND  # the original way",
+        "the original SSH_ORIGINAL_COMMAND",
+        "SSH_ORIGINAL",
+        "SSH_ORIGINAL COMMAND",
+    ] {
+        assert_report(list, text, &["1: original"]);
+    }
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_reads_the_line_of_the_list() {
+    for line in [
+        "allow:the original recipe",
+        "ALLOW:The Original Recipe",
+        "  Allow:   the original recipe  ",
+    ] {
+        // The place of the exception in the list does not matter.
+        for list in [format!("{line}\noriginal"), format!("original\n{line}")] {
+            let text = "The original recipe\nan original recipe\n";
+            assert_report(&list, text, &["2: original"]);
+        }
+    }
+    // The text after the first prefix is fixed, another prefix included.
+    assert_report("aim\nallow:word:aim\n", "word:aim\naim\n", &["2: aim"]);
+    assert_report(
+        "word:allow:aim\n",
+        "allow:aim\naim\n",
+        &["1: word:allow:aim"],
+    );
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_only_between_boundaries() {
+    let list = "legacy\nallow:legacy_tiocsti\n";
+    for text in [
+        "dev.tty.legacy_tiocsti",
+        "my_legacy_tiocsti_x",
+        "a-legacy_tiocsti-b",
+        "(legacy_tiocsti)",
+    ] {
+        assert_report(list, text, &[]);
+    }
+    for text in [
+        "my2legacy_tiocsti",
+        "mylegacy_tiocsti",
+        "legacy_tiocsti2",
+        "legacy_tiocstis",
+        "élegacy_tiocsti",
+    ] {
+        assert_report(list, text, &["1: legacy"]);
+    }
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_counts_a_match_partly_inside() {
+    let list = "legacy tool\nallow:my_legacy\n";
+    assert_report(list, "my_legacy tool\nmy_legacy\n", &["1: legacy tool"]);
+    // The exception lies inside the match.
+    assert_report(
+        "the original way\nallow:original\n",
+        "the original way\n",
+        &["1: the original way"],
+    );
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_for_a_whole_word_entry() {
+    let list = "word:aim\nallow:aim_high\nallow:claim aims\n";
+    assert_report(
+        list,
+        "AIM_HIGH\nclaim aims\naim_higher\naim_high aim\n",
+        &["3: word:aim", "4: word:aim"],
+    );
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_with_overlapping_exceptions() {
+    // Each occurrence judges alone: no two of them join to cover a match.
+    let list = "b_c\nc\nallow:a_b\nallow:c_d\n";
+    assert_report(list, "a_b_c_d\n", &["1: b_c"]);
+    let list = "b\nb_c\na_b_c\nallow:a_b\nallow:b_c\n";
+    assert_report(list, "a_b_c\n", &["1: a_b_c"]);
+    // One exception inside another, and an occurrence that overlaps itself.
+    assert_report("b\nc\nallow:b\nallow:b_c\n", "b_c\nb c\n", &["2: c"]);
+    assert_report("b_a\nallow:a_b_a\n", "a_b_a_b_a\n", &[]);
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_with_the_text_of_an_entry() {
+    // The exception takes the whole word and leaves the longer words.
+    assert_report("aim\nallow:aim\n", "aim\nclaim\n", &["2: aim"]);
+    assert_report("word:aim\nallow:AIM\n", "aim\nclaim\n", &[]);
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_with_a_longer_lowercase_form() {
+    // The lowercase form of İ is one byte longer, and of ẞ one byte shorter.
+    let list = "original\nallow:İẞİ_Original_İ\n";
+    let text = "İİ İẞİ_ORIGINAL_İ ẞ\nİİ İẞİ_original_İ original\nİẞ_original_İ\n";
+    assert_report(list, text, &["2: original", "3: original"]);
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_in_silence() {
+    // An exception that matches nothing prints nothing.
+    assert_report("aim\nallow:no such name\n", "clean\n", &[]);
+    assert_report("aim\nallow:no such name\n", "aim\n", &["1: aim"]);
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_but_is_no_entry() {
+    let out = scan_text("# names\nallow:aim_high\n", "aim_high\n");
+    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+    assert!(
+        stderr(&out).ends_with("list.txt holds no entry\n"),
+        "{}",
+        stderr(&out)
+    );
+    assert!(out.stdout.is_empty());
+}
+
+#[test]
+fn deny_scan_allows_an_exact_name_and_keeps_each_line_about_a_source() {
+    let list = "legacy\noriginal\nallow:SSH_ORIGINAL_COMMAND\n\
+                allow:dev.tty.legacy_tiocsti\nallow:legacyPackages\n";
+    for (entry, text) in [
+        ("legacy", "keeps legacy behavior"),
+        ("legacy", "fn legacy_parser(input: &str)"),
+        ("original", "let originalOutput = run();"),
+        ("legacy", "struct LegacyStore;"),
+        ("original", "const ORIGINAL_FORMAT: &str"),
+        ("original", "Originally, the list was sorted"),
+        ("legacy", "the old (legacy) file"),
+        ("original", "fn test_matches_original() {"),
+        ("legacy", "mod legacy;"),
+        ("original", "as in the original"),
+    ] {
+        assert_report(list, text, &[&format!("1: {entry}")]);
+    }
+    for name in [
+        "env SSH_ORIGINAL_COMMAND",
+        "sysctl dev.tty.legacy_tiocsti",
+        "nixpkgs.legacyPackages.x86_64-linux",
+    ] {
+        assert_report(list, name, &[]);
+    }
 }
 
 // deny-scan:scans-the-tracked-files
@@ -508,8 +670,15 @@ fn deny_scan_exit_codes_on_a_deleted_tracked_file() {
 }
 
 #[test]
-fn deny_scan_exit_codes_on_a_whole_word_entry_with_no_text() {
-    for line in ["word:", "  word:  ", "Word:"] {
+fn deny_scan_exit_codes_on_a_prefix_with_no_text() {
+    for line in [
+        "word:",
+        "  word:  ",
+        "Word:",
+        "allow:",
+        "  allow:  ",
+        "ALLOW:",
+    ] {
         let out = scan_text(&format!("# names\n\naim\n{line}\n"), "clean\n");
         assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
         let want = format!("list.txt: line 4: `{}` has no text after it\n", line.trim());
