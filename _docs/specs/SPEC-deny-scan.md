@@ -9,6 +9,10 @@
     - [Scenario: A source has a short name](#scenario-a-source-has-a-short-name)
   - [`deny-scan:scans-the-tracked-files` — deny-scan scans the files that git tracks](#deny-scanscans-the-tracked-files--deny-scan-scans-the-files-that-git-tracks)
     - [Scenario: A reviewer scans the new repository from the workspace](#scenario-a-reviewer-scans-the-new-repository-from-the-workspace)
+  - [`deny-scan:scans-a-named-file` — deny-scan scans each file that the call names](#deny-scanscans-a-named-file--deny-scan-scans-each-file-that-the-call-names)
+    - [Scenario: A hook names a file before the first commit of it](#scenario-a-hook-names-a-file-before-the-first-commit-of-it)
+  - [`deny-scan:names-a-path-with-nothing-to-read` — deny-scan names a path that gives nothing to read](#deny-scannames-a-path-with-nothing-to-read--deny-scan-names-a-path-that-gives-nothing-to-read)
+    - [Scenario: A hook scans an empty bundle](#scenario-a-hook-scans-an-empty-bundle)
   - [`deny-scan:scans-a-path-outside-git-whole` — deny-scan scans a named path outside git whole](#deny-scanscans-a-path-outside-git-whole--deny-scan-scans-a-named-path-outside-git-whole)
     - [Scenario: A reviewer scans a folder of notes that no repository holds](#scenario-a-reviewer-scans-a-folder-of-notes-that-no-repository-holds)
     - [Scenario: A named folder holds a repository](#scenario-a-named-folder-holds-a-repository)
@@ -20,7 +24,7 @@
 
 ## Purpose
 
-These rules govern `exobrain deny-scan`, the verb of the `exobrain` binary that matches a deny list against the files that git tracks, and against a named path outside git. This spec owns the format of the list, the scope of the scan, its report, and its exit codes. `programming/greenfield-migration/` states where a list comes from and when the scan runs. The hook `deny-scan`, which this repository publishes in `.pre-commit-hooks.yaml`, runs the verb with the list and the paths that a project names in its `args`. `SPEC-cli.md` owns the rest of the binary, its output streams included.
+These rules govern `exobrain deny-scan`, the verb of the `exobrain` binary that matches a deny list against the files that git tracks, each file that the call names, and a named folder outside git. This spec owns the format of the list, the scope of the scan, its report, and its exit codes. `programming/greenfield-migration/` states where a list comes from and when the scan runs. The hook `deny-scan`, which this repository publishes in `.pre-commit-hooks.yaml`, runs the verb with the list and the paths that a project names in its `args`. `SPEC-cli.md` owns the rest of the binary, its output streams included.
 
 ## Requirements
 
@@ -46,7 +50,9 @@ Verify: `cargo nextest run -E 'test(deny_scan_reads_the_list)'`
 
 ### `deny-scan:scans-the-tracked-files` — deny-scan scans the files that git tracks
 
-`exobrain deny-scan --list <file> [<path>...] [--exclude <pathspec>]` MUST scan only the files that `git ls-files` names under each path that lies in a git repository, or under the current folder when the call names no path. A path is a folder or a file, and it can lie in another repository than the current folder. `deny-scan:scans-a-path-outside-git-whole` owns a path that lies outside every repository. An untracked file, an ignored file, and a build output are out of scope. Each `--exclude` is a git pathspec from the root of the repository that holds the path, and the call can repeat it. The scan skips a tracked file that the work tree no longer holds, a file that is not a regular file, and a file that holds a NUL byte.
+`exobrain deny-scan --list <file> [<path>...] [--exclude <pathspec>]` MUST scan only the files that `git ls-files` names under each folder of the call that lies in a git repository, or under the current folder when the call names no path. A folder can lie in another repository than the current folder. An untracked file, an ignored file, and a build output under it are out of scope. Each `--exclude` is a git pathspec from the root of the repository that holds the path, and the call can repeat it. Under a folder, the scan skips a tracked file that the work tree no longer holds, a file that is not a regular file, and a file that holds a NUL byte.
+
+Two other rules own the other paths. `deny-scan:scans-a-named-file` owns a path that is a file, and `deny-scan:scans-a-path-outside-git-whole` owns a path that lies outside every repository.
 
 For each line that holds an entry, the scan MUST print `<file>:<line>: <entry>` on stderr. `<file>` is the path of the call joined with the path that git names, `<line>` counts from 1, and `<entry>` is the entry as the list writes it. A line that holds two entries prints two lines. The scan prints the entry and never the matched line, so the report repeats no text around the match.
 
@@ -57,6 +63,47 @@ For each line that holds an entry, the scan MUST print `<file>:<line>: <entry>` 
 - THEN stderr holds the one line `../notewell/src/list.rs:14: jot_index`, and stdout stays empty
 
 Verify: `cargo nextest run -E 'test(deny_scan_scans_the_tracked_files)'`
+
+### `deny-scan:scans-a-named-file` — deny-scan scans each file that the call names
+
+When a path of the call is a file, the scan MUST read it, also when git does not track it or ignores it. The caller named the file, so a pass that skips it in silence is wrong. The scan reports each match as `deny-scan:scans-the-tracked-files` states. A file that the call names and that a named folder also holds is read once.
+
+An `--exclude` wins over a named file in a repository. The pathspec matches the path that the call names, tracked or not. A hook can then name a file in its `args` and leave it out by the shared list of excludes.
+
+The scan MUST follow a symbolic link that the call names, tracked or not. A link to a file is read as that file, and the report holds the path of the link. An `--exclude` reads the path of the link too, in the repository that holds the link. A link to a folder follows the rule of the folder that it points to.
+
+A named path that does not exist is an error. A broken link is such a path, and so is a tracked file that the work tree no longer holds.
+
+#### Scenario: A hook names a file before the first commit of it
+
+- GIVEN a workspace whose `stack-sheet.md` is untracked and holds `jot_index` on line 2
+- WHEN a hook runs `exobrain deny-scan --list deny-list.txt stack-sheet.md`
+- THEN stderr holds `stack-sheet.md:2: jot_index`, and the scan exits 1
+
+Verify: `cargo nextest run -E 'test(deny_scan_scans_a_named_file)'`
+
+### `deny-scan:names-a-path-with-nothing-to-read` — deny-scan names a path that gives nothing to read
+
+When the scan reads no file under a path of the call in a repository, it MUST print `exobrain deny-scan: skipped <path>: <reason>` on stderr. The line does not change the exit code, so an empty folder still passes. The table gives each reason:
+
+| Path                   | State                                                          | Reason                                                                                      |
+| ---------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| A file                 | An `--exclude` matches it                                      | `an --exclude matches it`                                                                   |
+| A file                 | It holds a NUL byte                                            | `it holds a NUL byte`                                                                       |
+| Not a file or a folder | It is a socket, a pipe, or a device                            | `not a regular file`                                                                        |
+| A folder               | Git tracks no file under it                                    | `git tracks no file under it`                                                               |
+| A folder               | Git tracks files under it, and an `--exclude` matches each one | `an --exclude matches each file that git tracks under it`                                   |
+| A folder               | The scan skips each tracked file that remains                  | `each file that git tracks under it is deleted, is not a regular file, or holds a NUL byte` |
+
+A call that names no path scans the current folder, so it follows the rule of a folder, with `.` as its path. When the scan reads at least one file under a folder in a repository, it prints no line for the files that it skips there.
+
+#### Scenario: A hook scans an empty bundle
+
+- GIVEN a workspace where the one tracked file under `_docs/specs` is `_docs/specs/SPEC-guides.md`
+- WHEN a hook runs `exobrain deny-scan --list deny-list.txt --exclude=_docs/specs/SPEC-guides.md _docs/specs`
+- THEN stderr holds `exobrain deny-scan: skipped _docs/specs: an --exclude matches each file that git tracks under it`, and the scan exits 0
+
+Verify: `cargo nextest run -E 'test(deny_scan_names_a_path_with_nothing_to_read)'`
 
 ### `deny-scan:scans-a-path-outside-git-whole` — deny-scan scans a named path outside git whole
 

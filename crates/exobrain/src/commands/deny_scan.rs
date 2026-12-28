@@ -2,11 +2,13 @@
 //!
 //! The list holds one case-insensitive fixed string per line, and the prefix
 //! `word:` makes an entry match only as a whole word. The verb asks
-//! git for the tracked files under each path, so a build output or an
-//! ignored file is out of scope. A path of the call that lies outside every
-//! git repository has no tracked files, so the verb walks it whole and names
-//! each entry that it skips. Each match prints `<file>:<line>: <entry>` on
-//! stderr. The verb has no result, so stdout stays empty.
+//! git for the tracked files under each folder, so a build output or an
+//! ignored file is out of scope. A file that the call names is in scope,
+//! tracked or not. A folder of the call that lies outside every git
+//! repository has no tracked files, so the verb walks it whole and names
+//! each entry that it skips. A path of the call that gives nothing to read
+//! prints a line that says why. Each match prints `<file>:<line>: <entry>`
+//! on stderr. The verb has no result, so stdout stays empty.
 
 use std::collections::{BTreeSet, HashSet};
 use std::ffi::{OsStr, OsString};
@@ -78,32 +80,40 @@ fn is_word(line: &str, span: Range<usize>) -> bool {
     !before.into_iter().chain(after).any(char::is_alphanumeric)
 }
 
-/// The folder that git runs in for one path, and the pathspec of the path
-/// inside it.
-fn split(path: &Path) -> Result<(PathBuf, PathBuf), Error> {
-    let meta = fs::metadata(path).map_err(|source| Error::Io {
-        what: format!("path {}", path.display()),
-        source,
-    })?;
-    if meta.is_dir() {
-        return Ok((path.to_path_buf(), PathBuf::from(".")));
-    }
-    let dir = match path.parent() {
+/// The folder that holds a named file, and the name of the file inside it.
+fn split(file: &Path) -> (PathBuf, PathBuf) {
+    let dir = match file.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
         _ => PathBuf::from("."),
     };
-    let name = path.file_name().map_or_else(|| path.into(), PathBuf::from);
-    Ok((dir, name))
+    let name = file.file_name().map_or_else(|| file.into(), PathBuf::from);
+    (dir, name)
+}
+
+/// The path of the report for `rel`, a path that git names in `dir`.
+fn under(dir: &Path, rel: &Path) -> PathBuf {
+    if dir == Path::new(".") {
+        rel.to_path_buf()
+    } else {
+        dir.join(rel)
+    }
 }
 
 /// One file to read, and the rule that put it in scope.
 struct Target {
     path: PathBuf,
-    /// The file comes from a whole scan, which names each file it skips.
+    /// The call names the file, or a whole scan found it. The scan follows a
+    /// symbolic link here, and says when it skips the file.
     whole: bool,
 }
 
-/// Say on stderr that a whole scan leaves something out.
+/// The files to read under one path of the call.
+struct Root {
+    path: PathBuf,
+    targets: Vec<Target>,
+}
+
+/// Say on stderr that the scan does not read something.
 fn skipped(path: &Path, reason: &str) {
     output::note(&format!(
         "exobrain deny-scan: skipped {}: {reason}",
@@ -129,61 +139,96 @@ where
         })
 }
 
-/// Each file that git tracks under `spec` in `dir`, or `None` when `dir`
-/// lies outside every git repository.
+/// Each path that `git ls-files` lists in `dir` for `args`, less each
+/// pathspec of `exclude`, or `None` when `dir` lies outside every git
+/// repository.
 ///
 /// Git reports a broken repository with the words it uses for no repository
 /// at all, so `None` needs both that report and a filesystem that holds no
 /// repository above `dir`. Every other failure of git is an error.
-fn tracked(dir: &Path, spec: &Path, exclude: &[String]) -> Result<Option<Vec<Target>>, Error> {
-    let mut args: Vec<OsString> = ["ls-files", "-z", "--"].map(OsString::from).to_vec();
-    args.push(spec.into());
-    args.extend(
+fn list(dir: &Path, args: &[&OsStr], exclude: &[String]) -> Result<Option<Vec<PathBuf>>, Error> {
+    let failed = |stderr: &[u8]| Error::GitFiles {
+        path: dir.display().to_string(),
+        reason: String::from_utf8_lossy(stderr).trim().to_owned(),
+    };
+    // In a git folder with no work tree, `ls-files` succeeds and lists
+    // nothing, which would read as a clean scan.
+    let inside = run_git(dir, ["rev-parse", "--is-inside-work-tree"])?;
+    if !inside.status.success() {
+        let reason = String::from_utf8_lossy(&inside.stderr).trim().to_owned();
+        if !reason.contains("not a git repository") {
+            return Err(failed(&inside.stderr));
+        }
+        let Some(root) = repository_above(dir)? else {
+            return Ok(None);
+        };
+        return Err(Error::GitFiles {
+            path: dir.display().to_string(),
+            reason: format!("the repository at {} is broken: {reason}", root.display()),
+        });
+    }
+    if inside.stdout.trim_ascii() != b"true" {
+        return Err(Error::NotGit(dir.display().to_string()));
+    }
+    let mut command: Vec<OsString> = ["ls-files", "-z"].map(OsString::from).to_vec();
+    command.extend(args.iter().map(OsString::from));
+    command.extend(
         exclude
             .iter()
             .map(|pathspec| format!(":(top,exclude){pathspec}").into()),
     );
-    let listed = run_git(dir, &args)?;
+    let listed = run_git(dir, &command)?;
     if !listed.status.success() {
-        let mut reason = String::from_utf8_lossy(&listed.stderr).trim().to_owned();
-        if reason.contains("not a git repository") {
-            match repository_above(dir)? {
-                None => return Ok(None),
-                Some(root) => {
-                    reason = format!("the repository at {} is broken: {reason}", root.display());
-                }
-            }
-        }
-        return Err(Error::GitFiles {
-            path: dir.display().to_string(),
-            reason,
-        });
+        return Err(failed(&listed.stderr));
     }
-    // In a git folder with no work tree, `ls-files` succeeds and lists
-    // nothing, which would read as a clean scan.
-    let inside = run_git(dir, ["rev-parse", "--is-inside-work-tree"])?;
-    if !inside.status.success() || inside.stdout.trim_ascii() != b"true" {
-        return Err(Error::NotGit(dir.display().to_string()));
-    }
-    let here = dir == Path::new(".");
     Ok(Some(
         listed
             .stdout
             .split(|byte| *byte == 0)
             .filter(|rel| !rel.is_empty())
-            .map(|rel| {
-                let rel = Path::new(OsStr::from_bytes(rel));
-                Target {
-                    path: if here {
-                        rel.to_path_buf()
-                    } else {
-                        dir.join(rel)
-                    },
-                    whole: false,
-                }
-            })
+            .map(|rel| PathBuf::from(OsStr::from_bytes(rel)))
             .collect(),
     ))
+}
+
+/// Each path that git tracks under the folder `dir`, or `None` when `dir`
+/// lies outside every git repository.
+fn tracked(dir: &Path, exclude: &[String]) -> Result<Option<Vec<PathBuf>>, Error> {
+    list(dir, &["--", "."].map(OsStr::new), exclude)
+}
+
+/// Whether an `--exclude` matches the file `name` in `dir`, tracked or not,
+/// or `None` when `dir` lies outside every git repository.
+///
+/// Only a file that git lists without the pathspecs, and not with them, is
+/// excluded. A file that git never lists stays in scope.
+fn excluded(dir: &Path, name: &Path, exclude: &[String]) -> Result<Option<bool>, Error> {
+    let mut spec = OsString::from(":(literal)");
+    spec.push(name);
+    let args = [
+        OsStr::new("--cached"),
+        OsStr::new("--others"),
+        OsStr::new("--"),
+        &spec,
+    ];
+    let Some(kept) = list(dir, &args, exclude)? else {
+        return Ok(None);
+    };
+    if exclude.is_empty() || !kept.is_empty() {
+        return Ok(Some(false));
+    }
+    Ok(list(dir, &args, &[])?.map(|all| !all.is_empty()))
+}
+
+/// The targets that git names in `dir`.
+fn in_repository(dir: &Path, files: &[PathBuf]) -> Vec<Target> {
+    files
+        .iter()
+        .map(|rel| Target {
+            path: under(dir, rel),
+            whole: false,
+        })
+        .collect()
 }
 
 /// Collect each regular file under `dir`, a folder outside every git
@@ -210,10 +255,10 @@ fn walk(dir: &Path, exclude: &[String], targets: &mut Vec<Target>) -> Result<(),
         } else if !kind.is_dir() {
             skipped(&path, "not a regular file");
         } else if holds_git(&path)? {
-            let files = tracked(&path, Path::new("."), exclude)?
+            let files = tracked(&path, exclude)?
                 .ok_or_else(|| Error::NotGit(path.display().to_string()))?;
             skipped(&path, "the files that its git repository does not track");
-            targets.extend(files);
+            targets.extend(in_repository(&path, &files));
         } else {
             walk(&path, exclude, targets)?;
         }
@@ -221,14 +266,35 @@ fn walk(dir: &Path, exclude: &[String], targets: &mut Vec<Target>) -> Result<(),
     Ok(())
 }
 
-/// Each file to scan under one path that the call names.
-fn named(path: &Path, exclude: &[String]) -> Result<Vec<Target>, Error> {
-    let (dir, spec) = split(path)?;
-    if let Some(files) = tracked(&dir, &spec, exclude)? {
-        return Ok(files);
+/// Each tracked file to scan under a folder in a repository. With no such
+/// file, say why.
+fn folder(dir: &Path, files: &[PathBuf], exclude: &[String]) -> Result<Vec<Target>, Error> {
+    if files.is_empty() {
+        let hidden = !exclude.is_empty() && tracked(dir, &[])?.is_some_and(|all| !all.is_empty());
+        skipped(
+            dir,
+            if hidden {
+                "an --exclude matches each file that git tracks under it"
+            } else {
+                "git tracks no file under it"
+            },
+        );
     }
+    Ok(in_repository(dir, files))
+}
+
+/// Each file to scan under one path that the call names. A symbolic link is
+/// followed.
+fn named(path: &Path, exclude: &[String]) -> Result<Vec<Target>, Error> {
+    let meta = fs::metadata(path).map_err(|source| Error::Io {
+        what: format!("path {}", path.display()),
+        source,
+    })?;
     let mut targets = Vec::new();
-    if path.is_dir() {
+    if meta.is_dir() {
+        if let Some(files) = tracked(path, exclude)? {
+            return folder(path, &files, exclude);
+        }
         walk(path, exclude, &mut targets)?;
         if targets.is_empty() {
             output::note(&format!(
@@ -236,41 +302,55 @@ fn named(path: &Path, exclude: &[String]) -> Result<Vec<Target>, Error> {
                 path.display()
             ));
         }
-    } else if path.is_file() {
-        targets.push(Target {
-            path: path.to_path_buf(),
-            whole: true,
-        });
+        return Ok(targets);
+    }
+    let (dir, name) = split(path);
+    let hidden = excluded(&dir, &name, exclude)?;
+    // Inside a repository, a file keeps the name that a scan of its folder
+    // gives it, so the report never holds one match twice.
+    let path = match hidden {
+        Some(_) => under(&dir, &name),
+        None => path.to_path_buf(),
+    };
+    if hidden == Some(true) {
+        skipped(&path, "an --exclude matches it");
+    } else if meta.is_file() {
+        targets.push(Target { path, whole: true });
     } else {
-        skipped(path, "not a regular file");
+        skipped(&path, "not a regular file");
     }
     Ok(targets)
 }
 
-/// Print each match of one file and count them.
+/// Print each match of one file and count them, or `None` when the scan
+/// does not read the file.
 ///
-/// A tracked file that the work tree no longer holds, a tracked file that is
-/// not a regular file, and a file with a NUL byte match nothing.
-fn scan(target: &Target, matcher: &AhoCorasick, entries: &[Entry]) -> Result<usize, Error> {
-    let file = target.path.as_path();
+/// The scan reads no tracked file that the work tree no longer holds, no
+/// tracked file that is not a regular file, and no file with a NUL byte.
+fn scan(
+    file: &Path,
+    whole: bool,
+    matcher: &AhoCorasick,
+    entries: &[Entry],
+) -> Result<Option<usize>, Error> {
     let failed = |source| Error::Io {
         what: format!("file {}", file.display()),
         source,
     };
-    if !target.whole {
+    if !whole {
         match fs::symlink_metadata(file) {
             Ok(meta) if meta.is_file() => {}
-            Ok(_) => return Ok(0),
-            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(0),
+            Ok(_) => return Ok(None),
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
             Err(source) => return Err(failed(source)),
         }
     }
     let bytes = fs::read(file).map_err(failed)?;
     if bytes.contains(&0) {
-        if target.whole {
+        if whole {
             skipped(file, "it holds a NUL byte");
         }
-        return Ok(0);
+        return Ok(None);
     }
     let text = String::from_utf8_lossy(&bytes);
     let mut found = 0;
@@ -291,7 +371,7 @@ fn scan(target: &Target, matcher: &AhoCorasick, entries: &[Entry]) -> Result<usi
             found += 1;
         }
     }
-    Ok(found)
+    Ok(Some(found))
 }
 
 /// Run the scan, returning the exit code.
@@ -319,23 +399,55 @@ pub fn run(args: &DenyScanArgs) -> Result<u8, Error> {
     }
     let matcher = AhoCorasick::new(entries.iter().map(|e| e.folded.as_str()))
         .map_err(|e| Error::DenyList(format!("{}: {e}", args.list.display())))?;
-    let mut targets = Vec::new();
+    let mut roots = Vec::new();
     if args.paths.is_empty() {
         // Only a path that the call names is scanned whole, so a call from
         // the wrong folder fails.
         let here = Path::new(".");
-        let files =
-            tracked(here, here, &args.exclude)?.ok_or_else(|| Error::NotGit(".".to_owned()))?;
-        targets.extend(files);
+        let files = tracked(here, &args.exclude)?.ok_or_else(|| Error::NotGit(".".to_owned()))?;
+        roots.push(Root {
+            path: here.to_path_buf(),
+            targets: folder(here, &files, &args.exclude)?,
+        });
     }
     for path in &args.paths {
-        targets.extend(named(path, &args.exclude)?);
+        roots.push(Root {
+            path: path.clone(),
+            targets: named(path, &args.exclude)?,
+        });
     }
+    // A file can be in scope by its folder and by its own name. The scan
+    // reads it once, by the stricter rule of its name.
+    let whole: HashSet<&Path> = roots
+        .iter()
+        .flat_map(|root| &root.targets)
+        .filter(|target| target.whole)
+        .map(|target| target.path.as_path())
+        .collect();
     let mut seen = HashSet::new();
+    let mut read = HashSet::new();
     let mut found = 0;
-    for target in &targets {
-        if seen.insert(&target.path) {
-            found += scan(target, &matcher, &entries)?;
+    for root in &roots {
+        for target in &root.targets {
+            let file = target.path.as_path();
+            if seen.insert(file)
+                && let Some(matches) = scan(file, whole.contains(file), &matcher, &entries)?
+            {
+                read.insert(file);
+                found += matches;
+            }
+        }
+        // A target of a whole scan already has its own line.
+        if !root.targets.is_empty()
+            && root
+                .targets
+                .iter()
+                .all(|target| !target.whole && !read.contains(target.path.as_path()))
+        {
+            skipped(
+                &root.path,
+                "each file that git tracks under it is deleted, is not a regular file, or holds a NUL byte",
+            );
         }
     }
     Ok(if found == 0 { 0 } else { FOUND })

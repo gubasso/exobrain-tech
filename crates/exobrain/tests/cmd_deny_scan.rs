@@ -263,7 +263,7 @@ fn deny_scan_scans_the_tracked_files_skips_untracked_files() {
     std::fs::write(dir.path().join(".gitignore"), "target/\n").unwrap();
     std::fs::create_dir(dir.path().join("target")).unwrap();
     std::fs::write(dir.path().join("target/out.txt"), &entries()[0]).unwrap();
-    for args in [&[][..], &["."], &["target"]] {
+    for args in [&[][..], &["."]] {
         let out = scan(dir.path(), args);
         assert_eq!(out.status.code(), Some(0), "{args:?}: {}", stderr(&out));
         assert!(out.stderr.is_empty(), "{args:?}: {}", stderr(&out));
@@ -306,7 +306,191 @@ fn deny_scan_scans_the_tracked_files_names_each_path() {
     );
 }
 
+// deny-scan:scans-a-named-file
+
+/// Assert that the scan of `args` in `dir` exits with `code` and prints
+/// exactly each line of `report`.
+fn assert_scan(dir: &Path, args: &[&str], code: i32, report: &[&str]) {
+    let out = scan(dir, args);
+    let got = stderr(&out);
+    assert_eq!(got.lines().collect::<Vec<_>>(), report, "{args:?}");
+    assert_eq!(out.status.code(), Some(code), "{args:?}: {got}");
+    assert!(out.stdout.is_empty(), "{args:?}");
+}
+
+/// A repository that tracks `kept.md` and `.gitignore`, and holds the
+/// untracked `loose.md` and the ignored `out/built.md`, which hold an entry.
+fn loose_repo() -> TempDir {
+    let word = &entries()[0];
+    let dir = repo(&[("kept.md", "clean\n"), (".gitignore", "out/\n")]);
+    std::fs::create_dir(dir.path().join("out")).unwrap();
+    for file in ["loose.md", "out/built.md"] {
+        std::fs::write(dir.path().join(file), format!("{word}\n")).unwrap();
+    }
+    dir
+}
+
+#[test]
+fn deny_scan_scans_a_named_file_that_git_does_not_track() {
+    let word = &entries()[0];
+    let dir = loose_repo();
+    // A name that git would read as a pattern or as pathspec magic.
+    std::fs::write(dir.path().join("a[1]*.md"), format!("{word}\n")).unwrap();
+    std::fs::write(dir.path().join(":b.md"), format!("{word}\n")).unwrap();
+    for file in ["loose.md", "out/built.md", "a[1]*.md", ":b.md"] {
+        assert_scan(dir.path(), &[file], 1, &[&format!("{file}:1: {word}")]);
+    }
+    let far = dir.path().join("loose.md");
+    let far = far.to_str().unwrap();
+    let here = TempDir::new().unwrap();
+    assert_scan(here.path(), &[far], 1, &[&format!("{far}:1: {word}")]);
+}
+
+#[test]
+fn deny_scan_scans_a_named_file_unless_an_exclude_matches_it() {
+    let word = &entries()[0];
+    let dir = loose_repo();
+    for (file, exclude) in [
+        ("loose.md", "loose.md"),
+        ("kept.md", "*.md"),
+        ("out/built.md", "out/"),
+    ] {
+        let line = format!("exobrain deny-scan: skipped {file}: an --exclude matches it");
+        assert_scan(dir.path(), &["--exclude", exclude, file], 0, &[&line]);
+    }
+    assert_scan(
+        dir.path(),
+        &["--exclude", "kept.md", "loose.md"],
+        1,
+        &[&format!("loose.md:1: {word}")],
+    );
+    // The pathspec reads from the root of the repository.
+    assert_scan(
+        &dir.path().join("out"),
+        &["--exclude", "built.md", "built.md"],
+        1,
+        &[&format!("built.md:1: {word}")],
+    );
+}
+
+#[test]
+fn deny_scan_scans_a_named_file_through_a_symlink() {
+    let word = &entries()[0];
+    let far = plain(&[("far.md", &format!("{word}\n"))]);
+    let dir = loose_repo();
+    let root = dir.path();
+    symlink("loose.md", root.join("tracked")).unwrap();
+    git(root, &["add", "tracked"]);
+    symlink("loose.md", root.join("untracked")).unwrap();
+    symlink(far.path().join("far.md"), root.join("outside")).unwrap();
+    for link in ["tracked", "untracked", "outside"] {
+        assert_scan(root, &[link], 1, &[&format!("{link}:1: {word}")]);
+    }
+    symlink("nowhere", root.join("broken")).unwrap();
+    for add in [false, true] {
+        if add {
+            git(root, &["add", "broken"]);
+        }
+        let out = scan(root, &["broken"]);
+        assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+        assert!(stderr(&out).contains("path broken: "), "{}", stderr(&out));
+    }
+}
+
+#[test]
+fn deny_scan_scans_a_named_file_once_beside_its_folder() {
+    let word = &entries()[0];
+    let dir = repo(&[("a.md", &format!("{word}\n")), ("binary", "\0")]);
+    let hit = format!("a.md:1: {word}");
+    let skip = "exobrain deny-scan: skipped binary: it holds a NUL byte";
+    assert_scan(dir.path(), &[".", "a.md", "./a.md"], 1, &[&hit]);
+    assert_scan(dir.path(), &[".", "binary"], 1, &[&hit, skip]);
+}
+
+// deny-scan:names-a-path-with-nothing-to-read
+
+#[test]
+fn deny_scan_names_a_path_with_nothing_to_read_for_a_file() {
+    let word = &entries()[0];
+    let dir = repo(&[("tracked", &format!("{word}\0\n"))]);
+    std::fs::write(dir.path().join("untracked"), format!("{word}\0\n")).unwrap();
+    let _socket = std::os::unix::net::UnixListener::bind(dir.path().join("socket")).unwrap();
+    for (file, reason) in [
+        ("tracked", "it holds a NUL byte"),
+        ("untracked", "it holds a NUL byte"),
+        ("socket", "not a regular file"),
+    ] {
+        let line = format!("exobrain deny-scan: skipped {file}: {reason}");
+        assert_scan(dir.path(), &[file], 0, &[&line]);
+    }
+}
+
+#[test]
+fn deny_scan_names_a_path_with_nothing_to_read_for_a_folder() {
+    let word = &entries()[0];
+    let dir = repo(&[
+        ("specs/a.md", &format!("{word}\n")),
+        ("odd/binary", "\0"),
+        ("odd/gone.md", "clean\n"),
+        ("mixed/binary", "\0"),
+        ("mixed/a.md", "clean\n"),
+    ]);
+    let root = dir.path();
+    symlink("../specs/a.md", root.join("odd/link")).unwrap();
+    git(root, &["add", "odd/link"]);
+    std::fs::remove_file(root.join("odd/gone.md")).unwrap();
+    std::fs::create_dir(root.join("empty")).unwrap();
+    std::fs::create_dir(root.join("loose")).unwrap();
+    std::fs::write(root.join("loose/a.md"), word).unwrap();
+    symlink("loose", root.join("link")).unwrap();
+    for folder in ["empty", "loose", "link"] {
+        let line = format!("exobrain deny-scan: skipped {folder}: git tracks no file under it");
+        assert_scan(root, &[folder], 0, &[&line]);
+        assert_scan(root, &["--exclude", "specs/", folder], 0, &[&line]);
+    }
+    assert_scan(
+        root,
+        &["--exclude", "specs/", "specs"],
+        0,
+        &[
+            "exobrain deny-scan: skipped specs: an --exclude matches each file that git tracks under it",
+        ],
+    );
+    assert_scan(
+        root,
+        &["odd"],
+        0,
+        &[
+            "exobrain deny-scan: skipped odd: each file that git tracks under it is deleted, is not a regular file, or holds a NUL byte",
+        ],
+    );
+    // A folder with one file that the scan reads prints no line, also when
+    // another path of the call read that file first.
+    assert_scan(root, &["mixed", "mixed"], 0, &[]);
+}
+
+#[test]
+fn deny_scan_names_a_path_with_nothing_to_read_for_a_call_with_no_path() {
+    let dir = repo(&[]);
+    std::fs::write(dir.path().join("loose.md"), &entries()[0]).unwrap();
+    assert_scan(
+        dir.path(),
+        &[],
+        0,
+        &["exobrain deny-scan: skipped .: git tracks no file under it"],
+    );
+}
+
 // deny-scan:exit-codes
+
+#[test]
+fn deny_scan_exit_codes_on_a_deleted_tracked_file() {
+    let dir = repo(&[("a.txt", "text\n")]);
+    std::fs::remove_file(dir.path().join("a.txt")).unwrap();
+    let out = scan(dir.path(), &["a.txt"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(stderr(&out).contains("path a.txt: "), "{}", stderr(&out));
+}
 
 #[test]
 fn deny_scan_exit_codes_on_a_whole_word_entry_with_no_text() {

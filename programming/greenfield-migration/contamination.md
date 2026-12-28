@@ -50,12 +50,14 @@ The runbook finds the common names in two passes, so that a person reads only th
 - 1: at least one line holds an entry.
 - 2: an error stopped the scan, for example a missing list, a wrong path, or a file that it cannot read. The scan proves nothing. Correct the call or the path, and run it again. Never read this code as a pass.
 
-In a folder outside git, such as the folder of the plan, the scan also prints `exobrain deny-scan: skipped <path>: <reason>` for each entry that it did not read. A symbolic link and a file with a NUL byte are examples. The exit code stays 0, so the reviewer reads the output too. The result does not cover a skipped entry. A plan needs only text files, so the reviewer returns each skipped entry to the build lead, who removes it. The line `<path> holds no file to scan` means that the folder is empty, and the reviewer returns it too.
+The scan reads each file that the call names, tracked or not. In a folder inside a repository, it reads only the tracked files. If a path of the call gives nothing to read, the scan prints `exobrain deny-scan: skipped <path>: <reason>`, for example `git tracks no file under it`. The hook of the workspace prints such a line while the bundle holds only the excluded files of sdd, and it still passes. prek shows the output of a hook that passes only with `--verbose`.
+
+In a folder outside git, such as the folder of the plan, the scan prints a skipped line for each entry that it did not read. A symbolic link and a file with a NUL byte are examples. The exit code stays 0, so the reviewer reads the output too. The result does not cover a skipped entry. A plan needs only text files, so the reviewer returns each skipped entry to the build lead, who removes it. The line `<path> holds no file to scan` means that the folder is empty, and the reviewer returns it too.
 
 The scan runs at three points:
 
 - In the workspace, the published `deny-scan` hook runs it on each commit over the bundle and the stack sheet.
-- On the plan of the build, the reviewer runs it before the first slice and after each change of the plan. The folder of the plan holds only that plan and lies outside every git repository, so the scan reads the whole folder. In a folder inside a repository, the scan reads only the tracked files. Never name the folder above the plan, because the other plans there can hold any word. The runner gives the queue item of the build to the reviewer, who reads it.
+- On the plan of the build, the reviewer runs it before the first slice and after each change of the plan. The folder of the plan holds only that plan and lies outside every git repository, so the scan reads the whole folder. Never name the folder above the plan, because the other plans there can hold any word. The runner gives the queue item of the build to the reviewer, who reads it.
 - On the new repository, the reviewer runs it from the workspace on each slice and once at the close, with the slice head checked out. The list stays outside the new repository.
 
 ## The scan excludes
@@ -137,7 +139,7 @@ A coding agent loads more than its brief. It also loads the rules of its host an
 The runner looks at these rules before the first session of the build side, by the runbook:
 
 - The scan reads only the source names of the deny list, because ordinary rules hold words of the migration vocabulary.
-- The scan reads a copy of the rules, made outside every git repository. `exobrain deny-scan` skips a symbolic link, and it leaves out a file that a repository does not track, with no line for it. A rules folder often holds both.
+- The scan reads a copy of the rules, made outside every git repository. In a folder, `exobrain deny-scan` skips a symbolic link. In a folder inside a repository, it also leaves out each file that git does not track, with no line for it. A rules folder often holds both.
 - The runner also reads each rule for a description of the source without its name.
 
 If the sessions can work without a rule that shows the source, the operator leaves it out for the build side. If they need it, the rule stays as an accepted limit. The runner records it in `accepted-limits.md` of the workspace, one line per rule:
