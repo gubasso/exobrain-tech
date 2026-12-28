@@ -15,7 +15,8 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 
 ## Never touches
 
-- The source project: never read it, never run it, and never search for it.
+- The source project: never read it, never search for it, and never run it to learn its behavior.
+- `accepted-limits.md` of the workspace, where one exists.
 - The workspace, except `stack-sheet.md` and the line of this session in `read-log.md`.
 - The test folder of the new repository, except to restore it to the slice base.
 - The copied specs of the new repository, and the plan.
@@ -24,7 +25,7 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 
 1. Take the slice that the brief names, and read its rules, the interface contracts that they link, and its tests. The merged rules of `SPEC-program.md` hold for the code of the slice too. Build nothing that the overview names as a non-goal. When the plan disagrees with the specs, follow the specs and report the difference to the build lead.
 2. Write code until the tests of the slice pass. Follow the idioms, the layout, and the tools of the new stack.
-3. Implement each behavior in full. Never stub a function, skip a test, or mark a test as ignored to pass.
+3. Add no behavior that has no rule ID in the specs. Implement each behavior in full. Never stub a function, skip a test, or mark a test as ignored to pass.
 4. Name each item by the specs and the idioms of the new stack.
 5. When a rule or a test looks wrong, stop and report it to the reviewer, in the words of the specs. Never change it.
 6. After the fix reaches the trunk, bring the new trunk into the slice branch. Continue from the new rule and the new test.

@@ -13,7 +13,8 @@ Land the acceptance tests and the static checks of the new repository, before th
 
 ## Never touches
 
-- The source project, and any output of it.
+- The source project. Take no output of it as the expected result of a test.
+- `accepted-limits.md` of the workspace, where one exists.
 - The parity map, the name map, the deny list, the plan of the build, and the code of the new repository.
 
 ## Execution

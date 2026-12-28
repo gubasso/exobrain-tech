@@ -130,6 +130,30 @@ If the new repository lands another version, or upgrades its `sdd` during the bu
 
 An upgrade of `sdd` in the new repository renders listed files again, so it follows the order above for a new base.
 
+## The rules of the host
+
+A coding agent loads more than its brief. It also loads the rules of its host and its user into each session, such as a global rules folder. When such a rule names or describes the source, the build side sees it. No wall of the workspace stops it, and no scan finds an idea without its name.
+
+The runner looks at these rules before the first session of the build side, by the runbook:
+
+- The scan reads only the source names of the deny list, because ordinary rules hold words of the migration vocabulary.
+- The scan reads a copy of the rules, made outside every git repository. `exobrain deny-scan` skips a symbolic link, and it leaves out a file that a repository does not track, with no line for it. A rules folder often holds both.
+- The runner also reads each rule for a description of the source without its name.
+
+If the sessions can work without a rule that shows the source, the operator leaves it out for the build side. If they need it, the rule stays as an accepted limit. The runner records it in `accepted-limits.md` of the workspace, one line per rule:
+
+```text
+- <path of the rule>: shows <what it shows of the source>. The sessions need it, because <reason>.
+```
+
+The file can name the source, so no role of the build side reads it, and no brief and no line of the read log speaks of it. It never enters the new repository, and it goes when the workspace goes.
+
+Three rules of the skill hold in every migration, so their presence tells a session nothing:
+
+- The rules of the host and of the user say how the session works. They are never an input for the product.
+- A tool of the host that does what the new project will do serves only the work of the session. The session can run it for that work, and its output is never an input for the product. The session never reads its source, its help, or its docs for the design.
+- The reviewer traces each behavior of the plan and of the code to a rule ID. A behavior with no rule ID is a finding, also when the scan prints nothing. This check catches an idea that no word shows.
+
 ## The parity map
 
 The parity map records the decision of each source feature, and maps the feature to its bundle feature and to the test that proves it. The decision is `kept`, `changed`, or `dropped`. A feature that the operator adds has the decision `added` and no source feature. The map lets a fresh session continue the first conversation, and it proves that every kept feature is in the new program. [`templates/parity-map.md`](./templates/parity-map.md) is its skeleton.

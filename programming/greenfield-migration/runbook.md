@@ -33,7 +33,7 @@ The runner is the person or the session that follows this runbook. It opens each
 - A coding agent that can open a fresh session for each role.
 - A folder `<new-project>.ws/` that lies outside every git repository. It is empty, or it holds only these folders:
   - `clean-room/`, empty
-  - `<new-project>/`, empty
+  - `<new-project>/`, empty, or a git repository with no commit and no other file
   - `_pending-plans/`, empty or with its own files
 
   If the sessions run in a sandbox that opens only existing folders, create all three before the start:
@@ -46,10 +46,11 @@ The runner is the person or the session that follows this runbook. It opens each
 
   ```sh
   git -C <new-project>.ws rev-parse --show-toplevel 2> /dev/null
-  find <new-project>.ws -mindepth 1 -maxdepth 2 -not -path '*/_pending-plans*' -not -path '*/clean-room' -not -path '*/<new-project>'
+  find <new-project>.ws -mindepth 1 -maxdepth 2 -not -path '*/_pending-plans*' -not -path '*/clean-room' -not -path '*/<new-project>' -not -path '*/<new-project>/.git'
+  git -C <new-project>.ws/<new-project> rev-parse --quiet --verify HEAD 2> /dev/null
   ```
 
-  If it prints a path, stop. The folder lies in a repository, or it holds files that the steps do not expect.
+  If it prints a path, stop. The folder lies in a repository, or it holds files that the steps do not expect. If it prints a commit, stop too. The new repository must start with no commit.
 
 ## Steps
 
@@ -124,13 +125,13 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: `ls` also prints `deny-list.txt`, `name-map.md`, `parity-map.md`, and `stack-sheet.md`.
 
-   - Take the records out of the Markdown linter of the workspace. Their long lines and their placeholders fail its default rules:
+   - Take the records out of the Markdown linter of the workspace. Their long lines and their placeholders fail its default rules. `accepted-limits.md` and `read-log.md` do not exist yet:
 
      ```sh
-     sed -i 's|^  "ignores": \[$|&\n    "name-map.md",\n    "parity-map.md",\n    "read-log.md",\n    "stack-sheet.md",|' .markdownlint-cli2.jsonc
+     sed -i 's|^  "ignores": \[$|&\n    "accepted-limits.md",\n    "name-map.md",\n    "parity-map.md",\n    "read-log.md",\n    "stack-sheet.md",|' .markdownlint-cli2.jsonc
      ```
 
-     Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 4 insertions.
+     Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 5 insertions.
 
 4. Append the symbols of the source to the deny list. `<languages>` is the list of the programming languages of the source, such as `Sh,Python`, with the names that `ctags --list-languages` prints. Leave out Markdown, JSON, and other text formats, because their headings and keys are not symbols.
 
@@ -308,6 +309,31 @@ The runner is the person or the session that follows this runbook. It opens each
 
 12. Open a fresh build-lead session for the second conversation. The operator and the build lead agree on the stack and the structure of the new project. The build lead writes `stack-sheet.md`, with one line per exobrain-tech shelf that the stack uses.
 
+    Before the session opens:
+
+    - Scan the rules of the host. A coding agent also loads the rules of its host and its user into each session, and the build side sees them. `<rules-path>` is each file or folder that the agent loads. Take the list from the agent itself or from its documentation, with each file that a rule file includes. Copy the rules, so that the scan reads the target of each link, and scan the copy for the source names:
+
+      ```sh
+      rules=$(mktemp -d); cp -rL --no-preserve=mode --parents -t "$rules" <rules-path>...; exobrain deny-scan --list <(sed '1,/^# Source names/d' deny-list.txt) "$rules"; rm -r "$rules"
+      ```
+
+      Expected: no output. A line of `cp`, such as `cannot stat` for a broken link, and a skipped line each name a file that the scan did not read. Correct the path, or read that file yourself.
+
+    - Read each rule too, because no scan finds an idea without its name. For each rule that names or describes the source, do one of these:
+      - If the sessions can work without the rule, the operator leaves it out for the build side.
+      - If the sessions need it, the rule stays. Record it in `accepted-limits.md`, as one line with its path, what it shows of the source, and why the sessions need it. Write the home folder as `~`, because a hook of the workspace rejects a personal path. No role of the build side reads this file. See [Contamination](./contamination.md#the-rules-of-the-host).
+
+      ```sh
+      git add accepted-limits.md && git commit -m "chore: record the accepted limits"
+      ```
+
+      Expected: the commit passes. With no rule that stays, there is no file and no commit.
+
+    - If the rules of the host change later, repeat these checks before the next session of the build side.
+    - If the agent opens a session only inside a git repository, create the new repository now, by the `git init` command of step 16. Commit nothing in it.
+
+    Then open the session:
+
     ```text
     You are the build lead of the clean-room migration in <new-project>.ws/. Start with the design.
     ```
@@ -335,7 +361,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     - If `_pending-plans/` has a queue, the build lead gives the text of the queue item, in the words of the new project. The runner adds the item to the queue. The build lead never opens the queue, because the items of other plans can name the source.
 
-    Expected: each slice lists its rule IDs as list items, and each item holds only one rule ID in backquotes. The last slice is the closing slice, which has no rule ID.
+    Expected: each slice lists its rule IDs as list items, and each item holds only one rule ID in backquotes. Each other line that states a behavior names its rule ID too. The last slice is the closing slice, which has no rule ID.
 
 14. Open a fresh reviewer session for the plan. Repeat this step after each change of the plan, before the next slice starts.
 
@@ -365,6 +391,10 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: together, the slices serve each goal, and no slice does what a non-goal names.
 
+    - Trace each behavior that the plan states to its rule ID, and each choice of structure to the stack sheet.
+
+      Expected: no behavior is left without a rule ID, also when the scan prints nothing.
+
     - Read the queue item in the brief, if there is one. The reviewer never opens the queue, because the items of other plans can name the source.
 
       Expected: the item uses only the words of the new project.
@@ -379,9 +409,17 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: `git tag` prints `design-approved`. If the operator wants another design, return to step 12. If the operator wants another plan, return to step 13.
 
-16. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. The folder can exist already, if it is empty. Give the acceptance tests their own command, outside the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
+16. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. The folder can exist already, if it is empty or a git repository with no commit. Give the acceptance tests their own command, outside the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
 
-    - Create the repository, with the commit identity of step 1:
+    - Make sure that the new repository has no commit yet:
+
+      ```sh
+      git -C ../<new-project> rev-parse --verify HEAD
+      ```
+
+      Expected: the command fails with `fatal:`. If it prints a commit, stop, because the new project starts at its first commit.
+
+    - Create the repository, with the commit identity of step 1. If it exists already, `git init` prints `Reinitialized existing Git repository`. That is correct here, unlike in step 1:
 
       ```sh
       git init ../<new-project> && git -C ../<new-project> config user.name "<name>" && git -C ../<new-project> config user.email "<email>"
@@ -405,7 +443,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. If the versions differ, follow [Contamination](./contamination.md#two-versions-of-sdd) before step 18.
 
-17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, or the read log.
+17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, the accepted limits, or the read log.
 
     - Copy each spec file and each companion file that changed since the last copy:
 
@@ -503,6 +541,7 @@ The runner is the person or the session that follows this runbook. It opens each
       Expected: no output.
 
     - Run the acceptance tests of the new repository. Expected: every test of this slice and of each merged slice passes, and none is a stub, a skip, or an ignored test. The reviewer names each test that still fails, with the later slice of the plan that owns its rule ID.
+    - List each behavior that the slice adds, with the rule ID that it satisfies. Expected: no behavior is left without a rule ID, also when the scan prints nothing. A choice of structure traces to the stack sheet.
     - Make sure that each excluded file is as its tool rendered it:
 
       ```sh
@@ -625,7 +664,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. If it prints a line, correct that line by the `AGENTS.md` of the folder.
 
-32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, and the read log with no prompt. Make sure that step 30 passed first.
+32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, the accepted limits, and the read log with no prompt. Make sure that step 30 passed first.
 
     ```sh
     rm -rf clean-room

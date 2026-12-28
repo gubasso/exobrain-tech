@@ -6,11 +6,11 @@ A clean-room migration rebuilds a program on a new tech stack from a written sta
 
 The method keeps three spaces apart. Each space has its own readers.
 
-| Space                    | Holds                                                                                                              | Who reads it                                                                      |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| The source project       | The program, its code, its tests, and its docs                                                                     | The spec writer reads it. The spec auditor reads it and runs it.                  |
-| The clean-room workspace | The spec bundle, the stack sheet, the deny list, the scan excludes, the parity map, the name map, and the read log | The spec roles write it. The reviewer runs the scan from it.                      |
-| The new repository       | A copy of the specs, and the tests, the code, and the docs of the new project                                      | The test writer, the builders, and the reviewer. The spec auditor runs its tests. |
+| Space                    | Holds                                                                                                                                   | Who reads it                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| The source project       | The program, its code, its tests, and its docs                                                                                          | The spec writer reads it. The spec auditor reads it and runs it.                  |
+| The clean-room workspace | The spec bundle, the stack sheet, the deny list, the scan excludes, the parity map, the name map, the accepted limits, and the read log | The spec roles write it. The reviewer runs the scan from it.                      |
+| The new repository       | A copy of the specs, and the tests, the code, and the docs of the new project                                                           | The test writer, the builders, and the reviewer. The spec auditor runs its tests. |
 
 The workspace is `<new-project>.ws/clean-room/`, a local git repository that nobody pushes. It carries its own sdd instance, so the bundle passes the same documentation gates as any spec. The host supplies the tools of the workspace, such as `sdd` and Universal Ctags, and the new repository pins its own `sdd` ([Two versions of sdd](./contamination.md#two-versions-of-sdd)). After the scaffold of the new repository, the runner copies the specs into its sdd instance. At the end of the migration, the workspace is deleted.
 

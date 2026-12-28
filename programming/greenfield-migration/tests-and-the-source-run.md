@@ -71,7 +71,7 @@ A mutation run proves that a suite catches a fault. A mutation tool changes the 
 
 ## No differential run during the build
 
-A differential run, as in Diffy or Scientist, runs the source and the new build on the same input and compares the output. The handbook runs none during the build. A builder who sees source output learns the source, and the build stops being clean. The source run of the auditor is the only run of the source program. It happens before the build, and again when a rule changes.
+A differential run, as in Diffy or Scientist, runs the source and the new build on the same input and compares the output. The handbook runs none during the build. A builder who sees source output learns the source, and the build stops being clean. The source run of the auditor is the only run of the source program for the migration. A session can still run a tool of its host for its own work, as [The rules of the host](./contamination.md#the-rules-of-the-host) says. It happens before the build, and again when a rule changes.
 
 ## Worked scenario
 

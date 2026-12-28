@@ -40,12 +40,14 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 3. Add one line for this session to `read-log.md` of the workspace before the session ends: the date, the role, each path read, and each path written. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The read log", gives the form.
 4. The specs say what the program does. The plan says how the build gets there. The plan refers to the specs, and the specs never refer to the plan. When they disagree, the specs win. The folder of the plan holds only the plan of the build. Never open another plan or the queue beside it, because they can name the source.
 5. State every feature and API as a plain feature of the new project, in the new name. Never mark an item as changed, redesigned, new, or kept.
-6. Never copy the deny list, the scan excludes, the rendered commit, the parity map, the name map, or the read log into the new repository. Never land this skill there.
+6. Never copy the deny list, the scan excludes, the rendered commit, the parity map, the name map, `accepted-limits.md`, or the read log into the new repository. Never land this skill there.
 7. The specs in the workspace are the master until the workspace is deleted. Never edit the copied specs in the new repository. A wrong rule takes the return path of `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule".
 8. State a finding for another role in the words of the specs. Never name the source in it, except between the two spec roles.
 9. An excluded file of `scan-excludes.txt` stays as its tool rendered it. If the role must edit one, its line leaves the list first, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
 10. In the workspace, run the `sdd` of the host. In the new repository, run the `sdd` that it pins, and each other tool, in its own dev environment, for example `nix develop --command sdd verify`. Never run the `sdd` of the host there.
-11. Commit with the workflow of the repository that the role writes, and never pass `--no-verify`.
+11. The rules that the host and the user give to a session say how the session works, and they are never an input for the product. Each behavior comes from the specs. Each choice of structure comes from the stack sheet and the operator. This rule and the next one bind the build lead, the test writer, the builder, and the reviewer in every migration.
+12. A tool of the host that does what the new project will do serves only the work of the session. The session can run it for that work and use its output there, such as a list of sessions. The output is never an input for the product. Never read its source, its help, or its docs for the design.
+13. Commit with the workflow of the repository that the role writes, and never pass `--no-verify`.
 
 ## Gate
 
