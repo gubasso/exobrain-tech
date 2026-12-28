@@ -27,4 +27,4 @@ Chosen option: `mypy strict with the extra codes and both plugins, ruff ALL, and
 
 ## Status
 
-Accepted
+Superseded by [ADR-a-python-project-refuses-an-ignored-result](./ADR-a-python-project-refuses-an-ignored-result.md).

@@ -50,6 +50,29 @@ ignore = [
 ]
 ```
 
+### An ignored Result — pyright
+
+A project whose functions return `Result` also runs pyright, for one rule. mypy stays the owner of the types. mypy and ruff do not report a call that ignores its `Result`, and `reportUnusedCallResult` does. A project with no `Result` leaves the rule out, because there it reports only values that nobody needs. The configuration is `pyrightconfig.json` at the root of the project:
+
+```json
+{
+  "include": ["src", "tests"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.15",
+  "typeCheckingMode": "off",
+  "reportUnusedCallResult": "error",
+  "reportMissingImports": "error"
+}
+```
+
+Two keys prevent a wrong result:
+
+- `reportMissingImports` fails the run when the venv lacks a package. pyright does not report a call whose type it cannot resolve, so without this key the hook passes and finds nothing.
+- `pythonVersion` names the version of the project. An older version turns newer syntax, such as a lazy import, into a false error.
+
+The rule accepts `_ = push()`, and no other check reports it. [What each check holds](../typing.md#what-each-check-holds) states when to write that form.
+
 ## Tests — `pytest`
 
 `pytest` is the default test runner; put tests under `tests/` and run against the installed package (the src layout enforces this):
@@ -70,7 +93,7 @@ Run it in CI so a vulnerable dependency cannot merge.
 
 ## Pre-commit wiring
 
-ruff and pyright take their upstream hooks, because only a hook runs them: `ruff-check` and `ruff-format` from `astral-sh/ruff-pre-commit`, and `pyright` from `RobertCraigie/pyright-python`, which reads the venv that `pyrightconfig.json` names. mypy takes `pre-commit/mirrors-mypy` with the typed libraries in `additional_dependencies`. A plugin, such as the pydantic or the returns plugin, must load the version of its library that the project runs, so `additional_dependencies` pins the library at the `uv.lock` version, and the two pins move together. A project that keeps one pin runs mypy from the project venv instead, as a dev dependency, and its hook comment states that reason. pytest runs the test suite of the project, so it stays a dev dependency in `pyproject.toml` and keeps a `language: system` hook with its owner comment:
+ruff and pyright take their upstream hooks, because only a hook runs them: `ruff-check` and `ruff-format` from `astral-sh/ruff-pre-commit`, and `pyright` from `RobertCraigie/pyright-python`, which reads the venv that `pyrightconfig.json` names. mypy takes `pre-commit/mirrors-mypy` with the typed libraries in `additional_dependencies`. A plugin, such as the pydantic or the returns plugin, must load the version of its library that the project runs, so `additional_dependencies` pins the library at the `uv.lock` version, and the two pins move together. A project whose functions return `Result` runs both hooks: mypy for the types, and pyright for the one rule of [An ignored Result](#an-ignored-result--pyright). A project that keeps one pin runs mypy from the project venv instead, as a dev dependency, and its hook comment states that reason. pytest runs the test suite of the project, so it stays a dev dependency in `pyproject.toml` and keeps a `language: system` hook with its owner comment:
 
 ```yaml
 - repo: local

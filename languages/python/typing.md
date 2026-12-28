@@ -1,6 +1,6 @@
 # Typing a Python project
 
-The typing contract of a Python project: which type carries which data, how a fallible operation reports a failure, and how an untyped library enters the code. The gate that holds the contract is in [01 — Quality gates](./project-bootstrap-spec/01-quality-gates.md#typecheck--mypy-strict), and the `Result` rule at the exit boundary is in [Error handling](./cli-spec/error-handling-python.md#a-result-inside-the-program). The worked example is the vitals project, a Textual dashboard ([gubasso/vitals](https://github.com/gubasso/vitals), v0.1.0). `Result` binds a project. A single script raises typed errors instead, as [A single Python script](./single-script.md#errors-are-typed-errors) states.
+The typing contract of a Python project: which type carries which data, how a fallible operation reports a failure, and how an untyped library enters the code. mypy and ruff hold the types, and one pyright rule refuses a call that ignores its `Result`. [01 — Quality gates](./project-bootstrap-spec/01-quality-gates.md#typecheck--mypy-strict) configures them. No check holds the whole contract, as [What each check holds](#what-each-check-holds) states. The `Result` rule at the exit boundary is in [Error handling](./cli-spec/error-handling-python.md#a-result-inside-the-program). The worked example is the vitals project, a Textual dashboard ([gubasso/vitals](https://github.com/gubasso/vitals), v0.1.0). `Result` binds a project. A single script raises typed errors instead, as [A single Python script](./single-script.md#errors-are-typed-errors) states.
 
 ## Which type carries which data
 
@@ -58,6 +58,18 @@ match outcome(snapshot.gpu):
 
 `Result.value_or(None)` does not type-check where the value type excludes `None`. A helper `value_or_none(result) -> T | None` that matches on `outcome` does.
 
+### What each check holds
+
+A caller reads each `Result`. A raised exception that nobody handles stops the program. A `Failure` that nobody reads disappears, and the program goes on.
+
+| The caller writes             | What holds it                                                  |
+| ----------------------------- | -------------------------------------------------------------- |
+| A `match` that misses a case  | mypy `exhaustive-match`, on the union that `outcome` returns   |
+| `push()`, and reads no result | pyright `reportUnusedCallResult`. mypy and ruff report nothing |
+| `_ = push()`                  | No check. A reviewer reads the reason                          |
+
+`reportUnusedCallResult` reports each call whose value nobody uses, not only a `Result`. Write `_ =` where nobody needs the value, as in `_ = path.write_text(text)`. Where `_ =` drops a `Result`, give the reason in a comment on that line. In a test, assert on the `Result` instead.
+
 ## An untyped library enters through one adapter
 
 One adapter module imports an untyped or partly typed library, and nothing else does. The adapter wraps each call with `@safe`, maps the caught exception to an error kind with `.alt`, and exposes a typed facade. `@safe` appears in an adapter and nowhere else. The one `# type: ignore` names its code:
@@ -69,6 +81,8 @@ import pynvml  # type: ignore[import-untyped]
 def first_gpu(self) -> Result[GpuSample, CollectorError]:
     return safe(_read_first_gpu)().alt(nvml_error)
 ```
+
+A library can raise an error that no type shows. The adapter turns that error into a `Result`, and no check proves that every call has an adapter.
 
 A test of the import boundary parses every module with `ast` and fails when a second module imports the library.
 

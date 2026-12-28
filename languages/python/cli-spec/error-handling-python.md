@@ -6,7 +6,7 @@ Typed exception classes per layer, one top-level `AppError` base, explicit `kind
 
 ## A Result inside the program
 
-Inside the program, a fallible function returns `Result[T, E]` from `returns`, and `E` is a typed error: a frozen dataclass with a `StrEnum` kind and a message. `@safe` wraps a call into a library that raises, in an adapter module and nowhere else, and `.alt` maps the caught exception to a kind. The types are in [Typing a Python project](../typing.md).
+Inside the program, a fallible function returns `Result[T, E]` from `returns`, and `E` is a typed error: a frozen dataclass with a `StrEnum` kind and a message. `@safe` wraps a call into a library that raises, in an adapter module and nowhere else, and `.alt` maps the caught exception to a kind. A caller reads each `Result`, and [What each check holds](../typing.md#what-each-check-holds) names the check. The types are in [Typing a Python project](../typing.md).
 
 `main` is the one boundary. It matches the `Result` of the run, writes the message of a `Failure` to `stderr`, and exits with the sysexits code of its kind, the mapping that the rest of this chapter gives an `AppError`. It also catches an exception that escapes the run, logs it, and exits `EX_SOFTWARE = 70`. No other function calls `sys.exit` or raises `SystemExit`:
 
