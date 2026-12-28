@@ -1,6 +1,6 @@
 ---
 digest-of: languages/python/project-bootstrap-spec
-last-synced: 2026-11-11
+last-synced: 2026-12-28
 token-estimate: 650
 ---
 
@@ -13,7 +13,7 @@ Python binding of the general `programming/project-bootstrap/` shelf: the once-p
 ## Key Points
 
 - **Manager:** `uv` is the modern default — one tool for interpreter, virtualenv (`.venv`), lockfile (`uv.lock`), and deps. Scaffold `uv init <name>` (app) or `uv init --package <name>` (distributable, adds build backend + `src/`). Poetry, PDM, and pip-tools are alternatives for a project that already uses one, with one manager in each project.
-- **Single script:** a PEP 723 block declares its dependencies, the shebang `#!/usr/bin/env -S uv run --script` runs it, and `uv add --script` edits the block. It moves to a project when its tests need its third-party packages.
+- **Single script:** one file with a PEP 723 block needs no project. `../single-script.md` owns its rules and the signs that move it to a project.
 - **Manifest:** `pyproject.toml` (PEP 621). Bootstrap sets only `name`, `version`, `requires-python`, `description`, and a `[build-system]` backend (`hatchling` or `uv_build`). Publish-grade metadata (`license`, `authors`, `readme`, `urls`, `classifiers`, `keywords`) is deferred to the publishing phase — do not duplicate that gate here.
 - **Layout:** src layout — importable package under `src/<name>/`, `tests/` outside `src/` so tests run against the installed package.
 - **uv and the interpreter:** the host supplies uv, and uv owns the interpreter. `[tool.uv] required-version` pins uv, `.python-version` names the exact patch, and `.envrc` holds `use flake`, then `layout uv`. The devshell holds no Python and no uv (`00-toolchain-and-layout`, "uv, the interpreter, and the environment manager").

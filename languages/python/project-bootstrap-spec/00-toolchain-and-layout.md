@@ -14,21 +14,7 @@ The Python ecosystem choices for a fresh project: which project/dependency manag
 
 ## A single script
 
-A standalone script declares its dependencies in an inline PEP 723 block at the top of the file. uv reads the block, builds an isolated environment, and runs the script in it:
-
-```python
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.12"
-# dependencies = [
-#   "httpx",
-# ]
-# ///
-```
-
-`uv init --script <file> --python 3.12` writes the block, and `uv add --script <file> <dep>` adds a dependency to it. Run the script with `uv run --script <file>`, or mark it executable and run it directly through the shebang. `uv lock --script <file>` pins the versions in a `<file>.lock` beside it.
-
-A script moves to a project with `pyproject.toml` when its tests need its third-party packages, because pytest then runs in an environment that holds both.
+One `.py` file with a PEP 723 block needs no project. [A single Python script](../single-script.md) states its rules, and the signs that move it to a project.
 
 ## `pyproject.toml` baseline metadata (PEP 621)
 

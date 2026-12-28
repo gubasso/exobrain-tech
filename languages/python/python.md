@@ -4,26 +4,19 @@
 
 [subprocess — Subprocess management](https://docs.python.org/3/library/subprocess.html)
 
-- Using the os Module
-- Using the subprocess Module
-- Conclusion
-- Resources
+Start a program with an argument list and a time limit, and never through a shell. [A single Python script](./single-script.md#start-a-program) states the rules.
 
 Examples:
 
-```text
-subprocess.call('echo $MY_SUDO_PASS | sudo -S chown -R username_here /home/username_here/folder_to_change_ownership_recursivley', shell=True)
+```python
+subprocess.run(["sudo", "chown", "-R", user, folder], check=True, timeout=30)
 ```
 
-```text
-from subprocess import Popen, PIPE
-
-input = ['echo', 'FROM mongo:5.0.9']
-cmd = ['sudo', 'docker', 'build', '-t', img_name, '-']
-print(f"Shell style : {' '.join(input)} | {' '.join(cmd)}")
-p1 = Popen(input, stdout=PIPE)
-p2 = Popen(cmd, stdin=p1.stdout, stdout=PIPE)
-print("Output from last process : " + (p2.communicate()[0]).decode())
+```python
+dockerfile = "FROM mongo:5.0.9\n"
+build = ["sudo", "docker", "build", "-t", img_name, "-"]
+done = subprocess.run(build, input=dockerfile, stdout=subprocess.PIPE, text=True, check=True, timeout=600)
+print(f"Output: {done.stdout}")
 ```
 
 ## General

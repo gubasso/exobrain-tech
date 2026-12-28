@@ -2,7 +2,7 @@
 
 > Prerequisite: [General principles — Error Messages](../../../programming/cli-design/02-error-messages.md) for stable `err.kind`, BSD sysexits, structured stderr, and error-chain expectations. This chapter is the Python implementation using typed exceptions and Typer.
 
-Typed exception classes per layer, one top-level `AppError` base, explicit `kind` and `context`, and one Typer boundary that maps `AppError` to BSD sysexits and emits a structured error to `stderr`. A new project carries its failures inside the program as `Result` values instead, and keeps the same mapping at its one boundary, as the next section states.
+Typed exception classes per layer, one top-level `AppError` base, explicit `kind` and `context`, and one Typer boundary that maps `AppError` to BSD sysexits and emits a structured error to `stderr`. A new project carries its failures inside the program as `Result` values instead, and keeps the same mapping at its one boundary, as the next section states. `Result` binds a project, and a single script raises typed errors, as [A single Python script](../single-script.md#errors-are-typed-errors) states.
 
 ## A Result inside the program
 

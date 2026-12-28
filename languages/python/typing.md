@@ -1,6 +1,6 @@
 # Typing a Python project
 
-The typing contract of a Python project: which type carries which data, how a fallible operation reports a failure, and how an untyped library enters the code. The gate that holds the contract is in [01 — Quality gates](./project-bootstrap-spec/01-quality-gates.md#typecheck--mypy-strict), and the `Result` rule at the exit boundary is in [Error handling](./cli-spec/error-handling-python.md#a-result-inside-the-program). The worked example is the vitals project, a Textual dashboard ([gubasso/vitals](https://github.com/gubasso/vitals), v0.1.0).
+The typing contract of a Python project: which type carries which data, how a fallible operation reports a failure, and how an untyped library enters the code. The gate that holds the contract is in [01 — Quality gates](./project-bootstrap-spec/01-quality-gates.md#typecheck--mypy-strict), and the `Result` rule at the exit boundary is in [Error handling](./cli-spec/error-handling-python.md#a-result-inside-the-program). The worked example is the vitals project, a Textual dashboard ([gubasso/vitals](https://github.com/gubasso/vitals), v0.1.0). `Result` binds a project. A single script raises typed errors instead, as [A single Python script](./single-script.md#errors-are-typed-errors) states.
 
 ## Which type carries which data
 
