@@ -2,7 +2,7 @@
 
 Preventing implementation regressions, especially those introduced by AI coding agents. This chapter defines the two safeguard categories (behavioral and structural), the verification workflow, and the layering model that determines when each check runs.
 
-For concrete per-language tooling, see the companion file **[10a — Code Quality Tools](./code-quality-tools.md)** and the existing testing references **[09 — Testing Strategy](./testing-strategy.md)** / **[09a — Testing Tools](./testing-tools.md)**.
+For concrete per-language tooling, see the companion file **[Code quality tools](./code-quality-tools.md)** and the existing testing references **[09 — Testing Strategy](./testing-strategy.md)** / **[09a — Testing Tools](./testing-tools.md)**.
 
 ## Why AI agents cause regressions
 
@@ -43,17 +43,17 @@ Tests and checks that verify the program does what users expect. These lock down
 
 Checks that enforce code quality, complexity limits, and dependency hygiene. These protect against **how** the code is written — catching overengineering, dead code, and unnecessary dependencies before they land.
 
-| Technique                     | What it catches                                                | Where documented                                                                 |
-| ----------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Complexity metrics            | Functions that are too long, too nested, or too hard to read.  | [10a § Complexity](./code-quality-tools.md#complexity-metrics)                   |
-| Restriction lints             | Leftover scaffolding (`todo!`, `dbg!`, `unwrap`), unsafe code. | [10a § Linting](./code-quality-tools.md#restriction-lints)                       |
-| Unused dependency detection   | Crates/packages added but never imported.                      | [10a § Deps](./code-quality-tools.md#unused-dependency-detection)                |
-| Security / license auditing   | Known CVEs, license violations, banned dependencies.           | [10a § Security](./code-quality-tools.md#security-and-license-auditing)          |
-| Binary size tracking          | Unexpected growth from added dependencies or generics bloat.   | [10a § Binary](./code-quality-tools.md#binary-size-analysis)                     |
-| Architectural boundary checks | Layer violations, unauthorized cross-module imports.           | [10a § Architecture](./code-quality-tools.md#architectural-boundary-enforcement) |
-| Dead code detection           | Unused functions, types, or modules.                           | [10a § Dead code](./code-quality-tools.md#dead-code-detection)                   |
-| Code metrics tracking         | LLOC trends, comment ratios, churn analysis.                   | [10a § Metrics](./code-quality-tools.md#code-metrics-and-churn-tracking)         |
-| Continuous benchmarking       | Performance regressions across commits.                        | [10a § Benchmarks](./code-quality-tools.md#continuous-benchmarking)              |
+| Technique                     | What it catches                                                | Where documented                                                                                |
+| ----------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Complexity metrics            | Functions that are too long, too nested, or too hard to read.  | [Code quality tools § Complexity](./code-quality-tools.md#complexity-metrics)                   |
+| Restriction lints             | Leftover scaffolding (`todo!`, `dbg!`, `unwrap`), unsafe code. | [Code quality tools § Linting](./code-quality-tools.md#restriction-lints)                       |
+| Unused dependency detection   | Crates/packages added but never imported.                      | [Code quality tools § Deps](./code-quality-tools.md#unused-dependency-detection)                |
+| Security / license auditing   | Known CVEs, license violations, banned dependencies.           | [Code quality tools § Security](./code-quality-tools.md#security-and-license-auditing)          |
+| Binary size tracking          | Unexpected growth from added dependencies or generics bloat.   | [Code quality tools § Binary](./code-quality-tools.md#binary-size-analysis)                     |
+| Architectural boundary checks | Layer violations, unauthorized cross-module imports.           | [Code quality tools § Architecture](./code-quality-tools.md#architectural-boundary-enforcement) |
+| Dead code detection           | Unused functions, types, or modules.                           | [Code quality tools § Dead code](./code-quality-tools.md#dead-code-detection)                   |
+| Code metrics tracking         | LLOC trends, comment ratios, churn analysis.                   | [Code quality tools § Metrics](./code-quality-tools.md#code-metrics-and-churn-tracking)         |
+| Continuous benchmarking       | Performance regressions across commits.                        | [Code quality tools § Benchmarks](./code-quality-tools.md#continuous-benchmarking)              |
 
 ## The layering model
 
@@ -174,7 +174,7 @@ Add to [99 — Checklist](../99-checklist.md):
 
 - [09 — Testing Strategy](./testing-strategy.md) — the testing pyramid and principles.
 - [09a — Testing Tools](./testing-tools.md) — per-language testing tool matrix.
-- [10a — Code Quality Tools](./code-quality-tools.md) — per-language quality gate tool matrix.
+- [Code quality tools](./code-quality-tools.md) — per-language quality gate tool matrix.
 - [agent-integration — Evaluations](../../agent-integration/evaluations.md) — evals, and the tests an agent writes badly.
 - [05 — Designing for LLM Agents](../05-designing-for-llm-agents.md) — CLI design for agent consumption.
 - [04 — Coding Style](../04-coding-style-rust-zig.md) — strict lints, module size caps.

@@ -152,7 +152,7 @@ The skill, its distribution, and the evals over it are checked in [agent-integra
 - [ ] TDD-for-agents workflow documented in CLAUDE.md / AGENTS.md: write tests first, agent implements, human reviews.
 - [ ] Eval harness exists for agent-consumed CLI skills (10+ samples per prompt, tracked over time).
 
-→ Detail: [10 — Regression Safeguards](09-testing-and-quality/regression-safeguards.md) → Tooling: [10a — Code Quality Tools](09-testing-and-quality/code-quality-tools.md)
+→ Detail: [Regression safeguards](09-testing-and-quality/regression-safeguards.md) → Tooling: [Code quality tools](09-testing-and-quality/code-quality-tools.md)
 
 ## CI / shipping
 

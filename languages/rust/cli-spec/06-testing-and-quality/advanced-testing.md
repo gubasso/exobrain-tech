@@ -2,7 +2,7 @@
 
 > Prerequisite: [Testing (Rust)](./testing.md) for the basics (`assert_cmd`, `insta`, `tempfile`, `trybuild`, `nextest`). This chapter covers advanced techniques: property-based testing, mutation testing, document-driven CLI testing, inline snapshots, golden files, HTTP fakes, and interactive CLI testing.
 >
-> General principles: [09 — Testing Strategy](../../../../programming/cli-design/09-testing-and-quality/testing-strategy.md) · [09a — Testing Tools](../../../../programming/cli-design/09-testing-and-quality/testing-tools.md) · [10 — Regression Safeguards](../../../../programming/cli-design/09-testing-and-quality/regression-safeguards.md).
+> General principles: [09 — Testing Strategy](../../../../programming/cli-design/09-testing-and-quality/testing-strategy.md) · [09a — Testing Tools](../../../../programming/cli-design/09-testing-and-quality/testing-tools.md) · [Regression safeguards](../../../../programming/cli-design/09-testing-and-quality/regression-safeguards.md).
 
 ## Crate stack (advanced)
 
@@ -442,7 +442,7 @@ tests/
 - General principles:
   - [09 — Testing Strategy](../../../../programming/cli-design/09-testing-and-quality/testing-strategy.md) — pyramid, isolation, mutation testing, property-based testing.
   - [09a — Testing Tools](../../../../programming/cli-design/09-testing-and-quality/testing-tools.md) — per-language tool matrix.
-  - [10 — Regression Safeguards](../../../../programming/cli-design/09-testing-and-quality/regression-safeguards.md) — TDD-for-agents, eval harnesses, layering model.
+  - [Regression safeguards](../../../../programming/cli-design/09-testing-and-quality/regression-safeguards.md) — TDD-for-agents, eval harnesses, layering model.
 
 ## References
 

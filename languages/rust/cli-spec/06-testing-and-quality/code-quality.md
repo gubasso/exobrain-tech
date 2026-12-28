@@ -2,7 +2,7 @@
 
 > Prerequisite: [09 — Coding Style (Rust)](../09-coding-style.md) for lint basics (`pedantic`, `nursery`, `unwrap_used`, `expect_used`). This chapter covers Rust-specific code quality tooling beyond linting: complexity metrics, restriction lints, binary size analysis, unused dependency detection, and architectural boundary enforcement.
 >
-> General principles: [10 — Regression Safeguards](../../../../programming/cli-design/09-testing-and-quality/regression-safeguards.md) · [10a — Code Quality Tools](../../../../programming/cli-design/09-testing-and-quality/code-quality-tools.md).
+> General principles: [Regression safeguards](../../../../programming/cli-design/09-testing-and-quality/regression-safeguards.md) · [Code quality tools](../../../../programming/cli-design/09-testing-and-quality/code-quality-tools.md).
 
 ## Tool stack
 
@@ -497,8 +497,8 @@ CI on a push or pull request repeats the pre-commit and pre-push columns.
 - [07 — Dependencies (Rust)](../07-dependencies.md) — curated crate list, pinning policy.
 - [09 — Coding Style (Rust)](../09-coding-style.md) — base lint config, no-unwrap rule, CI lint for no-println.
 - General principles:
-  - [10 — Regression Safeguards](../../../../programming/cli-design/09-testing-and-quality/regression-safeguards.md) — safeguard categories, layering model, TDD-for-agents.
-  - [10a — Code Quality Tools](../../../../programming/cli-design/09-testing-and-quality/code-quality-tools.md) — per-language quality tool matrix.
+  - [Regression safeguards](../../../../programming/cli-design/09-testing-and-quality/regression-safeguards.md) — safeguard categories, layering model, TDD-for-agents.
+  - [Code quality tools](../../../../programming/cli-design/09-testing-and-quality/code-quality-tools.md) — per-language quality tool matrix.
 
 ## References
 
