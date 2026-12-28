@@ -56,7 +56,7 @@ In a folder outside git, such as the folder of the plan, the scan prints a skipp
 
 The scan runs at three points:
 
-- In the workspace, the published `deny-scan` hook runs it on each commit over the bundle and the stack sheet.
+- In the workspace, the published `deny-scan` hook runs it on each commit over the bundle, the stack sheet, and `read-log-build.md`.
 - On the plan of the build, the reviewer runs it before the first slice and after each change of the plan. The folder of the plan holds only that plan and lies outside every git repository, so the scan reads the whole folder. Never name the folder above the plan, because the other plans there can hold any word. The runner gives the queue item of the build to the reviewer, who reads it.
 - On the new repository, the reviewer runs it from the workspace on each slice and once at the close, with the slice head checked out. The list stays outside the new repository.
 
@@ -148,7 +148,7 @@ If the sessions can work without a rule that shows the source, the operator leav
 - <path of the rule>: shows <what it shows of the source>. The sessions need it, because <reason>.
 ```
 
-The file can name the source, so no role of the build side reads it, and no brief and no line of the read log speaks of it. It never enters the new repository, and it goes when the workspace goes.
+The file can name the source, so no role of the build side reads it, and no brief and no line of `read-log-build.md` speaks of it. It never enters the new repository, and it goes when the workspace goes.
 
 Three rules of the skill hold in every migration, so their presence tells a session nothing:
 
@@ -175,11 +175,28 @@ The parity map lives only in the workspace, never in the bundle, because it name
 
 The read log records what each session read: one line per session, with its role, its date, and the paths that it opened. A session that reads the source and then writes the new repository breaks the clean room, and the read log shows it.
 
+The log has one file for each side, because the line of a spec role names the source. A role reads, writes, and commits only the file of its side. The operator can read both. Write each path relative to the workspace, or with `~` for the home folder, because a hook of the workspace rejects a personal path.
+
+`read-log-spec.md` is for the spec writer and the spec auditor:
+
 ```text
-2027-01-04 spec-writer  read: ../jotter/  wrote: _docs/specs/ parity-map.md
+2027-01-04 spec-writer   read: ../jotter/  wrote: _docs/specs/ parity-map.md
+2027-01-05 spec-auditor  read: ../jotter/ _docs/specs/  wrote: parity-map.md deny-list.txt
+```
+
+`read-log-build.md` is for the build lead, the test writer, the builder, and the reviewer:
+
+```text
 2027-01-07 build-lead   read: _docs/specs/  wrote: stack-sheet.md, the plan
 2027-01-09 test-writer  read: _docs/specs/ stack-sheet.md  wrote: ../notewell/tests/
 ```
+
+These rules keep the source out of the build side:
+
+- Every line that names the source goes in `read-log-spec.md`, whatever step writes it. The spec roles write such lines in the first conversation, at the audit, at each source run, at the close of the parity map, and on each return path during the build.
+- The runner holds no role and writes no line. If it records a step that reads the source, such as the similarity audit, that line also goes in `read-log-spec.md`.
+- A line of `read-log-build.md` holds only the paths that the role can read or write. If a build session opened another path, it stops. Its line then says `read: a closed path`, and the session gives the path only to the operator. The `deny-scan` hook of the workspace reads this file, so a commit of a source name in it fails.
+- No build role opens `read-log-spec.md`, not even to find out if its session is fresh. A session that worked on one side and then takes a role of the other side does not see its old line. The session therefore looks at its own conversation first. It stops if it held another role or read a file of the other side.
 
 No tool proves that a clean room is clean, and a model can hold the source in its training data. The read log is the best record that the method offers.
 
@@ -214,9 +231,9 @@ The reviewer of `notewell` judges a slice of the `list` command.
    ../notewell/src/list.rs:14: jot_index
    ```
 
-3. The builder named a helper after a bash function of the source. The read log shows that the builder never read the source, so the name came from elsewhere, possibly from training data. The deny list caught it because ctags listed `jot_index`.
+3. The builder named a helper after a bash function of the source. The line of the builder in `read-log-build.md` names no path outside its role, so the name came from elsewhere, possibly from training data. The deny list caught it because ctags listed `jot_index`.
 4. The reviewer fails the slice. The builder renames the helper by the idioms of Rust, and the scan exits 0.
-5. The reviewer adds a line to the read log for the review session.
+5. The reviewer adds a line to `read-log-build.md` for the review session.
 
 ## References
 

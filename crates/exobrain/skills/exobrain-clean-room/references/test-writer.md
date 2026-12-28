@@ -10,11 +10,13 @@ Land the acceptance tests and the static checks of the new repository, before th
 ## Writes
 
 - The acceptance tests and the static checks, in the test folder of the new repository.
+- The line of this session in `read-log-build.md` of the workspace.
 
 ## Never touches
 
 - The source project. Take no output of it as the expected result of a test.
 - `accepted-limits.md` of the workspace, where one exists.
+- `read-log-spec.md` of the workspace. It names the source.
 - The parity map, the name map, the deny list, the plan of the build, and the code of the new repository.
 
 ## Execution

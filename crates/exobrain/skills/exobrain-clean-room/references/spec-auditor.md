@@ -13,10 +13,12 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 - The columns `Bundle feature`, `Rule ID`, `Test`, and `State` of `parity-map.md` of the workspace. `$EXOBRAIN_TECH/programming/greenfield-migration/templates/parity-map.md` states each one.
 - `deny-list.txt` of the workspace, tuned, each line of `scan-excludes.txt` to add or to remove, and `rendered-commit.txt`. Record a new commit there only after the reviewer passed it, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
 - The wrapper of the source run, in the workspace.
+- The line of this session in `read-log-spec.md` of the workspace, for each of the three parts.
 
 ## Never touches
 
 - The code, the specs, and the tests of the new repository.
+- `read-log-build.md` of the workspace.
 - Anything that crosses into the new repository: nothing of the source run, the wrapper, or the name map enters it.
 
 ## Execution

@@ -12,12 +12,13 @@ Judge the plan of the build, one slice of the new repository, or the close of th
 
 ## Writes
 
-- A verdict on the plan and on each slice, and the line of this session in `read-log.md`.
+- A verdict on the plan and on each slice, and the line of this session in `read-log-build.md`.
 
 ## Never touches
 
 - The source project.
 - `accepted-limits.md` of the workspace, where one exists.
+- `read-log-spec.md` of the workspace. It names the source.
 - The other plans beside the plan of the build, and the queue. They can name the source.
 - Every file that it judges: the reviewer changes no spec, no plan, no test, and no code.
 

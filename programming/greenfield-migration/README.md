@@ -18,7 +18,7 @@ The handbook drives the work through fresh agent sessions, one role each. The op
 | [Clean-room model](./clean-room-model.md)                 | The three spaces, the hard premises, why a clean room, the two conversations, and the risks that the prior art reports.          |
 | [Spec bundle](./spec-bundle.md)                           | What the bundle holds, the public API line, the new name with its name map, and no migration marks.                              |
 | [Tests and the source run](./tests-and-the-source-run.md) | New tests as the TDD target, the one setting for the program under test, the auditor's run, and the return path of a wrong rule. |
-| [Contamination](./contamination.md)                       | The deny list, the scan excludes, the parity map, the read log, the deny-list scan, and the similarity audit.                    |
+| [Contamination](./contamination.md)                       | The deny list, the scan excludes, the parity map, the read log of each side, the deny-list scan, and the similarity audit.       |
 | [Roles](./roles.md)                                       | Each role, the plan of the build, what each role reads, what it writes, what it never touches, and who fixes each finding.       |
 | [Runbook](./runbook.md)                                   | The ordered recipe, one role and one check per step.                                                                             |
 

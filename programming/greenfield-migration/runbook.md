@@ -125,13 +125,21 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: `ls` also prints `deny-list.txt`, `name-map.md`, `parity-map.md`, and `stack-sheet.md`.
 
-   - Take the records out of the Markdown linter of the workspace. Their long lines and their placeholders fail its default rules. `accepted-limits.md` and `read-log.md` do not exist yet:
+   - Create the two read logs, one for each side. The hook of step 7 fails on a path that does not exist:
 
      ```sh
-     sed -i 's|^  "ignores": \[$|&\n    "accepted-limits.md",\n    "name-map.md",\n    "parity-map.md",\n    "read-log.md",\n    "stack-sheet.md",|' .markdownlint-cli2.jsonc
+     touch read-log-build.md read-log-spec.md
      ```
 
-     Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 5 insertions.
+     Expected: `ls` also prints `read-log-build.md` and `read-log-spec.md`. See [Contamination](./contamination.md#the-read-log).
+
+   - Take the records out of the Markdown linter of the workspace. Their long lines and their placeholders fail its default rules. `accepted-limits.md` does not exist yet:
+
+     ```sh
+     sed -i 's|^  "ignores": \[$|&\n    "accepted-limits.md",\n    "name-map.md",\n    "parity-map.md",\n    "read-log-build.md",\n    "read-log-spec.md",\n    "stack-sheet.md",|' .markdownlint-cli2.jsonc
+     ```
+
+     Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 6 insertions.
 
 4. Append the symbols of the source to the deny list. `<languages>` is the list of the programming languages of the source, such as `Sh,Python`, with the names that `ctags --list-languages` prints. Leave out Markdown, JSON, and other text formats, because their headings and keys are not symbols.
 
@@ -199,7 +207,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: no output. For each name that it prints, delete the entry, or give a short source name the form `word:<name>`. Then run the scan again. An entry can stay when the shelf names the source itself.
 
-7. Add the published `deny-scan` hook to the workspace, over the bundle and the stack sheet. Pin the `rev` at the exobrain-tech tag that the host runs.
+7. Add the published `deny-scan` hook to the workspace, over the bundle, the stack sheet, and the read log of the build side. Pin the `rev` at the exobrain-tech tag that the host runs.
 
    - Append the hook to `.pre-commit-config.yaml`:
 
@@ -209,7 +217,7 @@ The runner is the person or the session that follows this runbook. It opens each
          rev: <tag>
          hooks:
            - id: deny-scan
-             args: [--list, deny-list.txt, $(grep '_docs/specs/' scan-excludes.txt | paste -sd,), _docs/specs, stack-sheet.md]
+             args: [--list, deny-list.txt, $(grep '_docs/specs/' scan-excludes.txt | paste -sd,), _docs/specs, stack-sheet.md, read-log-build.md]
      EOF
      ```
 
@@ -289,7 +297,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
    The spec writer drafts the specs, shows the behavior with examples, and asks its open questions. The operator corrects them until they are accepted.
 
-   Expected: the bundle is in `_docs/specs/`, in the files that [Spec bundle](./spec-bundle.md#what-the-bundle-holds) names. `name-map.md` is filled, and `read-log.md` has the line of the session. Each commit passes the hooks of the workspace.
+   Expected: the bundle is in `_docs/specs/`, in the files that [Spec bundle](./spec-bundle.md#what-the-bundle-holds) names. `name-map.md` is filled, and `read-log-spec.md` has the line of the session. Each commit passes the hooks of the workspace.
 
 10. Open a fresh spec-auditor session for the final review of the whole bundle. It makes sure that every source feature has a row, and that the feature inventory of `SPEC-program/overview.md` matches the specs. It fills the columns `Bundle feature` and `Rule ID` of `parity-map.md`, and sets `State` to `open`. It judges the abstraction level and the contamination of the bundle.
 
@@ -472,7 +480,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. If the versions differ, follow [Contamination](./contamination.md#two-versions-of-sdd) before step 18.
 
-17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, the accepted limits, or the read log.
+17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, the accepted limits, or a read log.
 
     - Copy each spec file and each companion file that changed since the last copy:
 
@@ -693,7 +701,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. If it prints a line, correct that line by the `AGENTS.md` of the folder.
 
-32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, the accepted limits, and the read log with no prompt. Make sure that step 30 passed first.
+32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, the accepted limits, and both read logs with no prompt. Make sure that step 30 passed first.
 
     ```sh
     rm -rf clean-room

@@ -12,12 +12,14 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 ## Writes
 
 - The code, the docs, and the decision records of one slice of the plan, on the slice branch.
+- The line of this session in `read-log-build.md` of the workspace.
 
 ## Never touches
 
 - The source project: never read it, never search for it, and never run it to learn its behavior.
 - `accepted-limits.md` of the workspace, where one exists.
-- The workspace, except `stack-sheet.md` and the line of this session in `read-log.md`.
+- `read-log-spec.md` of the workspace. It names the source.
+- The workspace, except `stack-sheet.md` and `read-log-build.md`.
 - The test folder of the new repository, except to restore it to the slice base.
 - The copied specs of the new repository, and the plan.
 

@@ -17,10 +17,12 @@ Hold the first conversation with the operator, and turn the source project and i
 - The columns `Source feature` and `Decision` of `parity-map.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/parity-map.md`.
 - `name-map.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/name-map.md`.
 - The first entries of `deny-list.txt` of the workspace, by the runbook steps that generate them.
+- The line of this session in `read-log-spec.md` of the workspace.
 
 ## Never touches
 
 - The new repository, and the plan of the build.
+- `read-log-build.md` of the workspace.
 
 ## Execution
 

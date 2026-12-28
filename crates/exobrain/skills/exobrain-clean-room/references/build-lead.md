@@ -14,12 +14,13 @@ Hold the second conversation with the operator, write the stack sheet and the pl
 - `stack-sheet.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/stack-sheet.md`.
 - The plan of the build, in the folder that the runbook names.
 - The text of the queue item of the build, where there is a queue. Give it to the runner, who writes it to the queue.
-- The line of this session in `read-log.md`.
+- The line of this session in `read-log-build.md`.
 
 ## Never touches
 
 - The source project: never read it, never search for it, and never run it to learn its behavior.
 - `accepted-limits.md` of the workspace, where one exists.
+- `read-log-spec.md` of the workspace. It names the source.
 - The parity map, the name map, the deny list, the scan excludes, and the rendered commit of the workspace.
 - The specs, the tests, and the code of the new repository.
 - The other plans beside the plan of the build, and the queue. They can name the source.

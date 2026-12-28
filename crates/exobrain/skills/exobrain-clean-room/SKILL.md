@@ -31,16 +31,21 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
    ```
 
    A line of output stops the run. Name each missing tool to the operator, and never install it yourself.
-5. Read `read-log.md` of the workspace. If an earlier line of this session names another role, stop: this session is not fresh.
+5. Make sure that this session is fresh. First look at your own conversation, with each summary in it. If this session already held another role, or read a file of the other side, stop. If you cannot tell, stop too. Then read the read log of your side. If an earlier line of this session names another role, stop. Never open the read log of the other side for this test:
+
+   | Side  | Roles                                      | Read log            |
+   | ----- | ------------------------------------------ | ------------------- |
+   | Spec  | spec writer, spec auditor                  | `read-log-spec.md`  |
+   | Build | build lead, test writer, builder, reviewer | `read-log-build.md` |
 
 ## General rules
 
 1. Read only what the reference of the role lets the role read. Each other path stays closed for the whole session, even when a tool or a person offers it.
 2. Write only what the reference of the role lets the role write.
-3. Add one line for this session to `read-log.md` of the workspace before the session ends: the date, the role, each path read, and each path written. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The read log", gives the form.
+3. Add one line for this session to the read log of your side before the session ends: the date, the role, each path read, and each path written. A role reads, writes, and commits only that log. A line of `read-log-build.md` never names the source. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The read log", gives the form.
 4. The specs say what the program does. The plan says how the build gets there. The plan refers to the specs, and the specs never refer to the plan. When they disagree, the specs win. The folder of the plan holds only the plan of the build. Never open another plan or the queue beside it, because they can name the source.
 5. State every feature and API as a plain feature of the new project, in the new name. Never mark an item as changed, redesigned, new, or kept.
-6. Never copy the deny list, the scan excludes, the rendered commit, the parity map, the name map, `accepted-limits.md`, or the read log into the new repository. Never land this skill there.
+6. Never copy the deny list, the scan excludes, the rendered commit, the parity map, the name map, `accepted-limits.md`, or a read log into the new repository. Never land this skill there.
 7. The specs in the workspace are the master until the workspace is deleted. Never edit the copied specs in the new repository. A wrong rule takes the return path of `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule".
 8. State a finding for another role in the words of the specs. Never name the source in it, except between the two spec roles.
 9. An excluded file of `scan-excludes.txt` stays as its tool rendered it. If the role must edit one, its line leaves the list first, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
@@ -55,10 +60,12 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
     git commit -m "<message>" -- <paths>
     ```
 
-    - The diff shows each change of this role, and nothing of another role.
+    - The diff shows each change of this role, and nothing of another role. In a file that two roles write, it can also show the open change of the other one.
     - Run `git add <path>` first for a new file. Never run `git add -A`, `git add .`, or `git commit -a` there.
     - While the hooks of a commit run, they take the open changes of every other role off the disk, and then put them back. A write of that moment can be lost. If the diff does not show your change, write it again.
     - If the commit fails because `index.lock` exists or because a file changed during the hooks, run it again.
+15. A build role names a path that it can read in each `git status`, `git diff`, `git log`, `git show`, and `git grep` in the workspace. Without a path, these commands can print a line of `read-log-spec.md`. For the same reason, a build role never runs `prek run --all-files` there, and never opens a patch file that a hook run names.
+16. A commit message in the workspace never names the source, because `git log` prints it to every role. This rule binds the spec writer and the spec auditor above all, because only they know the source.
 
 ## Gate
 
@@ -86,13 +93,13 @@ Run the one task that the gate picks, and read its file into this context first.
 
 ## Post-flight
 
-1. Run `git -C <new-project>.ws/clean-room status --short`, and commit the line of the read log alone:
+1. Commit the line of the read log alone, in the workspace. `<side>` is `spec` for the spec writer and the spec auditor, and `build` for each other role:
 
    ```sh
-   git add read-log.md && git commit -m "docs: add to the read log" -- read-log.md
+   git add read-log-<side>.md && git commit -m "docs: add to the read log" -- read-log-<side>.md
    ```
 
-   Every role adds lines to this file. If the line of another role is open too, this commit takes it, and that is correct, because each line is complete. If git then says that nothing changed, make sure that `git log -1 -p -- read-log.md` shows your line.
+   Make sure that `git status --short -- read-log-<side>.md` prints nothing. Only the roles of one side add lines to this file. If the line of another role of your side is open too, this commit takes it, and that is correct, because each line is complete. If git then says that nothing changed, make sure that `git log -1 -p -- read-log-<side>.md` shows your line. An open line of the other side stays open, and its own role commits it.
 2. Where the role wrote to the new repository, run its check command, and record the last line.
 
 Fill this template from observation:
