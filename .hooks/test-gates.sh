@@ -537,6 +537,9 @@ example allowed cache <<'X'
 export CACHE_DIR=$HOME/.cache/notes
 PATH_add "$HOME/.cargo/bin"
 X
+example allowed venv <<'X'
+export VENV=$HOME/.venvs/env
+X
 example allowed has <<'X'
 has sops || log_error "install sops, then run: sops exec-env"
 X
