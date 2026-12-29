@@ -11,9 +11,13 @@
    - The loader for plain values: none, the present loader of the user, or one line in the `direnvrc` of the user.
    - The secret tool, from the table of the owner page, with its limit.
 3. Create the place: `mkdir -p -m 700 <folder>`. The user creates the files in it.
-4. Set up the loader. direnv loads [`direnvrc` before every `.envrc`](https://github.com/direnv/direnv/blob/master/man/direnv.1.md#files), and [`dotenv_if_exists "<file>"`](https://github.com/direnv/direnv/blob/master/man/direnv-stdlib.1.md#dotenv_if_exists-dotenv_path) loads one file of plain values there, the same one for every project. In Home Manager, [`programs.direnv.stdlib`](https://github.com/nix-community/home-manager/blob/master/modules/programs/direnv.nix) holds the text of `direnvrc`. This skill has no tested loader that picks a file by project, so write none.
+4. Set up the loader. direnv loads [`direnvrc` before every `.envrc`](https://github.com/direnv/direnv/blob/master/man/direnv.1.md#files). One line there loads one file of plain values, the same one for every project:
+   - [`dotenv_if_exists "<file>"`](https://github.com/direnv/direnv/blob/master/man/direnv-stdlib.1.md#dotenv_if_exists-dotenv_path) reads plain `NAME=value` lines.
+   - [`source_env_if_exists "<file>"`](https://github.com/direnv/direnv/blob/master/man/direnv-stdlib.1.md#source_env_if_exists-filename) serves a user who wants shared files. It runs the file as shell code, so each value needs `export`.
 
-   To share values between projects, a value file can name a shared file with `source_env`, and one `sops exec-env` can run inside another. "Values that several projects use" of the owner page shows both forms. The first form needs a loader that runs the value file with `source_env`, not with `dotenv_if_exists`.
+   In Home Manager, [`programs.direnv.stdlib`](https://github.com/nix-community/home-manager/blob/master/modules/programs/direnv.nix) holds the text of `direnvrc`. This skill has no tested loader that picks a file by project, so write none.
+
+   To share values between projects, a value file names a shared file with `source_env`, and one `sops exec-env` runs inside another. The owner page shows both forms under "Values that several projects use".
 5. Link the documentation of the secret tool. The user installs it, creates the key, and configures it.
 6. Give the user this list for the move of the present secrets, with the names filled in:
    1. Put each secret into the secret tool, for example with `sops edit <file>`.
