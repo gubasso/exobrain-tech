@@ -465,6 +465,123 @@ out=$(try_hook "$runner_hook" modules/runner.nix) ||
 printf '%s\n' "$out" | grep -q 'hook runner\.*(no files to check)Skipped$' ||
   fail "$runner_hook did not skip a file outside its scope: $out"
 
+# --- envrc-loads-no-secret --------------------------------------------------
+#
+# Published and run through a local twin, held equal as above. Each example is
+# an `.envrc` in a folder of its own, and one run of the hook judges them all.
+# prek prints each file that the hook refuses, so every example has its own
+# verdict. The value after each name is the verdict of the hook. `missed` and
+# `false-finding` are the known limits of a pattern that reads one line. A
+# reviewer covers them.
+same_as_twin envrc-loads-no-secret
+envrc_hook=envrc-loads-no-secret
+c="$work/envrc"
+rm -rf "$c"
+mkdir -p "$c"
+git -C "$c" init -q
+example() {
+  mkdir -p "$c/$1-$2"
+  cat > "$c/$1-$2/.envrc"
+}
+example refused direct <<'X'
+source_env "$HOME/.config/notes.env"
+X
+example refused one-variable <<'X'
+values=$HOME/.config/notes.env
+if [ -r "$values" ]; then source_env "$values"; fi
+X
+example refused watch <<'X'
+watch_file "$HOME/.config/notes.env"
+X
+example refused sops <<'X'
+export TOKEN="$(sops -d token.yaml)"
+X
+example refused op <<'X'
+export KEY=$(op read op://vault/item/field)
+X
+example refused gh <<'X'
+export GH=$(gh auth token)
+X
+example refused eval <<'X'
+eval "$(fnox export)"
+X
+example refused cat <<'X'
+export KEY="$(cat ~/.notes/key)"
+X
+example refused dot <<'X'
+. ~/.notes.env
+X
+example refused xdg <<'X'
+dotenv_if_exists "${XDG_CONFIG_HOME:-$HOME/.config}/notes.env"
+X
+example refused use <<'X'
+use sops notes.yaml
+X
+example refused pipe <<'X'
+eval "$(cat notes.yaml | sops -d --input-type yaml /dev/stdin)"
+X
+example missed two-variables <<'X'
+dir=$HOME/.config
+source_env "$dir/notes/values.env"
+X
+example missed two-lines <<'X'
+source_env \
+  "$HOME/.config/notes.env"
+X
+example allowed flake <<'X'
+use flake
+watch_file flake.nix
+PATH_add target/debug
+X
+example allowed cache <<'X'
+export CACHE_DIR=$HOME/.cache/notes
+PATH_add "$HOME/.cargo/bin"
+X
+example allowed has <<'X'
+has sops || log_error "install sops, then run: sops exec-env"
+X
+example allowed comment <<'X'
+# never: source_env "$HOME/.config/notes.env" or $(sops -d notes.yaml)
+use flake
+X
+example allowed message <<'X'
+log_status "Run sops exec-env FILE CMD to pass a secret"
+X
+example allowed state <<'X'
+source_env_if_exists "$TASK_STATE/.envrc.local"
+X
+example allowed command-v <<'X'
+if command -v op >/dev/null; then log_status "op is here"; fi
+X
+example allowed words <<'X'
+age=3
+export pass=no
+layout uv
+X
+example false-finding here-document <<'X'
+cat <<'EOF'
+sops exec-env FILE CMD
+EOF
+X
+# A file with another name is not read at all.
+cp "$c/refused-direct/.envrc" "$c/notes.envrc"
+git -C "$c" add -A
+cd "$c"
+if out=$(prek try-repo "$root" "$envrc_hook" --files ./*/.envrc notes.envrc 2>&1); then
+  fail "$envrc_hook accepted every example: $out"
+fi
+printf '%s\n' "$out" | grep -q "^- hook id: $envrc_hook\$" ||
+  fail "$envrc_hook did not run: $out"
+for f in */.envrc notes.envrc; do
+  case $f in
+    refused-* | false-finding-*) want=refused ;;
+    *) want=passed ;;
+  esac
+  got=passed
+  printf '%s\n' "$out" | grep -qE "^ *(\./)?$f:[0-9]+:" && got=refused
+  [ "$got" = "$want" ] || fail "$envrc_hook: $f is $got, not $want: $out"
+done
+
 # --- host-requirements ---------------------------------------------------------
 #
 # Published and run through a local twin. The twin runs the exobrain of this

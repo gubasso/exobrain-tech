@@ -25,6 +25,16 @@ The two stages together run every check that CI runs, except a CI-only hook of [
 
 A project with a flake also carries `no-path-flake-reference`, the hook that refuses a `path:` flake reference to the working tree, because such a reference copies every ignored file into the store. The [Nix quality gates](../../languages/nix/project-bootstrap-spec/01-quality-gates.md#a-flake-reference-reads-the-git-tree) state the rule and the hook entry.
 
+A project with an `.envrc` can enable `envrc-loads-no-secret`, the hook that refuses a load from the home of a user and a call of a secret tool. [Development secrets](../../infra/secrets-management/development-secrets.md) states the practice. Clean the `.envrc` first, because the hook fails on each such line.
+
+### A rule of the project itself
+
+Take the first tool that can state the rule, and write no parser for it:
+
+1. A `language: pygrep` hook, for a pattern on one line. It needs no tool beyond the hook runner.
+2. [ast-grep](https://ast-grep.github.io/), for a rule on the structure of the code, such as a command over two lines. Its rules have [tests of their own](https://ast-grep.github.io/guide/test-rule.html).
+3. gitleaks, for a secret that is written in a file. [Its README](https://github.com/gitleaks/gitleaks#readme) says that future releases are security patches only, and names [Betterleaks](https://github.com/betterleaks/betterleaks) as the project that its author works on now.
+
 ### Hook scopes
 
 Some hooks run in one runtime only. A prek group, declared on the hook, names that scope, and each runtime selects its hooks by group. The configuration states every exception, and no committed file sets `SKIP`. `SKIP` stays for a one-time run in one runtime that needs it.

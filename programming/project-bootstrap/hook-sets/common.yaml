@@ -17,6 +17,7 @@
 # hooks that exobrain-tech publishes:
 #   - no-path-flake-reference: a flake reference reads the git tree.
 #   - no-hook-runner-in-flake: a flake holds no git hook runner.
+#   - envrc-loads-no-secret: a committed .envrc loads no secret.
 #   - host-requirements: host-requirements.toml parses.
 #   - hook-revisions: the revisions of the named sets follow the tag. It
 #     needs prek 0.5.0 or newer, and the floor below covers it.

@@ -12,7 +12,7 @@ Where the entry names the sets of this run, `exobrain hooks check` passes, the f
 
 ## Execution
 
-1. Add or complete the exobrain-tech entry. The `rev` is the tag. `hook-revisions` names each set in `args`. A project with a flake also enables `no-path-flake-reference` and `no-hook-runner-in-flake`, and a project with `host-requirements.toml` enables `host-requirements`:
+1. Add or complete the exobrain-tech entry. The `rev` is the tag. `hook-revisions` names each set in `args`. A project with a flake also enables `no-path-flake-reference` and `no-hook-runner-in-flake`, and a project with `host-requirements.toml` enables `host-requirements`. Each project with an `.envrc`, with or without a flake, enables `envrc-loads-no-secret` once no line of that file loads a file from the home of a user or calls a secret tool:
 
    ```yaml
    - repo: https://github.com/gubasso/exobrain-tech
@@ -20,6 +20,7 @@ Where the entry names the sets of this run, `exobrain hooks check` passes, the f
      hooks:
        - id: no-path-flake-reference
        - id: no-hook-runner-in-flake
+       - id: envrc-loads-no-secret
        - id: host-requirements
        - id: hook-revisions
          args: [--set, common, --set, rust, --set, nix]

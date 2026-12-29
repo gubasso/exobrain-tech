@@ -591,6 +591,23 @@ repos:
         files: '(^|/)flake\.nix$|(^|/)nix/.*\.nix$'
         entry: '^(?!\s*#)(?!.*hook-runner-ok)(?:\s*(?:pre-commit|prek)\s*(?:#.*)?$|(?:[^"#]|"(?:[^"\\$]|\\.|\$(?!\{)|\$\{(?:(?!\bpkgs\.(?:"(?:pre-commit|prek)"|(?:pre-commit|prek)(?![\w-])))[^}])*\})*")*?(?:\bpkgs\.(?:"(?:pre-commit|prek)"|(?:pre-commit|prek)(?![\w-]))|"(?:[^"\\$]|\\.|\$(?!\{)|\$\{(?:(?!\bpkgs\.(?:"(?:pre-commit|prek)"|(?:pre-commit|prek)(?![\w-])))[^}])*\})*\$\{[^}]*?\bpkgs\.(?:"(?:pre-commit|prek)"|(?:pre-commit|prek)(?![\w-]))|\bwith\s+pkgs\s*;(?:[^"#]|"(?:[^"\\$]|\\.|\$(?!\{)|\$\{(?:(?!\bpkgs\.(?:"(?:pre-commit|prek)"|(?:pre-commit|prek)(?![\w-])))[^}])*\})*")*?[\[\s](?:pre-commit|prek)(?=[\s\]])))'
 
+  # --- A committed .envrc loads no secret (pre-commit, pygrep) ---
+  #
+  # The local twin of the hook that .pre-commit-hooks.yaml publishes
+  # (`project-platform:a-loader-loads-no-secret`). The entry refuses a load
+  # from the home of a user and a call of a secret tool. It reads one line at a
+  # time, so it cannot follow a path through two variables or a command over
+  # two lines, and it cannot tell help text in a here-document.
+  # .hooks/test-gates.sh holds the two entries equal and runs the published
+  # hook over examples that it builds at run time.
+  - repo: local
+    hooks:
+      - id: envrc-loads-no-secret
+        name: a committed .envrc loads no secret
+        language: pygrep
+        files: '(^|/)\.envrc$'
+        entry: '^(?!\s*#)(?:.*?(?:^|[\s;&|(])(?:source|\.|source_env|source_env_if_exists|dotenv|dotenv_if_exists|watch_file|watch_dir)\s+["'']?(?:~|\$\{?HOME\b|\$\{?XDG_\w+|/(?:home|root|Users)/)|\s*(?:export\s+)?\w+=["'']?(?:~|\$\{?HOME\b|\$\{?XDG_\w+|/(?:home|root|Users)/)\S*env["'']?\s*$|.*(?:\$\(|`|\|\s*|^\s*)(?:sops|age|rage|op|fnox|secretspec|varlock|aws-vault|teller|pass|gopass|bw|rbw|vault|bao|secret-tool)\s+(?!=)|.*\$\(\s*(?:gh auth token|gcloud auth print|(?:cat|grep|sed|jq|head)\s[^)]*(?:~|\$\{?HOME\b|\$\{?XDG_\w+|/(?:home|root|Users)/))|\s*use\s+(?:sops|age|rage|op|fnox|secretspec|varlock|aws-vault|teller|pass|gopass|bw|rbw|vault|bao|secret-tool)\b)'
+
   # --- host-requirements.toml parses (system) ---
   #
   # The local twin of the hook that .pre-commit-hooks.yaml publishes
