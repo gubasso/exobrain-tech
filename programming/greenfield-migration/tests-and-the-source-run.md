@@ -91,13 +91,13 @@ The auditor records the way in the `Test` cell of the parity map, after the test
 - If the test of a changed or added feature stops before its assertion, the auditor shows the decided difference by a command or by reading. A rule of a changed feature that the source already follows takes one of the three ways.
 - When a rule or its test changes, its row goes back to the test ID alone, or to `reviewer` alone, until the next source run.
 
-The report of the source run counts each way apart, with the command of step 20 of [`runbook.md`](./runbook.md). It never calls a row shown by a command, compared by reading, or left to a reviewer a pass. It names each accepted row apart too.
+The report of the source run counts each way apart, with the command of step 20 of [`runbook.md`](./runbook.md). It never calls a row shown by a command, compared by reading, or left to a reviewer a pass. It names each accepted row apart too. A source run proves only what the test of a row covers, so it does not replace [the comparison with the source](./comparison-with-the-source.md).
 
 A test that stopped before its assertion proved nothing about itself. It can be wrong, and then it fails in the build on correct code. The builder reports it, and it goes to the test writer as any wrong test does.
 
 ### A difference on a kept row
 
-A rule of a kept feature can differ from the source. A failed test, a direct command, or a reading can show it, also in a row that only a reviewer proves. So can the comparison of a rule that [code of the new repository possibly shaped](./roles.md#a-runner-that-is-also-the-spec-writer). The decision `kept` told the operator that the behavior stays, so the difference is a decision of the operator. The approval of the bundle does not show that the operator knew of it.
+A rule of a kept feature can differ from the source. A failed test, a direct command, or a reading can show it, also in a row that only a reviewer proves. So can the comparison of a rule that [a look at the build possibly shaped](./roles.md#a-runner-that-is-also-the-spec-writer). The decision `kept` told the operator that the behavior stays, so the difference is a decision of the operator. The approval of the bundle does not show that the operator knew of it.
 
 1. The auditor makes sure that the test is right. A wrong test of a rule that matches the source goes to the test writer.
 2. The auditor reports each such row to the spec writer, with the behavior of the source, the behavior of the rule, and what a user notices. The report names the source, so it stays between the spec roles and the operator. No build session reads it.
@@ -123,11 +123,11 @@ A row with both kinds of rules names its tests, and the ways above judge it. Eac
 
 A wrong rule takes the same path before the build and during it. A rule of a kept feature that differs from the source is wrong only when [the steps for a difference](#a-difference-on-a-kept-row) say so. A change of behavior that the operator wants on side 2 takes it too. The build lead then writes the wanted behavior in the words of the specs, and the path starts at step 2. A missing [fact of an outside program](./contamination.md#the-facts-of-an-outside-program) takes the path as a wrong rule, whichever build role finds it. The spec writer then fixes the interface contract:
 
-1. Before the build, the spec auditor returns the failed rule to the spec writer. During the build, the builder stops and reports the rule to the reviewer, and the reviewer returns it to the spec writer. The report describes the gap in the words of the specs.
-2. The spec writer fixes the rule in the workspace. For a change of behavior, the spec writer also records the decision in the parity map. If a feature or a rule ID is new or gone, the spec writer updates the feature inventory of `SPEC-program/overview.md` too. `sdd verify` and `exobrain deny-scan` pass there.
+1. Before the build, the spec auditor returns the failed rule to the spec writer. During the build, the builder stops and reports the rule to the reviewer, and the reviewer returns it to the spec writer. The build side sends the gap as a question: the rule ID, the open case, what a user notices, and measured facts of outside programs. It never says what the program does or what is built. A recommendation gives a reason from the side of the user.
+2. The spec writer fixes the rule in the workspace. The answer comes from the source, a decision of the operator, or a common convention. "The program does it already" is no reason. The read log names the gap by its rule ID. For a change of behavior, the spec writer also records the decision in the parity map, in the same commit. If a feature or a rule ID is new or gone, the spec writer updates the feature inventory of `SPEC-program/overview.md` too. `sdd verify` and `exobrain deny-scan` pass there.
 3. The runner repeats the copy of the specs and the scan of the new repository, by [`runbook.md`](./runbook.md). The repeated copy also removes a spec file that the workspace no longer holds. If `reviewed-rules.txt` has a line for the changed rule, the runner removes it.
 4. The test writer fixes the test on the trunk from the new text of the rule. A rule that only a reviewer proves has no test to fix.
-5. The spec auditor judges the changed rule and each new exception of the deny list, updates its row in the parity map, takes the way out of its `Test` cell, sets the row to `open`, and repeats the source run.
+5. A fresh spec auditor asks for each rule: "Is a detail here that no decision, no source, no common convention, and no measured fact explains?" An example is a fixed order of a list that nobody asked for. The auditor judges the changed rule and each new exception of the deny list, updates its row in the parity map, takes the way out of its `Test` cell, sets the row to `open`, and repeats the source run.
 6. If a rule ID is new or gone, or a merged slice holds the changed rule, the build lead updates the plan. The changed rule moves to a new slice. The reviewer judges the plan again.
 7. During the build, the builder brings the new trunk into the slice branch, and continues from the new rule and the new test. The new base of the slice includes both, so the reviewer still finds no change of the test folder by the builder.
 
@@ -160,8 +160,8 @@ The new project `notewell` is a Rust CLI. Its tests read the binary from `NOTEWE
 5. The test of `notewell archive` stops before its assertion, because `jotter archive` calls that service and the container has none. The wrapper is not the cause. A direct command stops at the same call, so the auditor reads the source and records the place:
 
    ```text
-   | `jotter list`    | kept | list notes    | `notes:list-prints-one-line-per-note` | `list_prints_one_line`: passed                | open |
-   | `jotter archive` | kept | archive notes | `notes:archive-hides-a-note`          | `archive_hides_a_note`: read `src/archive:41` | open |
+   | `jotter list`    | kept. Origin: operator, 2027-01-04 | list notes    | `notes:list-prints-one-line-per-note` | `list_prints_one_line`: passed                | open |
+   | `jotter archive` | kept. Origin: operator, 2027-01-04 | archive notes | `notes:archive-hides-a-note`          | `archive_hides_a_note`: read `src/archive:41` | open |
    ```
 
    The report says: one row passed by its test, none shown by a command, one compared by reading.

@@ -134,13 +134,13 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: `ls` also prints `read-log-build.md`, `read-log-spec.md`, and `reviewed-rules.txt`. See [the read log](./contamination.md#the-read-log) and [the reviewed rules](./contamination.md#the-reviewed-rules).
 
-   - Take the records out of the Markdown linter of the workspace. Their long lines and their placeholders fail its default rules. `accepted-limits.md` does not exist yet:
+   - Take the records out of the Markdown linter of the workspace. Their long lines and their placeholders fail its default rules. `accepted-limits.md` and `source-comparison.md` do not exist yet:
 
      ```sh
-     sed -i 's|^  "ignores": \[$|&\n    "accepted-limits.md",\n    "name-map.md",\n    "parity-map.md",\n    "read-log-build.md",\n    "read-log-spec.md",\n    "stack-sheet.md",|' .markdownlint-cli2.jsonc
+     sed -i 's|^  "ignores": \[$|&\n    "accepted-limits.md",\n    "name-map.md",\n    "parity-map.md",\n    "read-log-build.md",\n    "read-log-spec.md",\n    "source-comparison.md",\n    "stack-sheet.md",|' .markdownlint-cli2.jsonc
      ```
 
-     Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 6 insertions.
+     Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 7 insertions.
 
 4. Append the symbols of the source to the deny list. `<languages>` is the list of the programming languages of the source, such as `Sh,Python`, with the names that `ctags --list-languages` prints. Leave out Markdown, JSON, and other text formats, because their headings and keys are not symbols.
 
@@ -246,7 +246,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
    The spec writer lists every feature of the source in plain words. The operator decides in the conversation what to keep, change, drop, or add. The conversation is free. See [Clean-room model](./clean-room-model.md#the-two-conversations).
 
-   Expected: each feature has a row in `parity-map.md` with its `Source feature` and its `Decision`. The spec writer saves each decision when the operator makes it.
+   Expected: each feature has a row in `parity-map.md` with its `Source feature` and its `Decision`, which names its origin. The spec writer saves each decision when the operator makes it.
 
    - Count the features with no decision:
 
@@ -314,6 +314,8 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the audit.
     ```
 
+    The auditor also compares each row with the source. Then open a second, fresh auditor session with the order "Do the second reading." It reads a sample of the rows. See [Comparison with the source](./comparison-with-the-source.md).
+
     The spec writer can correct the bundle while the auditor reads, in the same checkout:
 
     - Each role commits only its own files, by path, right after each edit. For example, the auditor runs:
@@ -341,7 +343,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output after the last verdict.
 
-    Expected: each kept, changed, or added feature names a bundle feature, and the auditor accepts the bundle. If the auditor finds a feature with no row, return to step 8. If it has another finding, return to step 9.
+    Expected: each kept, changed, or added feature names a bundle feature, and each file of the bundle has a verdict that names its open rule IDs. If the auditor finds a feature with no row, return to step 8. If it has another finding, return to step 9.
 
 11. Approve the bundle. The operator reads the specs, and tags the approved commit. The build side starts only after this step.
 
@@ -497,7 +499,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. If the versions differ, follow [Contamination](./contamination.md#two-versions-of-sdd) before step 18.
 
-17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Never copy a map, a list, the accepted limits, the reviewed rules, or a read log.
+17. Copy the specs into the sdd instance of the new repository. The workspace copy stays the master, and nobody edits the copied specs. Give the build side the open rule IDs of the last verdict with each copy. Never copy a map, a list, the comparison with the source, the accepted limits, the reviewed rules, or a read log.
 
     - Copy each spec file and each companion file that changed since the last copy:
 
@@ -519,7 +521,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: a line that starts with `OK`. If it fails on a copied spec, the spec writer fixes the spec in the workspace, and this step runs again.
 
-    - Commit the specs to the trunk of the new repository by its workflow. A hook there can refuse a copied spec that passed every hook of the workspace. For example, a spell checker refuses a deliberately wrong key in an example, or a generated anchor. For each hook that refuses a copied spec, do one of these:
+    - Commit the specs to the trunk of the new repository by its workflow. Give the commit its own message, in the words of the specs. Never copy the message of the workspace, because it can hold its words, such as "parity map". A hook there can refuse a copied spec that passed every hook of the workspace. For example, a spell checker refuses a deliberately wrong key in an example, or a generated anchor. For each hook that refuses a copied spec, do one of these:
       - If the spec is wrong, the spec writer fixes it in the workspace, and this step runs again. A spec that holds a name of the source is wrong.
       - If the spec is right, the runner adds the narrowest exception to the configuration of that tool in the new repository, such as one word in `_typos.toml`. Then the runner commits it with the specs.
 
@@ -602,7 +604,7 @@ The runner is the person or the session that follows this runbook. It opens each
     - Count the rows of each way, and find each row with none:
 
       ```sh
-      sed 's/\\|//g' parity-map.md | awk -F' *[|] *' '$3 !~ /^(kept|changed|added)/ { next } { w = $6; sub(/^`[^`]*`(, *`[^`]*`)*/, "", w); k = "no way" } w == ": passed" { k = "passed" } w ~ /^: command `.+`$/ { k = "command" } w ~ /^: read `.+:[0-9]+`$/ { k = "read" } w == ": expected difference" && $3 != "kept" { k = "expected difference" } w == "reviewer" && $3 != "kept" { k = "reviewer" } w ~ /^reviewer: read `.+:[0-9]+`$/ && $3 == "kept" { k = "reviewer" } { n[k]++ } k == "no way" { print NR ": " $0 } END { for (k in n) print k ": " n[k] }'
+      sed 's/\\|//g' parity-map.md | awk -F' *[|] *' '$3 !~ /^(kept|changed|added)/ { next } { w = $6; sub(/^`[^`]*`(, *`[^`]*`)*/, "", w); k = "no way" } w == ": passed" { k = "passed" } w ~ /^: command `.+`$/ { k = "command" } w ~ /^: read `.+:[0-9]+`$/ { k = "read" } w == ": expected difference" && $3 !~ /^kept/ { k = "expected difference" } w == "reviewer" && $3 !~ /^kept/ { k = "reviewer" } w ~ /^reviewer: read `.+:[0-9]+`$/ && $3 ~ /^kept/ { k = "reviewer" } { n[k]++ } k == "no way" { print NR ": " $0 } END { for (k in n) print k ": " n[k] }'
       ```
 
       Expected: one count for each way in use, and no `no way` line except for an accepted row, for example:
@@ -631,7 +633,7 @@ The runner is the person or the session that follows this runbook. It opens each
     - If a row has no test, and a test can decide its rule, return to step 19 with the row in the words of the specs. If its `Verify:` line names only a reviewer, return the rule to the spec writer first. If no test can decide it, the row takes `reviewer`.
     - If a test stops before its assertion, the auditor makes sure that the wrapper is not the cause. The row then takes another way.
     - If any other test fails, or another way shows a difference, and the rule is plainly a mistake of the spec writer, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule).
-    - If the rule of a kept row differs from the source in any other case, open a spec-writer session with the report of the auditor. It asks the operator once for all such rows, before step 21. See [A difference on a kept row](./tests-and-the-source-run.md#a-difference-on-a-kept-row).
+    - If the rule of a kept row differs from the source in any other case, give the spec writer the rule ID and the open question of each such row. It asks the operator once for all such rows, before step 21. See [A difference on a kept row](./tests-and-the-source-run.md#a-difference-on-a-kept-row).
 
       Expected: each such row is `changed`, or its rule took the return path.
 
@@ -640,7 +642,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output, and the exit code is 0. Step 21 starts only after that.
 
-21. Open a fresh builder session for the next slice of the plan. The build lead picks the slice. The builder reads the specs, the plan, the stack sheet, the tests, and the documentation of [outside programs](./contamination.md#the-facts-of-an-outside-program). It never reads the source.
+21. Open a fresh builder session for the next slice of the plan. The build lead picks the slice, and never one with an open rule. Before the build of each part, a fresh spec-auditor session writes [the refusal table](./comparison-with-the-source.md#the-refusal-table) for that part of the source, with the order "Write the refusal table for `<part>`." The builder reads the specs, the plan, the stack sheet, the tests, and the documentation of [outside programs](./contamination.md#the-facts-of-an-outside-program). It never reads the source.
 
     ```text
     You are the builder of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Build the slice <slice>.
@@ -690,7 +692,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     If the slice fails, return to step 21 with the finding. If the finding is a wrong rule, a wrong test, or a word of the deny list, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it first.
 
-23. Merge the slice by the workflow of the new repository. Return to step 21 for the next slice, until every planned slice except the closing slice is merged.
+23. Merge the slice by the workflow of the new repository. A runner that is also the spec writer checks a slice by the verdict of the reviewer, never by the code. See [its limits](./roles.md#a-runner-that-is-also-the-spec-writer). Return to step 21 for the next slice, until every planned slice except the closing slice is merged.
 
     ```sh
     git -C ../<new-project> branch --no-merged
@@ -755,6 +757,8 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Each change that the operator wants becomes a new slice of the plan, by the two routes of step 23. Repeat step 14, and continue from step 21.
 
+    Before the switch to the new program, the operator runs the test of each [dropped protection](./comparison-with-the-source.md#dropped-rows) that the host or another tool takes over.
+
     Expected: the operator accepts the program. The workspace stays until then, because a late change of behavior needs the source side.
 
 27. Open a fresh builder session for the closing slice. It adds the command of the acceptance tests to the hooks and CI of the new repository.
@@ -808,7 +812,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. If it prints a line, correct that line by the `AGENTS.md` of the folder.
 
-32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, the accepted limits, the reviewed rules, and both read logs with no prompt. Make sure that step 30 passed first.
+32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, the comparison with the source, the accepted limits, the reviewed rules, and both read logs with no prompt. Make sure that step 30 passed first.
 
     ```sh
     rm -rf clean-room
@@ -829,5 +833,6 @@ The runner is the person or the session that follows this runbook. It opens each
 - [Clean-room model](./clean-room-model.md): the three spaces, the two conversations, and the flow of the work.
 - [Spec bundle](./spec-bundle.md): what the spec writer writes.
 - [Tests and the source run](./tests-and-the-source-run.md): the tests rule, the source run, and the return path of a wrong rule.
+- [Comparison with the source](./comparison-with-the-source.md): the two auditors, the refusal table, and the verdict.
 - [Contamination](./contamination.md): the deny list, the maps, the read log, and the audits.
 - [Roles](./roles.md): what each session reads and writes, and who fixes each finding.

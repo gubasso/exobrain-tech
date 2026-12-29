@@ -6,7 +6,9 @@ Each source feature has a row. A feature that the operator adds has a row with `
 
 Write a pipe inside a cell as `\|`, also inside backquotes, such as `list \| head`. A plain pipe starts a new column and breaks the row.
 
-- In the first conversation, the spec writer writes `Source feature` and `Decision`. The decision is `undecided` until the operator makes it, and the spec writer saves it at once. It is `kept`, `dropped`, `changed: <the wanted behavior>`, or `added: <the wanted behavior>`. If the source run shows that the rule of a `kept` row differs from the source, and the operator wants the rule, the spec writer sets the row to `changed`.
+- In the first conversation, the spec writer writes `Source feature` and `Decision`. The decision is `undecided` until the operator makes it, and the spec writer saves it at once, with its origin. It is `kept`, `dropped`, `changed: <the wanted behavior>`, or `added: <the wanted behavior>`. If the source run shows that the rule of a `kept` row differs from the source, and the operator wants the rule, the spec writer sets the row to `changed`.
+- `Origin:` in the same cell names where the decision comes from: the words of the operator with their date or number, the source, a common convention, or a measured fact. A row with no origin is an open question. The spec writer writes the origin right after the answer. The question names the difference from the source, and an "approve all" at the end names none.
+- Each decision of the operator on a feature stands in a row, in the same commit as the rule that it changes.
 - At the audit of the bundle, the spec auditor writes `Bundle feature`, as the feature inventory of `SPEC-program/overview.md` names it, and `Rule ID`, and sets `State` to `open`.
 - At the source run, before the build, the spec auditor writes `Test`: each test ID in backquotes, with a comma between two of them. After the run, the auditor adds the way that judged the row:
   - `: passed` if the test passed against the source program.
@@ -19,6 +21,6 @@ Write a pipe inside a cell as `\|`, also inside backquotes, such as `list \| hea
 
 The workspace is deleted only when no row is `open`.
 
-| Source feature          | Decision   | Bundle feature   | Rule ID                | Test        | State            |
-| ----------------------- | ---------- | ---------------- | ---------------------- | ----------- | ---------------- |
-| <source command or API> | <decision> | <bundle feature> | `<domain>:<rule-slug>` | `<test id>` | <open or proven> |
+| Source feature          | Decision                     | Bundle feature   | Rule ID                | Test        | State            |
+| ----------------------- | ---------------------------- | ---------------- | ---------------------- | ----------- | ---------------- |
+| <source command or API> | <decision>. Origin: <origin> | <bundle feature> | `<domain>:<rule-slug>` | `<test id>` | <open or proven> |
