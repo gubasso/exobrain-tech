@@ -48,9 +48,7 @@ A fault trial puts the old code back for one test run. The test must fail on the
    git status --short
    ```
 
-   ```text
-   M src/slug.py
-   ```
+   Expected: one line for `src/slug.py`, with a blank first column and `M` in the second.
 
    The blank first column says that the index still holds the fix. Until step 7, do not stage or edit this file.
 
