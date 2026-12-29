@@ -1,7 +1,7 @@
 ---
 digest-of: tools/claude-code
-last-synced: 2026-11-25
-token-estimate: 690
+last-synced: 2026-12-28
+token-estimate: 820
 ---
 
 # AGENTS
@@ -11,6 +11,13 @@ token-estimate: 690
 Claude Code's own behavior, dated and sourced from that vendor's documentation or from a dated probe, as adapters to the portable rules in `programming/agent-integration/`. Nothing here states a rule that holds for another runtime, and nothing here documents another product's skills or contracts.
 
 ## Key points
+
+### Hooks and command rules (hooks-and-command-rules.md)
+
+- `PreToolUse` sees each Bash call. A command that a skill injects fires only `PreSkillShellCommand`, so a guard needs both.
+- Exit 2 or `permissionDecision: "deny"` blocks. Any other failure, a timeout included, lets the command continue unless the hook sets `"onFailure": "block"`.
+- A deny rule matches text after a split of compound commands and a strip of wrappers. `git -C <path> <verb>`, `bash -c`, an absolute path, and a git alias pass it.
+- `/rewind` does not restore a file that only a Bash command changed.
 
 ### Instruction files (memory-file-loading.md)
 

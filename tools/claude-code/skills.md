@@ -63,7 +63,7 @@ The vendor's sizing and wording guidance, read 2026-12-14 at <https://code.claud
 
 - Keep `SKILL.md` under 500 lines and move detailed reference material to separate files.
 - "Once a skill loads, its content stays in context across turns, so every line is a recurring token cost. State what to do rather than narrating how or why."
-- A rule that must hold every time moves into a hook, which runs on its event whether or not the skill is followed. The skill's own `hooks` field keeps it with the package.
+- A rule that must hold every time moves into a hook, which runs on its event whether or not the skill is followed. The skill's own `hooks` field keeps it with the package. [Hooks and command rules](./hooks-and-command-rules.md) states what a hook on a command can block and when a failed hook lets it run.
 
 The skill authoring best practices, read 2026-10-08 at <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>, add the following for Claude's skills in general.
 
