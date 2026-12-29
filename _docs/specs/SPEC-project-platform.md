@@ -313,7 +313,7 @@ Verify: `just test-rust-envrc`
 
 Where a project that follows this canon has an environment loader, its committed configuration MUST load tools and plain values only, never a secret.
 
-The committed files of the project MUST leave each private path of a user to that user. A private path is one that the user chose, such as a folder for their own values. The standard path of a tool, such as `~/.cargo/bin`, is no private path, and neither is a path in the documentation that is marked as an example.
+The committed files of the project MUST name no private path of a user. A private path is one that the user chose, such as a folder for their own values. The standard path of a tool, such as `~/.cargo/bin`, is no private path, and neither is a path in the documentation that is marked as an example.
 
 The rule covers only what the project commits, because a project cannot bind the loader of a user. `infra/secrets-management/development-secrets.md` and the section "Developer-specific values" of `programming/project-bootstrap/03-local-dev-environment.md` state the convention.
 
