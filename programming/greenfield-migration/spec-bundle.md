@@ -10,7 +10,7 @@ The spec bundle is the written statement of behavior that the new project is bui
 - The non-goals: what the program never does.
 - One feature inventory for the whole program: one line per feature, at the level of a resource, a function, or a top-level API. It holds each feature that the operator kept, changed, or added, and says nothing of a dropped one. Each line names the rule IDs of its feature.
 
-Each part has its own file under `_docs/specs/`:
+Each part has its own file under `docs/specs/`:
 
 | File                                  | Holds                                                                                    |
 | ------------------------------------- | ---------------------------------------------------------------------------------------- |

@@ -294,17 +294,17 @@ The log has one file for each side, because the line of a spec role names the so
 `read-log-spec.md` is for the spec writer and the spec auditor:
 
 ```text
-2027-01-04 spec-writer   read: ../jotter/  wrote: _docs/specs/ parity-map.md
-2027-01-05 spec-auditor  read: ../jotter/ _docs/specs/  wrote: parity-map.md deny-list.txt
+2027-01-04 spec-writer   read: ../jotter/  wrote: docs/specs/ parity-map.md
+2027-01-05 spec-auditor  read: ../jotter/ docs/specs/  wrote: parity-map.md deny-list.txt
 ```
 
 `read-log-build.md` is for the build lead, the test writer, the builder, and the reviewer. [A separate session for the scaffold](./roles.md#a-separate-session-for-the-scaffold) uses it too, with `scaffold` in the place of the role:
 
 ```text
-2027-01-07 build-lead   read: _docs/specs/  wrote: stack-sheet.md, the plan
+2027-01-07 build-lead   read: docs/specs/  wrote: stack-sheet.md, the plan
 2027-01-08 scaffold     read: stack-sheet.md ~/exobrain-tech/programming/project-bootstrap/  wrote: ../notewell/
-2027-01-09 test-writer  read: _docs/specs/ stack-sheet.md  wrote: ../notewell/tests/
-2027-01-11 builder      read: _docs/specs/ https://git-scm.com/docs/git-log `git log --help`  wrote: ../notewell/src/
+2027-01-09 test-writer  read: docs/specs/ stack-sheet.md  wrote: ../notewell/tests/
+2027-01-11 builder      read: docs/specs/ https://git-scm.com/docs/git-log `git log --help`  wrote: ../notewell/src/
 ```
 
 Write a page as its full address, with no part after `#`. Write a help command in backquotes, as the session ran it.

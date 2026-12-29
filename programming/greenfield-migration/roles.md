@@ -55,7 +55,7 @@ This command prints the first two parts and no diff:
 git -C ../<new-project> log --stat <slice-base>..<slice-head>
 ```
 
-The session opens no diff and no file of the new repository outside `_docs/specs/`. The output of a failed check can quote code, so the role that fixes the failure reads that output. There are two exceptions:
+The session opens no diff and no file of the new repository outside `docs/specs/`. The output of a failed check can quote code, so the role that fixes the failure reads that output. There are two exceptions:
 
 - The scaffold, before the first slice. The runner makes it from the stack sheet and the project bootstrap, and it holds no feature code. The tests are not part of it.
 - The configuration of a tool that refuses a correct copied spec. The runner adds the narrowest exception there, also during the build, and the file states no behavior.
@@ -63,7 +63,7 @@ The session opens no diff and no file of the new repository outside `_docs/specs
 Three pieces of work go to somebody else, because they need a look at the code or the tests:
 
 - For a scan match in a test, the spec auditor opens the line and finds its kind. For a match in the code or the docs after the scaffold, the reviewer does.
-- The builder resolves a merge conflict outside `_docs/specs/`.
+- The builder resolves a merge conflict outside `docs/specs/`.
 - The report of the similarity audit shows the code of both sides. The operator, or a fresh session with no role, does the whole audit and hands back only the file names of the new project.
 
 The session never opens the plan. It writes the queue item from the text of the build lead, and deletes the folder of the plan by its path. If a host test needs steps of the operator that stand in the folder of the plan, the build lead gives them as text too.

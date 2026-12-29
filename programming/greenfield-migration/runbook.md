@@ -2,7 +2,7 @@
 
 This runbook takes a source project to a new project on a new tech stack, from an empty clean-room workspace to the last build slice and the removal of the workspace. It covers the clean-room procedure only. The scaffold of the new repository follows [project bootstrap](../project-bootstrap/runbook.md), and the chapters of this shelf hold the reasons.
 
-The steps use `<source>` for the checkout of the source project, `<new-project>` for the new name, and `<new-project>.ws/` for the folder that holds the workspace and the new repository. Each command runs in `<new-project>.ws/clean-room/` unless the step names another folder. The steps write `_docs/` for the documentation root of the `knowledge-base` profile of sdd. With the `codebase` profile, write `docs/` instead.
+The steps use `<source>` for the checkout of the source project, `<new-project>` for the new name, and `<new-project>.ws/` for the folder that holds the workspace and the new repository. Each command runs in `<new-project>.ws/clean-room/` unless the step names another folder. The steps use the `codebase` profile of sdd and its documentation root `docs/`: only a project whose product is a content tree takes `knowledge-base` and `_docs/`.
 
 The steps use `<source-paths>` for the paths of the source that the migration covers, relative to `<source>`. Write `.` for the whole source, or a list such as `app docs/guide.md`. If it is not `.`, name the paths in the brief of each spec role too.
 
@@ -73,7 +73,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
      Expected: `git config --get-regexp '^user\.'` prints both values.
 
-2. Land an sdd instance in the workspace by the sdd-setup skill. Use the profile that the new repository will use: `knowledge-base`, unless the project has a reason for `codebase`. The workspace takes the version of the `sdd` of the host.
+2. Land an sdd instance in the workspace by the sdd-setup skill. Use the profile that the new repository will use. The workspace takes the version of the `sdd` of the host.
 
    - Read the skill:
 
@@ -86,7 +86,7 @@ The runner is the person or the session that follows this runbook. It opens each
    - Run the skill with its flag `--no-plan`. The order to follow this runbook is the confirmation that the skill asks for, for its plan and for each task. A failed probe or a refusal of `sdd` still stops the run. Render a stage, and preview the landing:
 
      ```sh
-     sdd stage --target . --profile knowledge-base --docs-scratch none --writing-style builtin
+     sdd stage --target . --profile codebase --docs-scratch none --writing-style builtin
      sdd init --stage <stage-root> --dry-run
      ```
 
@@ -218,7 +218,7 @@ The runner is the person or the session that follows this runbook. It opens each
          rev: <tag>
          hooks:
            - id: deny-scan
-             args: [--list, deny-list.txt, $(grep '_docs/specs/' scan-excludes.txt | paste -sd,), _docs/specs, stack-sheet.md, read-log-build.md, reviewed-rules.txt]
+             args: [--list, deny-list.txt, $(grep 'docs/specs/' scan-excludes.txt | paste -sd,), docs/specs, stack-sheet.md, read-log-build.md, reviewed-rules.txt]
      EOF
      ```
 
@@ -275,38 +275,38 @@ The runner is the person or the session that follows this runbook. It opens each
    - Copy the spec of the whole program, with its overview:
 
      ```sh
-     [ -e _docs/specs/SPEC-program.md ] || cp -r "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/specs/SPEC-program{.md,} _docs/specs/
+     [ -e docs/specs/SPEC-program.md ] || cp -r "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/specs/SPEC-program{.md,} docs/specs/
      ```
 
-     Expected: `ls _docs/specs/SPEC-program` prints `overview.md`.
+     Expected: `ls docs/specs/SPEC-program` prints `overview.md`.
 
    - Copy the spec of each domain. `program` is the name of the spec above, so no domain takes it:
 
      ```sh
-     [ -e _docs/specs/SPEC-<domain>.md ] || cp "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/specs/SPEC-domain.md _docs/specs/SPEC-<domain>.md
+     [ -e docs/specs/SPEC-<domain>.md ] || cp "$EXOBRAIN_TECH"/programming/greenfield-migration/templates/specs/SPEC-domain.md docs/specs/SPEC-<domain>.md
      ```
 
    - Write the skeleton of the interface contract of each spec with a public interface, `SPEC-program.md` included. `<domain>` is then `program`:
 
      `````sh
-     mkdir -p _docs/specs/SPEC-<domain> && [ -s _docs/specs/SPEC-<domain>/interface-contract.md ] || sdd template interface-contract | sed '1,/^````markdown$/d; /^````$/,$d' > _docs/specs/SPEC-<domain>/interface-contract.md
+     mkdir -p docs/specs/SPEC-<domain> && [ -s docs/specs/SPEC-<domain>/interface-contract.md ] || sdd template interface-contract | sed '1,/^````markdown$/d; /^````$/,$d' > docs/specs/SPEC-<domain>/interface-contract.md
      `````
 
-     Expected: `head -n 1 _docs/specs/SPEC-<domain>/interface-contract.md` prints `# <Domain> interface contract`. If the command prints `no such document`, the `sdd` of the host is older than 0.20.2. Install a newer one, and run the command again.
+     Expected: `head -n 1 docs/specs/SPEC-<domain>/interface-contract.md` prints `# <Domain> interface contract`. If the command prints `no such document`, the `sdd` of the host is older than 0.20.2. Install a newer one, and run the command again.
 
    The spec writer aligns the columns of each table that it fills, because the Markdown linter of the workspace rejects an uneven one. A placeholder that stays fails the hooks too.
 
    - If the `deny-scan` hook refuses the exact name of another program or of the stack, the spec writer [adds an exception](./contamination.md#allow-an-exact-name). Stage the specs, and commit the list before them. prek hides each change that the commit leaves out, so the hook of the spec commit reads only a committed list:
 
      ```sh
-     git add _docs/specs && git commit -m "chore: allow an exact name" -- deny-list.txt && git commit -m "docs: write the specs" -- _docs/specs
+     git add docs/specs && git commit -m "chore: allow an exact name" -- deny-list.txt && git commit -m "docs: write the specs" -- docs/specs
      ```
 
      Expected: the `deny-scan` hook passes on both commits.
 
    The spec writer drafts the specs, shows the behavior with examples, and asks its open questions. The operator corrects them until they are accepted.
 
-   Expected: the bundle is in `_docs/specs/`, in the files that [Spec bundle](./spec-bundle.md#what-the-bundle-holds) names. `name-map.md` is filled, and `read-log-spec.md` has the line of the session. Each commit passes the hooks of the workspace.
+   Expected: the bundle is in `docs/specs/`, in the files that [Spec bundle](./spec-bundle.md#what-the-bundle-holds) names. `name-map.md` is filled, and `read-log-spec.md` has the line of the session. Each commit passes the hooks of the workspace.
 
 10. Open a fresh spec-auditor session for the final review of the whole bundle. It makes sure that every source feature has a row, and that the feature inventory of `SPEC-program/overview.md` matches the specs. It fills the columns `Bundle feature` and `Rule ID` of `parity-map.md`, and sets `State` to `open`. It judges the abstraction level and the contamination of the bundle. For each outside program that a contract names, it makes sure that the contract holds the facts, or that public documentation exists that the build side can read. See [Contamination](./contamination.md#the-facts-of-an-outside-program).
 
@@ -326,7 +326,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: `git show --stat` names only that file, and an open change of the other role is still in `git status --short`.
 
-    - The spec writer owns `_docs/specs` and `name-map.md`. The auditor owns `scan-excludes.txt`. Both write `parity-map.md` and `deny-list.txt`, so they take turns: a role starts an edit only when `git status --short -- parity-map.md deny-list.txt` prints nothing.
+    - The spec writer owns `docs/specs` and `name-map.md`. The auditor owns `scan-excludes.txt`. Both write `parity-map.md` and `deny-list.txt`, so they take turns: a role starts an edit only when `git status --short -- parity-map.md deny-list.txt` prints nothing.
     - The auditor judges each exception of the spec writer by [the rule](./contamination.md#allow-an-exact-name):
 
       ```sh
@@ -338,7 +338,7 @@ The runner is the person or the session that follows this runbook. It opens each
     - The auditor names the commit that it judged in its verdict, `<judged-commit>`. After each later correction, it judges what changed since that commit, and names the new one:
 
       ```sh
-      git diff <judged-commit> -- _docs/specs
+      git diff <judged-commit> -- docs/specs
       ```
 
       Expected: no output after the last verdict.
@@ -350,7 +350,7 @@ The runner is the person or the session that follows this runbook. It opens each
     - Make sure that the bundle is the one that the last verdict names:
 
       ```sh
-      git status --short -- _docs/specs && git diff --stat <judged-commit> HEAD -- _docs/specs
+      git status --short -- docs/specs && git diff --stat <judged-commit> HEAD -- docs/specs
       ```
 
       Expected: no output. If it prints a file, return to step 10 for that change.
@@ -438,12 +438,12 @@ The runner is the person or the session that follows this runbook. It opens each
     - Compare the rule IDs of the specs with the rule IDs of the slices:
 
       ```sh
-      diff <(git diff --name-only --diff-filter=d sdd-landed HEAD -- ':(glob)_docs/specs/SPEC-*.md' | xargs -r grep -hoP '^### `\K[a-z0-9-]+:[a-z0-9-]+(?=`)' | sort) <(find <plan-folder> -type f -exec grep -hoP '^\s*- `\K[a-z0-9-]+:[a-z0-9-]+(?=`$)' {} + | sort)
+      diff <(git diff --name-only --diff-filter=d sdd-landed HEAD -- ':(glob)docs/specs/SPEC-*.md' | xargs -r grep -hoP '^### `\K[a-z0-9-]+:[a-z0-9-]+(?=`)' | sort) <(find <plan-folder> -type f -exec grep -hoP '^\s*- `\K[a-z0-9-]+:[a-z0-9-]+(?=`$)' {} + | sort)
       ```
 
       Expected: no output, because every rule ID is in exactly one slice.
 
-    - Compare the plan with `_docs/specs/SPEC-program/overview.md`.
+    - Compare the plan with `docs/specs/SPEC-program/overview.md`.
 
       Expected: together, the slices serve each goal, and no slice does what a non-goal names.
 
@@ -491,6 +491,8 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: the new repository passes its own check command, with an sdd instance and no feature code.
 
+      The user documentation of the new project shares `docs/` with the specs: it goes into `guides/`, `reference/`, or `explanation/`, or into a folder of its own beside them.
+
     - Make sure that both repositories landed the same version of sdd:
 
       ```sh
@@ -504,13 +506,13 @@ The runner is the person or the session that follows this runbook. It opens each
     - Copy each spec file and each companion file that changed since the last copy:
 
       ```sh
-      git diff --no-renames --name-only --diff-filter=d specs-copied HEAD -- _docs/specs | xargs -r cp --parents -t ../<new-project>
+      git diff --no-renames --name-only --diff-filter=d specs-copied HEAD -- docs/specs | xargs -r cp --parents -t ../<new-project>
       ```
 
     - Remove each of these files that the workspace no longer holds:
 
       ```sh
-      git diff --no-renames --name-only --diff-filter=D specs-copied HEAD -- _docs/specs | (cd ../<new-project> && xargs -r rm -f)
+      git diff --no-renames --name-only --diff-filter=D specs-copied HEAD -- docs/specs | (cd ../<new-project> && xargs -r rm -f)
       ```
 
     - Run the `sdd` that the new repository pins, in its own dev environment, and never the `sdd` of the host:
@@ -566,7 +568,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     - If a match lies inside the name of another program or of the stack, such as `legacyPackages` in a flake, or in a license that keeps its filled-in copyright line, the spec auditor [adds an exception](./contamination.md#allow-an-exact-name). On the first run of this step, the match waits for the auditor of step 20 and does not block step 19.
 
-    If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it. When this step runs again after the tests landed, a runner that is also the spec writer opens no matched file outside `_docs/specs/`. [Its limits](./roles.md#a-runner-that-is-also-the-spec-writer) name the role that finds the kind of the match.
+    If the scan prints another match, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it. When this step runs again after the tests landed, a runner that is also the spec writer opens no matched file outside `docs/specs/`. [Its limits](./roles.md#a-runner-that-is-also-the-spec-writer) name the role that finds the kind of the match.
 
 19. Open a fresh test-writer session. It reads only the specs, with their overview and their interface contracts, the stack sheet, and the documentation of outside programs that [the rule](./contamination.md#the-facts-of-an-outside-program) allows. It lands the tests on the trunk before the first build slice. See [Tests and the source run](./tests-and-the-source-run.md).
 
