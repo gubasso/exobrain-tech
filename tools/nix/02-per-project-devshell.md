@@ -19,6 +19,8 @@ nix-direnv caches the flake evaluation so re-entry is fast. On NixOS / Home Mana
 
 Enter the shell with `nix develop`, or run `direnv allow` once so nix-direnv enters it on `cd`.
 
+[Development secrets](../../infra/secrets-management/development-secrets.md) states where a project secret goes instead of `.envrc`.
+
 ## Minimal `flake.nix`
 
 Values in angle brackets are placeholders. Copy-paste starting points per language are in [`templates/`](templates/).

@@ -26,6 +26,8 @@ A token that rotates itself needs three more guards:
 
 A project that agents push to protects its trunk on the forge against the agent identity. [The authorization boundary](../agent-integration/authorization-boundary.md#the-forge-bounds-the-agent-identity) states the rule.
 
+[Development secrets](../../infra/secrets-management/development-secrets.md) states how a developer gives a secret to one command.
+
 ## Dependency review & audit
 
 Track and vet dependencies:

@@ -138,6 +138,7 @@ A code runner on loopback carries its own authentication, or it listens on a Uni
 ## See also
 
 - [The authorization boundary](./authorization-boundary.md): the actions a request authorizes, which no gateway decides.
+- [Development secrets](../../infra/secrets-management/development-secrets.md): the designs that give a project secret to one command, with or without an agent.
 - [Skill security](./skill-security.md): no secret in a prompt, a log, an example, or a fixture.
 - [Caddy](../../infra/web-server/caddy.md): a loopback HTTP gateway in Caddy, with its client settings.
 - [Claude Code sandbox](../../tools/claude-code/sandbox.md): the sandbox network, the socket settings, and the credential mask of Claude Code.

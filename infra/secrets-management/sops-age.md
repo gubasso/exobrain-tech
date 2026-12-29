@@ -12,6 +12,8 @@ Rotation removes the recipient and encrypts the data again. If the underlying se
 
 Keep decrypted content out of Nix store derivations and committed files. Use runtime secret files with narrowly scoped owners, modes, and service configuration. Logs, debug output, and build artifacts never show plaintext. Verify the order of secret generation and the reload behavior of each service.
 
+To give a SOPS file to one command on the machine of a developer, use a design from [Development secrets](./development-secrets.md).
+
 ## Gaps
 
 - Git history records ciphertext changes. Nothing records each offline decryption centrally.
