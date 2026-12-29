@@ -12,6 +12,10 @@ The practice forbids one thing: the secret in the environment of the shell. The 
 
 Each project can adopt the practice or leave it, at any time. It needs no given loader, secret tool, or agent.
 
+## What the project commits
+
+The project states which variables it needs, for example in a tracked template with empty values. Each user decides where the values come from. A committed file names no private folder of a user, because another maintainer can manage the values in another way.
+
 ## Valid designs
 
 ### A wrapper for one command
