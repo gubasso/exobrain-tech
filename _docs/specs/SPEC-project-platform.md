@@ -313,7 +313,9 @@ Verify: `just test-rust-envrc`
 
 Where a project that follows this canon has an environment loader, its committed configuration MUST load tools and plain values only, never a secret.
 
-The rule covers only the committed configuration, because a project cannot bind the loader of a user. `infra/secrets-management/development-secrets.md` and the section "Developer-specific values" of `programming/project-bootstrap/03-local-dev-environment.md` state the convention.
+The committed files of the project MUST leave each private path of a user to that user. A private path is one that the user chose, such as a folder for their own values. The standard path of a tool, such as `~/.cargo/bin`, is no private path, and neither is a path in the documentation that is marked as an example.
+
+The rule covers only what the project commits, because a project cannot bind the loader of a user. `infra/secrets-management/development-secrets.md` and the section "Developer-specific values" of `programming/project-bootstrap/03-local-dev-environment.md` state the convention.
 
 #### Scenario: A deploy needs a token
 
@@ -321,14 +323,14 @@ The rule covers only the committed configuration, because a project cannot bind 
 - WHEN a change adds a line to `.envrc` that decrypts the token and exports it
 - THEN the change is refused, because every program from that shell receives the token, and a wrapper gives it to the deploy alone
 
-Verify: reviewer confirms the committed loader configuration loads no secret
+Verify: reviewer confirms the committed loader configuration loads no secret and the committed files name no private path of a user
 
 ## Unenforced
 
 No command decides these rules, or a command decides only part of each. A reviewer confirms the rest.
 
-| Rule                                                       | Reviewer confirms                                                                                              |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `project-platform:library-topics-stay-platform-neutral`    | The chapter states no operating system as a universal requirement                                              |
-| `project-platform:a-flake-project-runs-the-outdated-check` | The `.envrc` of each flake project runs `exobrain outdated`, and its `host-requirements.toml` lists `exobrain` |
-| `project-platform:a-loader-loads-no-secret`                | The committed configuration of the environment loader loads tools and plain values only, and no secret         |
+| Rule                                                       | Reviewer confirms                                                                                                           |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `project-platform:library-topics-stay-platform-neutral`    | The chapter states no operating system as a universal requirement                                                           |
+| `project-platform:a-flake-project-runs-the-outdated-check` | The `.envrc` of each flake project runs `exobrain outdated`, and its `host-requirements.toml` lists `exobrain`              |
+| `project-platform:a-loader-loads-no-secret`                | The committed configuration of the environment loader loads no secret, and no committed file names a private path of a user |
