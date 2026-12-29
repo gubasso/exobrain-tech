@@ -575,7 +575,7 @@ example allowed message <<'X'
 log_status "Run sops exec-env FILE CMD to pass a secret"
 X
 example allowed state <<'X'
-source_env_if_exists "$TASK_STATE/.envrc.local"
+source_env_if_exists "$TASK_STATE/values.env"
 X
 example allowed command-v <<'X'
 if command -v op >/dev/null; then log_status "op is here"; fi
