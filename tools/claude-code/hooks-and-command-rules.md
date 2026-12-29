@@ -50,6 +50,24 @@ The documentation states these answers of a `PreToolUse` hook:
 
 The JSON fields go inside `hookSpecificOutput`. When several hooks answer, the order is `deny`, `defer`, `ask`, `allow`. A hook that exits 2 also wins over an allow rule.
 
+## The event for an injected command
+
+The documentation states these facts of [`PreSkillShellCommand`](https://code.claude.com/docs/en/hooks#preskillshellcommand).
+
+Its input holds the full command in `tool_input.command`, as for `PreToolUse`, and three fields of its own:
+
+- `command_name` holds the name of the skill or command that loads.
+- `command_source` holds its origin, such as `userSettings`, `projectSettings`, or `plugin`.
+- `invoked_by` holds `user`, `claude`, or `other`.
+
+The hook can only block. It runs after the permission check, and it cannot approve or change a command:
+
+- Exit 2 and `permissionDecision: "deny"` block the command. The skill still loads, without the output of that command.
+- `"ask"`, `"defer"`, and any `updatedInput` block it in the same way.
+- `"allow"` equals no decision: the command runs, unless another hook blocks it.
+
+Define the hook in a settings file or in a plugin. The hooks in the frontmatter of a skill do not cover its injected commands on its first load in a session, on a load inside a subagent, or in a forked skill.
+
 ## Timeout and failure
 
 The documentation states that a command hook has a default [timeout](https://code.claude.com/docs/en/hooks#timeouts) of 600 seconds. The `timeout` field changes it.

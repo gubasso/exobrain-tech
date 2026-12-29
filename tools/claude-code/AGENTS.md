@@ -14,7 +14,7 @@ Claude Code's own behavior, dated and sourced from that vendor's documentation o
 
 ### Hooks and command rules (hooks-and-command-rules.md)
 
-- `PreToolUse` sees each Bash call. A command that a skill injects fires only `PreSkillShellCommand`, so a guard needs both.
+- `PreToolUse` sees each Bash call. A command that a skill injects fires only `PreSkillShellCommand`, so a guard needs both. The second one belongs in a settings file or a plugin, because the frontmatter of a skill misses its first load. It can only block.
 - Exit 2 or `permissionDecision: "deny"` blocks. Any other failure, a timeout included, lets the command continue unless the hook sets `"onFailure": "block"`.
 - A deny rule matches text after a split of compound commands and a strip of wrappers. `git -C <path> <verb>`, `bash -c`, an absolute path, and a git alias pass it.
 - `/rewind` does not restore a file that only a Bash command changed.
