@@ -1,19 +1,26 @@
 # Make `origin` Match Your Local Branch State
 
-## Mirror local branches to remote (delete locals whose remote is gone)
+## Delete local branches whose remote branch is gone
+
+A missing remote branch does not prove a merge. Someone can delete a remote branch whose work never landed, and the local branch then holds the only copy.
 
 ```bash
-# Dry run: show which local branches would be deleted
+# Show the local branches whose remote branch is gone
 git fetch --prune origin
-git branch -vv | grep ': gone]' | awk '{print $1}'
+git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads | awk '$2 == "[gone]" {print $1}'
 
-# Real deal: delete them
-git fetch --prune origin
-git branch -vv | grep ': gone]' | awk '{print $1}' | xargs git branch -d
-
-# Force-delete if the branch wasn't fully merged
-git branch -vv | grep ': gone]' | awk '{print $1}' | xargs git branch -D
+# From the trunk, delete the ones that git finds merged. -d refuses the others.
+git switch master
+git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads | awk '$2 == "[gone]" {print $1}' | xargs -r git branch -d
 ```
+
+`-d` also refuses a branch after a squash merge. Look at each refused branch on its own:
+
+```bash
+git log --oneline master..<branch>
+```
+
+Then delete it as [Cleanup](../feature-lifecycle.md#delete-the-branch-after-a-squash-merge) states: with a proof of the merge, or after a save of the tip.
 
 ## See what would change on push (dry run)
 

@@ -72,8 +72,26 @@ After the PR is merged on the forge:
 
 1. Pull `master` in the main repo to pick up the merge
 2. Remove the work-clone
-3. Delete the local branch with `git branch -D` — after a squash merge its commits are not ancestors of the trunk, so `-d` refuses it. The forge auto-deletes the remote branch on merge
+3. Delete the local branch, as [below](#delete-the-branch-after-a-squash-merge). The forge auto-deletes the remote branch on merge
 4. Close the terminal window if one was opened
+
+#### Delete the branch after a squash merge
+
+A squash merge puts one new commit on the trunk. The commits of the branch are not ancestors of the trunk, so `git branch -d` refuses the branch as "not fully merged". `git branch -D` deletes any branch, merged or not, and [its reflog goes with it](./what-git-can-give-back.md#what-git-keeps-and-for-how-long). So take the first of these ways that you have:
+
+1. Use a tool that proves the merge. For example, `rk branches prune --verify` of [release-kit](https://github.com/gubasso/release-kit) compares each candidate with the merged requests of the forge, and `--apply` deletes only the confirmed ones.
+2. Without such a tool, save the tip, and then delete the branch:
+
+   ```bash
+   git update-ref refs/saved/42-add-auth-module 42-add-auth-module '' &&
+     git branch -D 42-add-auth-module
+   ```
+
+3. Without a tool and without a save, an agent leaves the deletion to the user.
+
+The save is a ref of its own, so [`git gc` never removes its commits](./what-git-can-give-back.md#what-keeps-a-commit-for-good). It is not a branch, and a plain `git push` does not send it. The empty last argument makes git refuse when a save of that name exists, and `&&` then keeps the branch. To get the branch back, run `git branch 42-add-auth-module refs/saved/42-add-auth-module`. To list the saves, run `git for-each-ref refs/saved`.
+
+A test of 2026-12-28 with git 2.56.1 deleted two branches and their remote-tracking branches, with all objects 120 days old. After `git gc`, the saved branch came back with its commit. The commit of the branch without a save was gone.
 
 ---
 

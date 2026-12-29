@@ -195,10 +195,12 @@ When nothing is left to save, remove the work-clone:
 # Remove the work-clone
 rm -rf ~/Projects/org/repo.42-add-auth-module
 
-# Delete the local branch. -D, not -d: after a squash merge its commits are
-# not ancestors of the trunk, so git does not consider it merged.
-git branch -D 42-add-auth-module
+# Save the tip, then delete the local branch
+git update-ref refs/saved/42-add-auth-module 42-add-auth-module '' &&
+  git branch -D 42-add-auth-module
 ```
+
+[Cleanup](./feature-lifecycle.md#delete-the-branch-after-a-squash-merge) states why `-d` refuses the branch, and which way to prefer.
 
 ---
 
@@ -249,7 +251,8 @@ CLEANUP:
   git -C <work-clone> stash list                   # look for stashes
   git -C <work-clone> log --oneline HEAD --branches --not --remotes # look for unpushed commits
   rm -rf <work-clone>                              # delete work-clone, no prompt
-  git branch -D <branch>                           # delete local branch
+  git update-ref refs/saved/<branch> <branch> ''   # save the tip
+  git branch -D <branch>                           # delete local branch, only after the save
 ```
 
 ---
