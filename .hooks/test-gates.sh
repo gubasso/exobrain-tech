@@ -540,6 +540,9 @@ example missed two-lines <<'X'
 source_env \
   "$HOME/.config/notes.env"
 X
+example missed after-and <<'X'
+has sops && sops -d s.env > .env && dotenv
+X
 example allowed flake <<'X'
 use flake
 watch_file flake.nix
