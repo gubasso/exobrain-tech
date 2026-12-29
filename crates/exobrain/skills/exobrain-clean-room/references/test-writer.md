@@ -4,7 +4,7 @@ Land the acceptance tests and the static checks of the new repository, before th
 
 ## Reads
 
-- The specs in `_docs/specs/` of the new repository: `SPEC-program/overview.md` first, for the features that exist. Then each spec with its interface contract.
+- The specs in `docs/specs/` of the new repository: `SPEC-program/overview.md` first, for the features that exist. Then each spec with its interface contract.
 - `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
 - The official public documentation and the help text of each outside program that a spec or an interface contract names, for facts only, by general rule 17 of the skill.
 

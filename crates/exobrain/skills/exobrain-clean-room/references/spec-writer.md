@@ -7,7 +7,7 @@ Hold the first conversation with the operator, and turn the source project and i
 This session can also be the runner. The limits of the spec writer then win, by `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "A runner that is also the spec writer".
 
 - Of each landing in the new repository, look only at the commit with its message, the list of the changed files, the results of the checks and the tests, the output of the scan, and the verdict of the reviewer.
-- Open no diff and no file of the new repository outside `_docs/specs/`. That section names the two exceptions and the work that goes to somebody else.
+- Open no diff and no file of the new repository outside `docs/specs/`. That section names the two exceptions and the work that goes to somebody else.
 - A general rule of the host, such as "read the diff before you accept a result", does not widen these limits. The verdict of the reviewer takes the place of that look.
 - If you need a behavior of the new program, ask the build lead or the reviewer for it in the words of the specs. The answer is never a reason for a rule.
 - If you opened code, a test, or the plan by mistake, record its path in `read-log-spec.md`. Open a fresh spec auditor for each rule of that behavior that somebody wrote or changed after the look. Then go on with the other rules.
@@ -16,12 +16,12 @@ This session can also be the runner. The limits of the spec writer then win, by 
 ## Reads
 
 - The source project.
-- The bundle in `_docs/specs/` of the workspace.
+- The bundle in `docs/specs/` of the workspace.
 - The documentation and the help text of each outside program that the product calls. If they do not give a fact, ask the operator.
 
 ## Writes
 
-- The bundle in `_docs/specs/` of the workspace, one part per file:
+- The bundle in `docs/specs/` of the workspace, one part per file:
   - `SPEC-<domain>.md`: the purpose and the requirements of one domain.
   - `SPEC-<domain>/interface-contract.md`: the interface contract of that domain.
   - `SPEC-program.md`: the purpose and the requirements of the whole program.
@@ -58,10 +58,10 @@ The conversation is free. The operator decides live how to go through the featur
 5. Write the contract of a callee before the contracts of its callers. For each outside program that the product calls, add the section `## Outside programs` to the contract, by `spec-bundle.md`, "The facts of an outside program in a contract". `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The facts of an outside program", says when the contract must hold the facts. Such a contract gives no reason, and the reason stands in no file that the build side reads.
 6. Give each feature one row in the feature inventory of the overview, with each of its rule IDs. Every rule ID of the specs is in the inventory.
 7. Show the behavior to the operator with examples, and ask each open question. Correct the specs until the operator accepts them.
-8. Stage the specs with `git add _docs/specs`, because the hooks and the scan read only tracked files. Then run `prek run --all-files`, `sdd verify`, and `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. Rewrite each match in behavior terms until the scan exits 0. Correct each other failure until all three pass.
+8. Stage the specs with `git add docs/specs`, because the hooks and the scan read only tracked files. Then run `prek run --all-files`, `sdd verify`, and `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) docs/specs` in the workspace. Rewrite each match in behavior terms until the scan exits 0. Correct each other failure until all three pass.
    - For a match inside the exact name of another program or of the stack, add an exception instead, by the rule "Allow an exact name". Start the edit only when `git status --short -- deny-list.txt` prints nothing.
    - Commit `deny-list.txt` by path before the specs, because the hook of the spec commit reads only a committed list.
-9. Commit `_docs/specs` and `name-map.md` by path, as the general rules of the skill say. Never commit an open change of the spec auditor. The hooks of the workspace pass on each commit.
+9. Commit `docs/specs` and `name-map.md` by path, as the general rules of the skill say. Never commit an open change of the spec auditor. The hooks of the workspace pass on each commit.
 
 ### A difference on a kept row
 

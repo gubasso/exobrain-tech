@@ -4,7 +4,7 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 
 ## Reads
 
-- The specs in `_docs/specs/` of the new repository: `SPEC-program/overview.md` first, for the goals and the non-goals. Then `SPEC-program.md` and each spec of the slice, each with its interface contract.
+- The specs in `docs/specs/` of the new repository: `SPEC-program/overview.md` first, for the goals and the non-goals. Then `SPEC-program.md` and each spec of the slice, each with its interface contract.
 - The plan of the build, in the folder that the brief names.
 - `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
 - The tests and the code of the new repository.

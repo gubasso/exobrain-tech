@@ -4,7 +4,7 @@ Judge the plan of the build, one slice of the new repository, or the close of th
 
 ## Reads
 
-- For the plan, the bundle in `_docs/specs/` of the workspace, because that copy is the master and exists before the new repository.
+- For the plan, the bundle in `docs/specs/` of the workspace, because that copy is the master and exists before the new repository.
 - For a slice, the specs, the tests, the code, and the docs of the new repository.
 - `SPEC-program/overview.md` of either copy first, for the goals, the non-goals, and the feature inventory. Then each spec with its interface contract.
 - The plan of the build, in the folder that the brief names, and the text of its queue item, where the brief holds one.

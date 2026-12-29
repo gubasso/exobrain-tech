@@ -4,7 +4,7 @@ Hold the second conversation with the operator, write the stack sheet and the pl
 
 ## Reads
 
-- The bundle in `_docs/specs/` of the workspace: `SPEC-program/overview.md` first, for the goals, the non-goals, and the feature inventory. Then each spec with its interface contract.
+- The bundle in `docs/specs/` of the workspace: `SPEC-program/overview.md` first, for the goals, the non-goals, and the feature inventory. Then each spec with its interface contract.
 - `stack-sheet.md` of the workspace, and the exobrain-tech shelves that it links.
 - The specs, the tests, the code, and the docs of the new repository.
 - The `AGENTS.md` in the folder above the plan, where one exists. Open that folder only after the runner says that its scan for the source names printed nothing.
