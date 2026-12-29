@@ -598,7 +598,9 @@ repos:
   # from the home of a user and a call of a secret tool. It reads one line at a
   # time, so it cannot follow a path through two variables or a command over
   # two lines, and it cannot tell help text in a here-document. It also passes
-  # a secret tool after `&&` or `;`, and a tool that it does not know.
+  # a secret tool that is not the first word of the line, of a pipe, of a
+  # substitution, or after `direnv_load`, such as one after `&&`, and a tool
+  # that it does not know.
   # .hooks/test-gates.sh holds the two entries equal and runs the published
   # hook over examples that it builds at run time.
   - repo: local
