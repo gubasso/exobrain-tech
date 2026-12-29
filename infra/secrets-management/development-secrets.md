@@ -43,9 +43,8 @@ If a shared file is missing, direnv prints `referenced <file> does not exist`, a
 A shared secret stands in its own encrypted file, and no loader reads it. For two secrets files, start one wrapper inside another:
 
 ```bash
-cd ~/.config/project-env
-sops exec-env _shared/aws.secrets.env \
-  "sops exec-env <owner>/<repo>.secrets.env '<command>'"
+sops exec-env ~/.config/project-env/_shared/aws.secrets.env \
+  "sops exec-env ~/.config/project-env/<owner>/<repo>.secrets.env '<command>'"
 ```
 
 If both files hold the same name, the command receives the value of the inner file. A single quote inside `<command>` breaks this form, and the calling shell expands a `$` in it, so put a longer command into a script.
@@ -120,7 +119,7 @@ The test ran on 2026-12-29 with sops 3.13.3 and the functions of `direnv stdlib`
 - `sops exec-file` passed a FIFO, and the environment of the command held no value.
 - Exit status 7 of the command passed through.
 - With no key, sops failed with status 128 and did not start the command.
-- With one `sops exec-env` inside another, the command received the values of both files, and the inner file won for a name in both. A single quote inside the command made sops fail before the command started.
+- With one `sops exec-env` inside another, the command received the values of both files, and the inner file won for a name in both. A single quote inside the command made sops fail before the command started. With the full path of both files, the command ran in the folder of the project, and the calling shell stayed there.
 - `source_env` loaded a shared file by its relative path from another working folder, and a later line replaced its value. With a missing shared file, the next lines ran, and under `set -euo pipefail`, which `strict_env` sets, the load stopped.
 - `dotenv_if_exists` loaded a file of plain `NAME=value` lines, and refused a file with a `source_env` line. `source_env_if_exists` loaded that file, and it exported no value that had no `export`.
 
