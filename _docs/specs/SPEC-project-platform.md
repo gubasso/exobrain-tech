@@ -39,14 +39,15 @@
 
 ## Purpose
 
-These rules govern four choices of this checkout:
+These rules govern five choices of a project:
 
 - the systems that its toolchain supports
 - where its tools come from
 - what its git hooks run
 - the boundary between those choices and the knowledge that the library publishes
+- what its environment loader runs and loads, and how a Rust project builds
 
-They bind development and verification here. They do not narrow what a chapter can be about.
+They bind the development and the verification of this checkout. A rule that names a project that follows this canon also binds each such project. These rules do not narrow what a chapter can be about.
 
 ## Requirements
 
@@ -133,7 +134,7 @@ The verification rebuilds every hook environment. It therefore runs once for eac
 
 ### `project-platform:the-host-supplies-the-hook-runner` — The host supplies the git hook runner
 
-The host MUST supply the git hook runner, `prek`, and `flake.nix` MUST NOT hold one. Git runs an installed hook from every shell, with or without the devshell, so the runner belongs beside git. In a devshell, a runner written in Python also exports its own Python on `PYTHONPATH`. That Python shadows the packages of a uv project. `.pre-commit-config.yaml` names the oldest runner that the project accepts with `minimum_prek_version`.
+The host MUST supply the git hook runner, `prek`, and `flake.nix` MUST leave the runner to the host. Git runs an installed hook from every shell, with or without the devshell, so the runner belongs beside git. In a devshell, a runner written in Python also exports its own Python on `PYTHONPATH`. That Python shadows the packages of a uv project. `.pre-commit-config.yaml` names the oldest runner that the project accepts with `minimum_prek_version`.
 
 A line of a flake that installs the runner on a host carries `hook-runner-ok: <reason>`. The hook `no-hook-runner-in-flake`, which this repository publishes in `.pre-commit-hooks.yaml`, enforces the rule line by line in `flake.nix` and under `nix/`. It reads one line at a time. A `with pkgs;` list can span several lines and hold the runner among other items on one line. The hook cannot see the runner there. The chapter that states the general rule is `tools/nix/02-per-project-devshell.md`, "Git hooks".
 
