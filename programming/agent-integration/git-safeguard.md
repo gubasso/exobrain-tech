@@ -60,7 +60,7 @@ The last command overwrites the present file. If that file holds newer work, com
 
 ## Run git inside the jail
 
-A jail limits the files and programs that an agent can reach. Git can start programs that a repository names, so it is [not safe to run git in an untrusted repository](https://git-scm.com/docs/git#_security). A project that a jailed agent can write is such a repository. Run the git commands of the safeguard inside the jail there.
+A jail limits the files and programs that an agent can reach. Git can start programs that a repository names, so it is [not safe to run git in an untrusted repository](https://git-scm.com/docs/git#_security). A project that a jailed agent can write is such a repository. There, each person and program must run git inside the jail, because even a plain `git status` outside it carries the risk.
 
 ## A guardrail, not a security boundary
 
