@@ -4,9 +4,9 @@ This page states how a hook and a deny rule of Claude Code act on a shell comman
 
 ## Version and date
 
-Claude Code 2.1.358 on Linux, tested on 2026-12-28. The documentation pages under the references were read on the same date.
+Claude Code 2.1.358 on Linux, tested on 2026-12-28 and 2026-12-29. The documentation pages under the references were read on 2026-12-28.
 
-Each fact below names its evidence. "The documentation states" marks a fact from the vendor pages. "The test showed" marks a result on that version and date. A later release can change it.
+Each fact below names its evidence. "The documentation states" marks a fact from the vendor pages. "The test showed" marks a result on that version. A later release can change it.
 
 ## The events before a command
 
@@ -49,6 +49,8 @@ The documentation states these answers of a `PreToolUse` hook:
 | `additionalContext`                      | Adds text to the context of Claude, next to the tool result.               |
 
 The JSON fields go inside `hookSpecificOutput`. When several hooks answer, the order is `deny`, `defer`, `ask`, `allow`. A hook that exits 2 also wins over an allow rule.
+
+The test showed that the model does not see the stderr of a hook that exits with 0, 1, 64, or 101. To tell the model something without a block, exit 0 and return `additionalContext`.
 
 ## The event for an injected command
 

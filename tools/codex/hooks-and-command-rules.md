@@ -4,9 +4,9 @@ This page states how a hook and a command rule of Codex act on a shell command b
 
 ## Version and date
 
-codex-cli 0.167.0 on Linux, tested on 2026-12-28. The documentation pages and the source of the tag `rust-v0.167.0` were read on the same date.
+codex-cli 0.167.0 on Linux, tested on 2026-12-28 and 2026-12-29. The documentation pages and the source of the tag `rust-v0.167.0` were read on 2026-12-28.
 
-Each fact below names its evidence. "The documentation states" marks a fact from the vendor pages. "The source shows" marks a fact from the code of the tag. "The test showed" marks a result on that version and date. A later release can change it.
+Each fact below names its evidence. "The documentation states" marks a fact from the vendor pages. "The source shows" marks a fact from the code of the tag. "The test showed" marks a result on that version. A later release can change it.
 
 ## The events before a command
 
@@ -17,7 +17,9 @@ Each fact below names its evidence. "The documentation states" marks a fact from
 | `PreToolUse`        | Before a shell command, a patch, an MCP call, or a local tool | Yes       |
 | `PermissionRequest` | When Codex is about to ask for approval, and never otherwise  | Yes       |
 
-A shell command matches as `Bash`. Codex skips a hook that is new or changed until the user trusts it in `/hooks`. Managed hooks need no such review.
+A shell command matches as `Bash`. Codex skips a hook that is new or changed, such as one with another `timeout`, until the user trusts it in `/hooks`. Managed hooks need no such review.
+
+The test showed that `codex exec` skips an untrusted hook, runs the command, ends with 0, and prints nothing about the hook. The test covers only `approval: never` with `sandbox: danger-full-access`.
 
 ## What the hook reads
 
@@ -43,6 +45,8 @@ The documentation states these answers of a `PreToolUse` hook:
 `permissionDecision`, `updatedInput`, and `additionalContext` go inside `hookSpecificOutput`. A `PermissionRequest` hook answers with a `decision` whose `behavior` is `allow` or `deny`. There, any `deny` wins.
 
 [The source](https://github.com/openai/codex/blob/rust-v0.167.0/codex-rs/hooks/src/events/pre_tool_use.rs) shows that exit 2 with an empty stderr does not block. Codex marks that hook as failed, and the call continues.
+
+The test showed that the model does not see the stderr of a hook that exits with 0 or 1. To tell the model something without a block, exit 0 and return `additionalContext`.
 
 ## Timeout and failure
 
