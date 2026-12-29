@@ -188,6 +188,7 @@ This README keeps the git command mechanics. The day-to-day loop that feeds the 
 - [feature-lifecycle.md](./feature-lifecycle.md): feature-branch lifecycle from creation to merge
 - [feature-lifecycle-git-commands.md](./feature-lifecycle-git-commands.md): companion git commands for each lifecycle phase
 - [rebase-workflow.md](./rebase-workflow.md): rebasing feature branches onto upstream
+- [what-git-can-give-back.md](./what-git-can-give-back.md): what each command loses, how long the reflog and `git gc` keep the rest, and how to get work back
 - [glab-auth.md](./glab-auth.md): checking, fixing, and setting up `glab` authentication (keyring + HTTPS credential helper)
 - [gh-auth.md](./gh-auth.md): checking, fixing, and setting up `gh` authentication (keyring + HTTPS credential helper)
 - [git-annex-through-a-gateway.md](./git-annex-through-a-gateway.md): git-annex against an encrypted storage remote through an rclone gateway that holds the credential and the key
@@ -331,7 +332,6 @@ git add -A #--all
 merge tools:
 
 - https://github.com/samoshkin/vim-mergetool
-  - [Vim universe. Vim as a merge tool](https://www.youtube.com/watch?v=VxpCgQyUXlI)
   - [Github samoshkin/vim-mergetool: Efficient way of using Vim as a Git mergetool](https://www.reddit.com/r/vim/comments/b0jjgw/github_samoshkinvimmergetool_efficient_way_of/)
     - difference between vim-mergetool and fugitive
 
