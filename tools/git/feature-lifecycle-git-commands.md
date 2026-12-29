@@ -157,14 +157,41 @@ Add `--draft` for a draft PR or MR. The request lands by squash merge, so its ti
 
 ## Cleanup
 
-After the PR is merged on the forge, pull the trunk and remove the work-clone.
+After the PR is merged on the forge, pull the trunk, look for work that only the work-clone holds, and remove the work-clone.
 
 ```bash
 # Pull the merged changes into the main repo
 cd ~/Projects/org/repo
 git checkout master
 git pull
+```
 
+`rm -rf` deletes the work-clone with no prompt, and its stashes and unpushed commits go with it. Before you remove it, look for that work:
+
+```bash
+# Uncommitted changes, untracked files (??), and ignored files (!!)
+git -C ~/Projects/org/repo.42-add-auth-module status --short --ignored -uall
+
+# Stashes
+git -C ~/Projects/org/repo.42-add-auth-module stash list
+
+# Commits that no remote branch holds
+git -C ~/Projects/org/repo.42-add-auth-module log --oneline HEAD --branches --not --remotes
+```
+
+If a command prints nothing, the work-clone holds no work of that kind. Without `-uall`, `git status` shows an ignored folder as one line and hides the files in it. Copy out each ignored file that a build cannot make again, such as `.env`.
+
+The last command can list the commits of the merged branch. A squash merge puts a new commit on the trunk, and the forge deletes the remote branch. Once a fetch prunes that branch, no remote branch holds the original commits. Compare the list with the commits of the merged request:
+
+```bash
+gh pr view 42-add-auth-module --json commits --jq '.commits[] | .oid[:7] + " " + .messageHeadline'
+```
+
+A commit in both lists is merged. Save each commit that only the first list holds.
+
+When nothing is left to save, remove the work-clone:
+
+```bash
 # Remove the work-clone
 rm -rf ~/Projects/org/repo.42-add-auth-module
 
@@ -218,7 +245,10 @@ FINISH:
 
 CLEANUP:
   cd <main-repo> && git checkout master && git pull # pull merged changes
-  rm -rf <work-clone>                              # delete work-clone
+  git -C <work-clone> status --short --ignored -uall # look for uncommitted + ignored files
+  git -C <work-clone> stash list                   # look for stashes
+  git -C <work-clone> log --oneline HEAD --branches --not --remotes # look for unpushed commits
+  rm -rf <work-clone>                              # delete work-clone, no prompt
   git branch -D <branch>                           # delete local branch
 ```
 
