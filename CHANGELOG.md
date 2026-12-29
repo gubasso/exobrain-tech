@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0](https://github.com/gubasso/exobrain-tech/compare/v4.0.1...v4.1.0) - 2026-12-29
+
+### Added
+
+- *(exobrain/skill)* offer the direnv loader template
+- *(hooks)* refuse a secret in a committed .envrc
+- *(exobrain/skill)* point to shared values
+- *(exobrain/skill)* add a setup for dev secrets
+
+### Fixed
+
+- *(exobrain/skill)* use docs/ for specs in clean rooms
+- *(exobrain/skill)* keep tests to their own things
+- *(exobrain/skill)* close the comparison file
+- *(exobrain/skill)* compare specs with the source
+- *(exobrain/skill)* keep plain values loaded
+
 ## [4.0.1](https://github.com/gubasso/exobrain-tech/compare/v4.0.0...v4.0.1) - 2026-12-29
 
 ### Fixed
