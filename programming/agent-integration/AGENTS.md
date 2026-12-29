@@ -34,7 +34,7 @@ How a project is built to be discovered, operated, and trusted by a coding agent
 - The agent never discards work that nothing holds, and commits before a discard.
 - A safeguard runs a command, saves and then runs it, or refuses it. A failed save and its own time limit are refusals. A crash of the hook blocks only where the runtime has a setting for it.
 - A save holds changed tracked files, untracked files that git does not ignore, a dropped stash, and the tip of a deleted branch. Ignored files belong to the user.
-- The saves live outside the repository, in a full copy, each with a ref of its own. A shared folder takes a save only if each reader can read the source anyway. The user owns the clean-up.
+- The saves live outside the repository, in a full copy, each with a ref of its own. Saves made outside a jail have a separate folder that no jail shows. A shared folder takes a save only if each reader can read the source anyway. The user owns the clean-up.
 - In a project that a jailed agent can write, git runs inside the jail.
 
 ### Infrastructure operations

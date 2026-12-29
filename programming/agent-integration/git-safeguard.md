@@ -39,6 +39,8 @@ The saves live outside the repository, in the state folder of the program, for e
 - Each project needs a full copy of its git data, because [a store that borrows objects can lose a save](../../tools/git/what-git-can-give-back.md#saves-that-borrow-objects).
 - A project that moves to another folder needs a way to find its saves again.
 
+Saves made inside a jail and saves made outside it live in two separate folders, for example `saves/` and `saves-unjailed/`. No jail shows the second one, because a program outside a jail must not trust files that a jailed agent can change. [Run git inside the jail](#run-git-inside-the-jail) states what a jail is.
+
 A save goes to a shared folder only if each reader can read the source anyway. It records only the name of the command, because an argument can hold a token.
 
 Each save has [a ref of its own](../../tools/git/what-git-can-give-back.md#what-keeps-a-commit-for-good), so `git gc` never removes it. The user owns the clean-up.
