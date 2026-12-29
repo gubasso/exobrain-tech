@@ -1,6 +1,6 @@
 ---
 digest-of: programming/testing
-last-synced: 2026-07-10
+last-synced: 2026-12-28
 token-estimate: 600
 ---
 
@@ -15,6 +15,10 @@ Testing principles, anti-pattern catalog, per-language tool matrix, and output t
 ### Place, Cost, and Kind of a Check
 
 - Before you design a test suite, or add a test, a linter, or a Git hook, read `check-classification.md`. It says where each check runs, what it costs, and how to classify it.
+
+### Fault Trial
+
+- To prove that a test fails without its fix, follow `fault-trial.md`. Commit the fix before you take the old code, keep the index clean, and accept only a failure of the assertion, never a build error.
 
 ### Non-Negotiable Principles
 
