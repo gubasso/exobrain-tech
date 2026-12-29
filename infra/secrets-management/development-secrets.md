@@ -16,6 +16,11 @@ Each project can adopt the practice or leave it, at any time. It needs no given 
 
 The project states which variables it needs, for example in a tracked template with empty values. Each user decides where the values come from. A committed file names no private folder of a user, because another maintainer can manage the values in another way.
 
+As an example, one user keeps two files for each project in `~/.config/project-env/`, where `<repo>` is the name of the repository:
+
+- `<repo>.env` holds plain values, and the loader of that user reads it.
+- `<repo>.secrets.env` holds encrypted secrets, and no loader reads it. A wrapper gives it to one command.
+
 ## Valid designs
 
 ### A wrapper for one command
