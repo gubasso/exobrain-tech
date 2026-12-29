@@ -642,7 +642,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output, and the exit code is 0. Step 21 starts only after that.
 
-21. Open a fresh builder session for the next slice of the plan. The build lead picks the slice, and never one with an open rule. Before the build of each part, a fresh spec-auditor session writes [the refusal table](./comparison-with-the-source.md#the-refusal-table) for that part of the source, with the order "Write the refusal table for `<part>`." The builder reads the specs, the plan, the stack sheet, the tests, and the documentation of [outside programs](./contamination.md#the-facts-of-an-outside-program). It never reads the source.
+21. Open a fresh builder session for the next slice of the plan. The build lead picks the slice, and never one with an open rule. Before the build of each part, the second auditor of step 10 writes [the refusal table](./comparison-with-the-source.md#the-refusal-table) for that part of the source, with the order "Write the refusal table for `<part>`." The builder reads the specs, the plan, the stack sheet, the tests, and the documentation of [outside programs](./contamination.md#the-facts-of-an-outside-program). It never reads the source.
 
     ```text
     You are the builder of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Build the slice <slice>.

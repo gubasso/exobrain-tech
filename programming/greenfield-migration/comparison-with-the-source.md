@@ -21,7 +21,7 @@ A dropped protection that now belongs to the host or to another tool goes into t
 
 ## The refusal table
 
-A row covers a whole feature, so a reader confirms the feature and does not see that a list inside it is short. The second auditor therefore lists each place in the source code that refuses, denies, stops, hides, or asks. The table for a part of the source exists before the build of that part. Each table needs a fresh session that did not open `source-comparison.md` before its own list is complete.
+A row covers a whole feature, so a reader confirms the feature and does not see that a list inside it is short. The second auditor therefore lists each place in the source code that refuses, denies, stops, hides, or asks. The table for a part of the source exists before the build of that part. The same second auditor makes every table, also after the join, because the list comes from the source code. Only the sample needs a reader who never saw the first result.
 
 The tests of the source are a good start, the code decides whether the list is complete, and the list never comes from the parity map. Each entry has the rule ID with a quote from the specs, or the row that names its removal, or the word "none", which is a finding.
 
