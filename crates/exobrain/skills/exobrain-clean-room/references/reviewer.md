@@ -69,10 +69,11 @@ Check out the slice head in the new repository, and run each check from the work
 
 6. List each behavior that the slice adds, with the rule ID that it satisfies, and put the list in the verdict. Read the diff for a command, a flag, an output, a file, a default, and an error that a caller sees. A behavior with no rule ID is a finding, also when the scan prints nothing. A choice of structure traces to the stack sheet. A fact of an outside program, such as the name of its option, needs no rule ID, and the behavior that uses it does.
 7. Confirm each rule of the slice whose `Verify:` line names a reviewer and no command. Name its rule ID in the verdict, with what you confirmed. If the slice passes, add one line per rule to `reviewed-rules.txt`, in the form of `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The reviewed rules", and commit that file by path. If you cannot confirm the rule, the slice fails.
-8. Read the code and the docs of the slice. They match the specs and the interface contracts, they do nothing that the overview names as a non-goal, and they follow the conventions of the stack sheet.
+8. Search the diff and the commits of the slice for a value of the host: a user name, a home path, a host name, or an e-mail address. The author of a commit, the line of a license, and a neutral example are allowed. Give the runner only the verdict.
+9. Read the code and the docs of the slice. They match the specs and the interface contracts, they do nothing that the overview names as a non-goal, and they follow the conventions of the stack sheet.
 
 After the closing slice is merged, run the scan of step 5 once more over the trunk of the new repository.
 
 ### A report of the builder
 
-When the builder reports a wrong rule, a missing fact of an outside program, or a wrong test, read the rule and the test. Return a wrong rule or a missing fact to the spec writer, and a wrong test with a correct rule to the test writer. Describe the gap in the words of the specs. If both are correct, return the report to the builder.
+When the builder reports a wrong rule, a missing fact of an outside program, or a wrong test, read the rule and the test. Return a wrong rule or a missing fact to the spec writer, and a wrong test with a correct rule to the test writer. Send the gap as a question, by `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule". Never say what the program does or what is built. If both are correct, return the report to the builder.

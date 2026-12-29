@@ -16,6 +16,7 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 - `$EXOBRAIN_TECH/programming/greenfield-migration/clean-room-model.md`: the three spaces, the hard premises, the two conversations, and the flow of the work.
 - `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`: what each role reads, writes, and never touches, and the plan of the build.
 - `$EXOBRAIN_TECH/programming/greenfield-migration/runbook.md`: the order of the work, and the step of each role. The runner that it names opens each session.
+- `$EXOBRAIN_TECH/programming/greenfield-migration/comparison-with-the-source.md`: the two auditors, the refusal table, and the verdict.
 - `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`: the source run, the tests of a later slice, and the return path of a wrong rule.
 
 ## Pre-flight
@@ -40,12 +41,12 @@ This skill names each chapter of exobrain-tech as `$EXOBRAIN_TECH/<path>`. Read 
 
 ## General rules
 
-1. Read only what the reference of the role lets the role read. Each other path stays closed for the whole session, even when a tool or a person offers it.
+1. Read only what the reference of the role lets the role read. Each other path stays closed for the whole session, even when a tool or a person offers it. This includes the transcripts of coding agents and a shared memory, by `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "What each role reads, writes, and never touches".
 2. Write only what the reference of the role lets the role write.
 3. Add one line for this session to the read log of your side before the session ends: the date, the role, each path read, each page and each help command of an outside program, and each path written. A role reads, writes, and commits only that log. A line of `read-log-build.md` never names the source. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The read log", gives the form. If the `deny-scan` hook refuses the line, follow "A refused line" there.
 4. The specs say what the program does. The plan says how the build gets there. The plan refers to the specs, and the specs never refer to the plan. When they disagree, the specs win. The folder of the plan holds only the plan of the build. Never open another plan or the queue beside it, because they can name the source.
 5. State every feature and API as a plain feature of the new project, in the new name. Never mark an item as changed, redesigned, new, or kept.
-6. Never copy the deny list, the scan excludes, the rendered commit, the parity map, the name map, `accepted-limits.md`, `reviewed-rules.txt`, or a read log into the new repository. Never land this skill there.
+6. Never copy the deny list, the scan excludes, the rendered commit, the parity map, the name map, `source-comparison.md`, `accepted-limits.md`, `reviewed-rules.txt`, or a read log into the new repository. Never land this skill there.
 7. The specs in the workspace are the master until the workspace is deleted. Never edit the copied specs in the new repository. A wrong rule takes the return path of `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule".
 8. State a finding for another role in the words of the specs. Never name the source in it, except between the two spec roles.
 9. An excluded file of `scan-excludes.txt` stays as its tool rendered it, and an excluded license stays as its official text. If the role must edit one, its line leaves the list first, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".

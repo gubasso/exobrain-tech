@@ -14,7 +14,7 @@ Hold the second conversation with the operator, write the stack sheet and the pl
 
 - `stack-sheet.md` of the workspace, from `$EXOBRAIN_TECH/programming/greenfield-migration/templates/stack-sheet.md`.
 - The plan of the build, in the folder that the runbook names.
-- The text of the queue item of the build, where there is a queue. Give it to the runner, who writes it to the queue.
+- The text of the queue item of the build, where there is a queue. Give it to the runner, who writes it to the queue. Give the runner the steps of the operator for a host test as text too.
 - The line of this session in `read-log-build.md`.
 
 ## Never touches
@@ -40,10 +40,10 @@ Run the part that the brief names. Each conversation is free: the operator asks,
 
 ### The build
 
-1. Pick the next slice of the plan. The slices run one after the other.
+1. Pick the next slice of the plan. A slice with an open rule ID of the last verdict waits. The slices run one after the other.
 2. Do not wait for the operator between two slices. Stop after a slice only when the operator asks for it.
 3. When the operator changes the code or the design, change the plan, and the stack sheet where it states the choice.
-4. When the operator changes the behavior, write the wanted behavior in the words of the specs, and hand it to the spec writer. Change the plan only after the specs changed. `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule", gives the steps.
+4. When the operator changes the behavior, write the wanted behavior in the words of the specs, and hand it to the spec writer. Change the plan only after the specs changed. `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule", gives the steps. Send a gap in a rule as a question by that section, and never say what the program does or what is built.
 5. When the plan disagrees with the specs, correct the plan. When a changed rule needs a new slice, move its rule ID there.
 6. After each change of the plan, ask for a new review of it before the next slice starts.
 

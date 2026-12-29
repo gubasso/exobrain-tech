@@ -15,8 +15,9 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 
 - The columns `Bundle feature`, `Rule ID`, `Test`, and `State` of `parity-map.md` of the workspace. `$EXOBRAIN_TECH/programming/greenfield-migration/templates/parity-map.md` states each one.
 - `deny-list.txt` of the workspace, tuned, each line of `scan-excludes.txt` to add or to remove, and `rendered-commit.txt`. Record a new commit there, for a rendered file or a license, only after the reviewer passed it, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes".
+- `source-comparison.md` of the workspace, by `$EXOBRAIN_TECH/programming/greenfield-migration/comparison-with-the-source.md`.
 - The wrapper of the source run, in the workspace.
-- The line of this session in `read-log-spec.md` of the workspace, for each of the three parts.
+- The line of this session in `read-log-spec.md` of the workspace, for each part.
 
 ## Never touches
 
@@ -29,14 +30,14 @@ Judge the bundle against the source, complete the parity map, tune the deny list
 
 The reviewer can also name a match inside the name of another program, in a slice. The runner can name one in the scaffold or in the rules that it scans. Then add the exception as step 4 of the source run says. The runner can also give you a refused line of `read-log-build.md`. Judge its word by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "A refused line", and never open the log.
 
-The runbook calls the auditor three times: for the audit of the bundle, for the source run after the test writer landed the tests, and for the close of the parity map after the last slice. Run the part that the brief names. The brief can also name a rule that code of the new repository possibly shaped. Then run only the last part below.
+The runbook calls the auditor for five parts: the audit of the bundle, the second reading, the refusal table before the build of each part of the source, the source run after the test writer landed the tests, and the close of the parity map after the last slice. Run the part that the brief names. The brief can also name a rule that a look at the build possibly shaped. Then run only the last part below.
 
 ### The audit
 
 The spec writer can correct the bundle while you read. Judge one commit, and name it.
 
 1. Make sure that `git status --short -- _docs/specs` prints nothing. If it prints a file, wait for the commit of the spec writer. Then hold the output of `git rev-parse HEAD` as the judged commit. After a correction of a bundle that an auditor judged before, take the judged commit of the last verdict, and start at the step that compares the bundle with it.
-2. Make sure that each source feature has a row in `parity-map.md` with a decision. Write the bundle feature and the rule ID of each kept, changed, or added feature, and set `State` to `open`. A feature with no row, no decision, or no bundle feature is a finding for the spec writer. A dropped feature that the bundle still holds is one too.
+2. Make sure that each source feature has a row in `parity-map.md` with a decision. Write the bundle feature and the rule ID of each kept, changed, or added feature, and set `State` to `open`. A feature with no row, no decision, no origin, or no bundle feature is a finding for the spec writer. A dropped feature that the bundle still holds is one too. Then compare each row with the source, by `$EXOBRAIN_TECH/programming/greenfield-migration/comparison-with-the-source.md`: both directions, each origin, and each dropped row. Judge no rule against a row with no origin.
 3. Compare the feature inventory of `SPEC-program/overview.md` with the parity map and with the specs. Each bundle feature has one row there, each rule ID in it exists in a spec, and each rule ID of a spec is in it. A difference is a finding for the spec writer.
 4. Judge each requirement, each interface contract, and the overview on the abstraction level: it states what a caller sees, never how the program works. Never return a fact of an outside program in a contract as implementation detail, unless it says how the source uses the program. For each outside program that a contract names, make sure that the contract holds the facts, or that public documentation exists that the build side can read, by `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The facts of an outside program". A contract that says that it holds every fact must be complete and give no reason. A gap is a finding for the spec writer.
 5. Tune the migration vocabulary of `deny-list.txt`. Delete a word only when it names a real feature of the new project. For a word or a source name inside the exact name of another program or of the stack, keep the entry and add an `allow:` line. `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The deny list", states the format, and "Allow an exact name" states the rule. Judge each exception of the spec writer by that rule, also after each correction. If one breaks it, return the name to the spec writer, and remove the exception after the spec no longer holds the name.
@@ -47,7 +48,7 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
    ```
 
 7. Run `exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) _docs/specs` in the workspace. For a match inside the exact name of another program or of the stack, return to step 5. Each other match is a finding for the spec writer.
-8. Commit `parity-map.md`, `deny-list.txt`, and `scan-excludes.txt` by path, as the general rules of the skill say, right after each edit. Never commit a spec or `name-map.md`. The spec writer writes `parity-map.md` and `deny-list.txt` too, so take turns: start an edit only when `git status --short -- parity-map.md deny-list.txt` prints nothing.
+8. Commit `parity-map.md`, `source-comparison.md`, `deny-list.txt`, and `scan-excludes.txt` by path, as the general rules of the skill say, right after each edit. Never commit a spec or `name-map.md`. The spec writer writes `parity-map.md` and `deny-list.txt` too, so take turns: start an edit only when `git status --short -- parity-map.md deny-list.txt` prints nothing.
 9. Compare the bundle with the judged commit, before the verdict and after each correction:
 
    ```sh
@@ -56,11 +57,19 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
    ```
 
    If both print nothing, the verdict covers the bundle. If the first one prints a file, wait for the commit of the spec writer. If the second one prints a change, judge the change by the steps above, and read each rule that it touches in full. The present commit is then the judged commit. Repeat this step.
-10. Name the judged commit in the verdict.
+10. Name the judged commit in the verdict. Give one verdict for each file, and name each open rule ID.
+
+### The second reading and the refusal table
+
+Take each of these parts only in a fresh session that did not open `source-comparison.md` before its own list is complete. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/comparison-with-the-source.md`, "The refusal table" and "The sample".
+
+1. For the second reading, compare a sample of the rows with the source, with quotes, and write your own list. After the join of step 3, if the first list lacks one of your differences, read all rows.
+2. For the refusal table, list each place in the code of the named part that refuses, denies, stops, hides, or asks. Never take the list from the parity map. Then ask the question of that section for each action of the program.
+3. When your list is complete, join it with `source-comparison.md`, and commit that file by path. Return each finding to the spec writer, and name each open rule ID.
 
 ### The source run
 
-In a repeated run, first judge each new exception of `deny-list.txt` by step 5 of the audit.
+In a repeated run, first judge each new exception of `deny-list.txt` by step 5 of the audit. Then ask of each rule: "Is a detail here that no decision, no source, no common convention, and no measured fact explains?"
 
 1. Read the one setting of the program under test from the stack sheet, such as an environment variable for the binary path.
 2. Write a wrapper of the source program in the workspace, which applies `name-map.md`: each new name maps to its old form. If the source commands live things on the host, such as sessions, services, containers, or remote systems, the wrapper starts it in isolation.
@@ -84,7 +93,7 @@ In a repeated run, first judge each new exception of `deny-list.txt` by step 5 o
 2. Set `State` to `proven` on each row whose tests pass. Each rule of the row whose `Verify:` line names a reviewer and no command also needs its line in `reviewed-rules.txt`. Never confirm such a rule yourself. Leave the way in the `Test` cell as it is, because it speaks of the source and not of the new program.
 3. Report each row that stays `open` with its rule ID. The row starts another slice.
 
-### A rule that code possibly shaped
+### A rule that a look possibly shaped
 
 1. Compare the rule and its interface contract with the source by reading, by `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "A runner that is also the spec writer". For a changed or added feature, compare them with the decision in `parity-map.md`. Never open the code of the new repository for it.
 2. Report a difference to the spec writer, as step 7 of the source run says. If there is none, name the rule ID and the place in the source in the verdict.

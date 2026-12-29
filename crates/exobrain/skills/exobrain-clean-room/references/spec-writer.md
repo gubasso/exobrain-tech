@@ -2,6 +2,17 @@
 
 Hold the first conversation with the operator, and turn the source project and its decisions into the spec bundle of the workspace. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/spec-bundle.md`, with the spec templates that `$EXOBRAIN_TECH/programming/greenfield-migration/templates/README.md` explains.
 
+## A session that is also the runner
+
+This session can also be the runner. The limits of the spec writer then win, by `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "A runner that is also the spec writer".
+
+- Of each landing in the new repository, look only at the commit with its message, the list of the changed files, the results of the checks and the tests, the output of the scan, and the verdict of the reviewer.
+- Open no diff and no file of the new repository outside `_docs/specs/`. That section names the two exceptions and the work that goes to somebody else.
+- A general rule of the host, such as "read the diff before you accept a result", does not widen these limits. The verdict of the reviewer takes the place of that look.
+- If you need a behavior of the new program, ask the build lead or the reviewer for it in the words of the specs. The answer is never a reason for a rule.
+- If you opened code, a test, or the plan by mistake, record its path in `read-log-spec.md`. Open a fresh spec auditor for each rule of that behavior that somebody wrote or changed after the look. Then go on with the other rules.
+- Add a line to `read-log-spec.md` for each part of the work, with each path of the new repository that you opened or wrote.
+
 ## Reads
 
 - The source project.
@@ -23,28 +34,20 @@ Hold the first conversation with the operator, and turn the source project and i
 
 ## Never touches
 
-- The new repository, except as the section "A session that is also the runner" says, and the plan of the build.
+- The new repository, except as "A session that is also the runner" above says, and the plan of the build.
 - `read-log-build.md` of the workspace.
 
 ## Execution
 
+If you take over from another spec writer, work from the rule IDs and the open questions. Never open the report of the auditor, because it can describe the build.
+
 The conversation is free. The operator decides live how to go through the features, and can ask for a grouping. Prescribe no order and no form of answer.
-
-### A session that is also the runner
-
-This session can also be the runner. The limits of the spec writer then win, by `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "A runner that is also the spec writer".
-
-- Of each landing in the new repository, look only at the commit with its message, the list of the changed files, the results of the checks and the tests, the output of the scan, and the verdict of the reviewer.
-- Open no diff and no file of the new repository outside `_docs/specs/`. That section names the two exceptions and the work that goes to somebody else.
-- If you need a behavior of the new program, ask the build lead or the reviewer for it in the words of the specs.
-- If you opened code by mistake, record its path in `read-log-spec.md`, and open a fresh spec auditor for each rule of a behavior that you saw. Then go on with the other rules.
-- Add a line to `read-log-spec.md` for each part of the work, with each path of the new repository that you opened or wrote.
 
 ### The inventory
 
 1. Read `parity-map.md` first. A decision that it holds is made, and the conversation continues from there.
 2. Inventory the features of the source at the public API line: commands, flags, exit codes, file formats, configuration keys, environment variables, machine output, and error codes. `spec-bundle.md`, "The public API line", states where behavior ends. List each feature in plain words, as a row with the decision `undecided`.
-3. Ask the operator what to keep, change, drop, or add. Save each decision in `parity-map.md` when the operator makes it, and commit that file by path. The spec auditor writes the same file, so take turns: start an edit only when `git status --short -- parity-map.md` prints nothing.
+3. Ask the operator what to keep, change, drop, or add. Name the difference from the source in the question. Right after the answer, save the decision with its origin in `parity-map.md`, by the template, and commit that file by path. An "approve all" at the end is no origin. The spec auditor writes the same file, so take turns: start an edit only when `git status --short -- parity-map.md` prints nothing.
 
 ### The specs
 
@@ -71,4 +74,4 @@ The spec auditor can report a rule of a kept feature that differs from the sourc
 
 ### A wrong rule
 
-The source run or the build can return a wrong rule, or a missing fact of an outside program, at any time before the workspace is deleted. Fix it in the workspace, never in the new repository, and repeat steps 8 and 9 of the specs. If a feature or a rule ID is new or gone, update the feature inventory of the overview in the same commit. A change of behavior that the operator wants also arrives here, from the build lead. Record its decision in `parity-map.md` first. The runner then copies the specs again. `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule", states the steps that follow.
+The source run or the build can return a wrong rule, or a missing fact of an outside program, at any time before the workspace is deleted. Fix it in the workspace, never in the new repository, and repeat steps 8 and 9 of the specs. If a feature or a rule ID is new or gone, update the feature inventory of the overview in the same commit. A change of behavior that the operator wants also arrives here, from the build lead. Record its decision in `parity-map.md`, in the same commit as the rule. Answer a gap from the source, a decision of the operator, or a common convention, never from what the program does already. Name the gap by its rule ID in the read log. The runner then copies the specs again. `$EXOBRAIN_TECH/programming/greenfield-migration/tests-and-the-source-run.md`, "The return path of a wrong rule", states the steps that follow.
