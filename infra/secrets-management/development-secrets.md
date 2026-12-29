@@ -36,7 +36,7 @@ source_env ../_shared/aws.env
 export AWS_REGION=eu-west-1
 ```
 
-The path is relative to the file that holds the line. The later line wins, so a project can replace a shared value. The loader must run the value file with `source_env` too, because `dotenv` refuses such a line.
+The path is relative to the file that holds the line. The later line wins, so a project can replace a shared value. The loader must read the value file with `source_env` or [`source_env_if_exists`](https://github.com/direnv/direnv/blob/master/man/direnv-stdlib.1.md#source_env_if_exists-filename), which run it as shell code. `dotenv` and `dotenv_if_exists` read `NAME=value` lines and refuse a `source_env` line.
 
 If a shared file is missing, direnv prints `referenced <file> does not exist`, and the next lines still run. With [`strict_env = true`](https://github.com/direnv/direnv/blob/master/man/direnv.toml.1.md#strict_env), the load stops there. direnv does not watch a missing file, so a file that appears later loads after `direnv reload`.
 
@@ -122,5 +122,6 @@ The test ran on 2026-12-29 with sops 3.13.3 and the functions of `direnv stdlib`
 - With no key, sops failed with status 128 and did not start the command.
 - With one `sops exec-env` inside another, the command received the values of both files, and the inner file won for a name in both. A single quote inside the command made sops fail before the command started.
 - `source_env` loaded a shared file by its relative path from another working folder, and a later line replaced its value. With a missing shared file, the next lines ran, and under `set -euo pipefail`, which `strict_env` sets, the load stopped.
+- `dotenv_if_exists` loaded a file of plain `NAME=value` lines, and refused a file with a `source_env` line. `source_env_if_exists` loaded that file, and it exported no value that had no `export`.
 
 Every other statement about a tool comes from its documentation.
