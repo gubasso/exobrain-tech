@@ -20,6 +20,17 @@ master          ← the trunk: the only permanent branch, always releasable
 - Every commit on `master` compiles, passes tests, and can be released.
 - The trunk is written through squash-merged pull requests only, so one pull request is one commit.
 
+### Is a pushed branch still yours to rebase?
+
+The common guides disagree:
+
+- [GitHub](https://docs.github.com/en/get-started/using-git/about-git-rebase) calls it bad practice to rebase commits that you already pushed.
+- [Atlassian](https://www.atlassian.com/git/tutorials/merging-vs-rebasing) allows it on a private branch, and stops at the pull request, because other people then look at the commits.
+- [Pro Git](https://git-scm.com/book/en/v2/Git-Branching-Rebasing) allows it while nobody else based commits on yours. Its closing advice is stricter: never rebase what you pushed.
+- [GitLab](https://docs.gitlab.com/topics/git/git_rebase/) documents the force push after such a rebase, and advises against it on a shared branch.
+
+This page follows the Pro Git condition. Rebase your own topic branch, pushed or not, also while its pull request is open. Never rebase the trunk or a branch that another person builds on. The harm of a rebase falls on people who hold the old commits, and nobody else builds on a short-lived branch with one author. The squash merge then replaces its commits with one new commit.
+
 ---
 
 ## The Workflow
@@ -118,6 +129,14 @@ Result: 2 clean commits instead of 3.
 
 Save and close the editor. Git replays the commits with your changes.
 
+To fix an earlier commit, record the fix as a `fixup!` commit. `--autosquash` then folds it into its target, with no editor when you leave out `-i`:
+
+```bash
+git add <file>
+git commit --fixup=<commit>
+git rebase --autosquash origin/master
+```
+
 **Interactive rebase cheat sheet:**
 
 ```text
@@ -166,6 +185,16 @@ Bring your branch up to date with `master` without creating merge commits.
 git fetch origin
 git rebase origin/master
 ```
+
+`git pull --rebase origin master` does both in one command.
+
+The reflog keeps the old tip for a limited time. To keep it for longer, save it before the rebase:
+
+```bash
+git update-ref refs/saved/feat/auth feat/auth ''
+```
+
+The empty last argument makes git refuse when a save of that name exists. Then choose another name, such as `refs/saved/feat/auth-2`. GitLab uses a backup branch for this. With `--update-refs` or `rebase.updateRefs=true`, a rebase moves such a branch along with yours, so [the save lives outside `refs/heads/`](./what-git-can-give-back.md#what-keeps-a-commit-for-good).
 
 What happens internally:
 
@@ -220,18 +249,30 @@ git rebase --abort        # restore the branch, drop the conflict solutions
 
 A solution that `git rebase --continue` already committed leaves the branch too. Its commit stays in `git reflog` until git expires the entry.
 
+Two other commands leave the conflict:
+
+- `git rebase --skip` drops the commit that conflicts from the branch, and your solution with it. Use it only when the trunk already holds that change.
+- `git rebase --quit` ends the rebase and keeps the files as they are. The branch stays at its old tip, and `HEAD` stays detached at the last replayed commit.
+
 ### 7. Force-push your rebased branch
 
 Rebase rewrites commit hashes (F became F', H became H'). The remote still has the old hashes, so a normal push is rejected.
 
 ```bash
-git push origin feat/auth --force-with-lease
+git push --force-with-lease --force-if-includes origin feat/auth
 ```
 
-Why `--force-with-lease` instead of `--force`:
+Use it only on your own topic branch, never on the trunk or a shared branch.
 
-- `--force` overwrites the remote unconditionally
-- `--force-with-lease` checks that nobody else pushed to your branch since your last fetch — if they did, it fails safely instead of destroying their work
+What each option does ([git push](https://git-scm.com/docs/git-push)):
+
+- `--force` overwrites the remote unconditionally.
+- `--force-with-lease` stops when the remote branch is not where your last fetch saw it. A fetch in the background, such as the one of an editor, defeats it. The fetch moves `origin/feat/auth` to a commit that you never looked at, and the lease then passes.
+- `--force-if-includes` closes that gap. It stops when your branch never included the commit that `origin/feat/auth` names.
+
+`--force-with-lease` alone stays valid where nothing fetches in the background.
+
+`--force` or `-f` on the same line turns off the checks of the lease, so never combine them. `--force-if-includes` does nothing without `--force-with-lease`, or with a lease that names a commit, as in `--force-with-lease=<branch>:<commit>`.
 
 ### 8. Open a Pull Request
 
@@ -264,7 +305,7 @@ git pull origin master
 git branch -D feat/auth
 ```
 
-`-D` rather than `-d`: after a squash merge the branch's own commits are not ancestors of the trunk, so git does not consider it merged and `-d` refuses it.
+`-D` deletes the branch with no look at its merge. [Cleanup](./feature-lifecycle.md#cleanup) states why `-d` refuses here, and what to do before `-D`.
 
 ---
 
@@ -365,7 +406,7 @@ LAND (after PR approval):
 
 CLEANUP:
   git checkout master && git pull origin master
-  git branch -D feat/my-thing
+  git branch -D feat/my-thing   # prove the merge or save the tip first
 ```
 
 ---
@@ -504,7 +545,7 @@ No merge commits. Clean `git log`.
 
 ### Undo a bad rebase
 
-`reflog` records every position HEAD was at, including before the rebase started.
+`reflog` records every position HEAD was at, including before the rebase started. [What Git Can Give Back](./what-git-can-give-back.md#what-git-keeps-and-for-how-long) states how long an entry stays, and when the reflog does not help.
 
 `git reset --hard` deletes the uncommitted changes of tracked files, staged or not, with no prompt. The reflog does not hold them. Run `git status` first. If it lists changes, run `git stash push -u`, and run `git stash pop` after the reset. Stash before you read the reflog, because the stash adds an entry and shifts the index.
 
@@ -536,6 +577,13 @@ git rebase --onto master old-feat-a-tip feat/b
 ```
 
 Where `old-feat-a-tip` is the SHA of the last commit of `feat/a` _before_ it was rebased. Without `--onto`, `feat/b` will still point to the old `feat/a` commits.
+
+To move the whole stack in one rebase, start from its top branch. `--update-refs` moves each lower branch that points to a rebased commit, except one that a worktree has checked out:
+
+```bash
+git switch feat/b
+git rebase --update-refs origin/master
+```
 
 Stacking is a cost, not a feature: two branches that must land in order keep work off the trunk for longer than one short-lived branch should live. Prefer splitting the work so each piece lands on its own.
 
