@@ -23,6 +23,8 @@ As an example, one user keeps two files for each project in `~/.config/project-e
 - `<owner>/<repo>.env` holds plain values, and the loader of that user reads it.
 - `<owner>/<repo>.secrets.env` holds encrypted secrets, and no loader reads it. A wrapper gives it to one command.
 
+[The template for direnv and sops](./templates/direnv-sops/README.md) is one working setup of this kind, with a loader that picks the file by project.
+
 ### Values that several projects use
 
 The same user keeps a value that several projects use in a shared file. The value file of a project names each shared file that it wants, and nothing loads the shared folder automatically. This is part of the example, not a rule.

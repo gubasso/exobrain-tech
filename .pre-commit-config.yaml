@@ -487,6 +487,25 @@ repos:
         files: '^(programming/project-bootstrap/(03-local-dev-environment\.md|examples/)|\.hooks/rust-envrc-example\.sh$)'
         pass_filenames: false
 
+  # --- The direnvrc template (pre-commit, local) ---
+  #
+  # infra/secrets-management/templates/direnv-sops/ ships a loader that a user
+  # copies into direnvrc (ADR-executable-artifacts-in-the-library). The
+  # shipped-scripts gate lints and formats it. This gate runs it with the
+  # functions of the host direnv, a throwaway home, and fake values. The group
+  # `local-only` keeps it out of CI, because a CI runner has no direnv: the
+  # host supplies that tool, and CI enters the devshell without it.
+  - repo: local
+    hooks:
+      # owner: host (host-tool) a script of this repository that calls the direnv of the host.
+      - id: direnvrc-template
+        name: the direnvrc template picks the file of each project
+        entry: .hooks/direnvrc-template.sh
+        language: system
+        groups: [local-only]
+        files: '^(infra/secrets-management/templates/direnv-sops/|\.hooks/direnvrc-template\.sh$)'
+        pass_filenames: false
+
   # --- The reference hook sets (pre-commit, local) ---
   #
   # The sets of programming/project-bootstrap/hook-sets/ are prek

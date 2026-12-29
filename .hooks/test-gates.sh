@@ -280,6 +280,30 @@ cp "$root/programming/project-bootstrap/examples/rust.envrc" \
 rm "$r/programming/project-bootstrap/04-quality-gates.md"
 reject "rust-envrc-example" "$rust_envrc" "$r"
 
+# --- direnvrc-template --------------------------------------------------------
+#
+# A loader that takes $PWD for the path of the project fails, and so does one
+# that loads the file of a project whose name ends in .secrets. The gate calls
+# the direnv of the host, which a CI runner lacks, so its hook is local-only
+# and these controls run where direnv is.
+if command -v direnv > /dev/null; then
+  direnvrc=$root/.hooks/direnvrc-template.sh
+  d="$work/direnvrc"
+  template=infra/secrets-management/templates/direnv-sops/direnvrc.sh
+  mkdir -p "$d/${template%/*}"
+  cp "$root/$template" "$d/$template"
+  accept "direnvrc-template" "$direnvrc" "$d"
+  # The dollar signs belong to the text of the loader.
+  # shellcheck disable=SC2016
+  sed 's|^_load_project_env "${2:-}"$|_load_project_env "$PWD/.envrc"|' \
+    "$root/$template" > "$d/$template"
+  reject "direnvrc-template (the loader reads \$PWD)" "$direnvrc" "$d"
+  sed 's| && $_part != \*\.secrets ]]| ]]|' "$root/$template" > "$d/$template"
+  reject "direnvrc-template (the loader takes a .secrets name)" "$direnvrc" "$d"
+else
+  echo "test-gates: no direnv here, so the direnvrc-template controls did not run"
+fi
+
 # --- spec-templates -----------------------------------------------------------
 #
 # The gate judges the template folder that its argument names. Two hooks hold
