@@ -48,40 +48,36 @@ Let me know if you need further clarification or assistance!
 
 To revert a single file to a previous commit in Git, follow these steps:
 
-1. **Identify the commit** you want to revert to: You need to find the commit hash for the commit where the file was in the state you want to revert to. You can use:
+1. Find the hash of the commit that holds the version of the file you want:
 
-```bash
-git log -- [file_name]
-```
+   ```bash
+   git log -- [file_name]
+   ```
 
-This will show the history of that specific file, and you can find the commit hash from here.
+2. Look for uncommitted work in the file. `git checkout [commit_hash] -- [file_name]` overwrites that work with no prompt. If this command prints a line, commit or copy the work first:
 
-1. **Checkout the file from the specific commit** : Once you have the commit hash, you can checkout the file from that commit using:
+   ```bash
+   git status --short --ignored -- [file_name]
+   ```
 
-```bash
-git checkout [commit_hash] -- [file_name]
-```
+3. Take the file from that commit. The command replaces the file in the working directory and stages it, so no `git add` is necessary:
 
-This command will replace your working directory's version of the file with the version from the specified commit. However, it won't automatically stage the file.
+   ```bash
+   git checkout [commit_hash] -- [file_name]
+   ```
 
-1. **Stage the file** : If you want to commit this change, you'll need to stage it:
+4. Commit the change:
 
-```bash
-git add [file_name]
-```
-
-1. **Commit the change** : Finally, commit the change to the file:
-
-```bash
-git commit -m "Revert [file_name] to a previous version from [commit_hash]"
-```
+   ```bash
+   git commit -m "Revert [file_name] to a previous version from [commit_hash]"
+   ```
 
 ### Summary of Commands
 
 ```bash
 git log -- [file_name]
+git status --short --ignored -- [file_name]
 git checkout [commit_hash] -- [file_name]
-git add [file_name]
 git commit -m "Revert [file_name] to a previous version from [commit_hash]"
 ```
 
