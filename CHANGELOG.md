@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.1](https://github.com/gubasso/exobrain-tech/compare/v4.0.0...v4.0.1) - 2026-12-29
+
+### Fixed
+
+- *(greenfield-migration)* settle a refused log line
+- *(greenfield-migration)* allow names that hold a source name
+- *(greenfield-migration)* settle code opened by mistake
+- *(greenfield-migration)* limit a runner that writes specs
+
 ## [4.0.0](https://github.com/gubasso/exobrain-tech/compare/v3.0.0...v4.0.0) - 2026-12-28
 
 ### Added
