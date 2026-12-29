@@ -94,12 +94,12 @@ A fault trial puts the old code back for one test run. The test must fail on the
 
 ## When the old version does not fit
 
-| Case                                                                    | What to do                                                                                                                                                              |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The fix adds a file and changes a file that uses it                     | Restore only the changed file in step 4. The new file stays, and the old code does not call it.                                                                         |
-| The old code must run without the new file                              | Name both files in steps 4 and 7. Step 4 removes the new file, because the old commit does not have it, and the status shows `D`. Step 7 brings it back from the index. |
-| The fix is only a new file, or the test is in the same file as the code | The old version gives a missing import or no test. In place of step 4, edit the committed file by hand and put the fault in. Step 7 removes the edit.                   |
-| The fix deletes or renames a file                                       | Step 4 brings the old path back as an untracked file, and the status shows `??`. In place of step 7, delete that path by its name. Restore the other files as usual.    |
+| Case                                                                    | What to do                                                                                                                                                                                   |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The fix adds a file and changes a file that uses it                     | Restore only the changed file in step 4. The new file stays, and the old code does not call it.                                                                                              |
+| The old code must run without the new file                              | Name both files in steps 4 and 7. Step 4 removes the new file, because the old commit does not have it, and the status shows `D` in the second column. Step 7 brings it back from the index. |
+| The fix is only a new file, or the test is in the same file as the code | The old version gives a missing import or no test. In place of step 4, edit the committed file by hand and put the fault in. Step 7 removes the edit.                                        |
+| The fix deletes or renames a file                                       | Step 4 brings the old path back as an untracked file, and the status shows `??`. In place of step 7, delete that path by its name. Restore the other files as usual.                         |
 
 ## When another way is better
 
