@@ -520,6 +520,18 @@ X
 example refused pipe <<'X'
 eval "$(cat notes.yaml | sops -d --input-type yaml /dev/stdin)"
 X
+example refused direnv-load-op <<'X'
+direnv_load op run -- direnv dump
+X
+example refused direnv-load-sops <<'X'
+direnv_load sops exec-env notes.yaml 'direnv dump'
+X
+example refused source-process <<'X'
+source <(sops -d notes.yaml)
+X
+example refused dotenv-process <<'X'
+dotenv <(sops -d notes.yaml)
+X
 example missed two-variables <<'X'
 dir=$HOME/.config
 source_env "$dir/notes/values.env"
@@ -537,8 +549,20 @@ example allowed cache <<'X'
 export CACHE_DIR=$HOME/.cache/notes
 PATH_add "$HOME/.cargo/bin"
 X
+example allowed pyenv <<'X'
+export PYENV_ROOT=$HOME/.pyenv
+X
+example allowed rbenv <<'X'
+export RBENV_ROOT=$HOME/.rbenv
+X
+example allowed dot-venv <<'X'
+export VENV=$HOME/.venv
+X
 example allowed venv <<'X'
 export VENV=$HOME/.venvs/env
+X
+example allowed direnv-load-nix <<'X'
+direnv_load nix develop
 X
 example allowed has <<'X'
 has sops || log_error "install sops, then run: sops exec-env"

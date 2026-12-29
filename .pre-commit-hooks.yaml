@@ -20,7 +20,7 @@
   description: project-platform:a-loader-loads-no-secret
   language: pygrep
   files: '(^|/)\.envrc$'
-  entry: '^(?!\s*#)(?:.*?(?:^|[\s;&|(])(?:source|\.|source_env|source_env_if_exists|dotenv|dotenv_if_exists|watch_file|watch_dir)\s+["'']?(?:~|\$\{?HOME\b|\$\{?XDG_\w+|/(?:home|root|Users)/)|\s*(?:export\s+)?\w+=["'']?(?:~|\$\{?HOME\b|\$\{?XDG_\w+|/(?:home|root|Users)/)\S*\.env["'']?\s*$|.*(?:\$\(|`|\|\s*|^\s*)(?:sops|age|rage|op|fnox|secretspec|varlock|aws-vault|teller|pass|gopass|bw|rbw|vault|bao|secret-tool)\s+(?!=)|.*\$\(\s*(?:gh auth token|gcloud auth print|(?:cat|grep|sed|jq|head)\s[^)]*(?:~|\$\{?HOME\b|\$\{?XDG_\w+|/(?:home|root|Users)/))|\s*use\s+(?:sops|age|rage|op|fnox|secretspec|varlock|aws-vault|teller|pass|gopass|bw|rbw|vault|bao|secret-tool)\b)'
+  entry: '^(?!\s*#)(?:.*?(?:^|[\s;&|(])(?:source|\.|source_env|source_env_if_exists|dotenv|dotenv_if_exists|watch_file|watch_dir)\s+["'']?(?:~|\$\{?HOME\b|\$\{?XDG_\w+|/(?:home|root|Users)/)|\s*(?:export\s+)?\w+=["'']?(?:~|\$\{?HOME\b|\$\{?XDG_\w+|/(?:home|root|Users)/)\S*\.env["'']?\s*$|.*(?:[$<]\(|`|\|\s*|^\s*|\bdirenv_load\s+)(?:sops|age|rage|op|fnox|secretspec|varlock|aws-vault|teller|pass|gopass|bw|rbw|vault|bao|secret-tool)\s+(?!=)|.*\$\(\s*(?:gh auth token|gcloud auth print|(?:cat|grep|sed|jq|head)\s[^)]*(?:~|\$\{?HOME\b|\$\{?XDG_\w+|/(?:home|root|Users)/))|\s*use\s+(?:sops|age|rage|op|fnox|secretspec|varlock|aws-vault|teller|pass|gopass|bw|rbw|vault|bao|secret-tool)\b)'
 - id: host-requirements
   name: host-requirements.toml parses
   description: project-platform:host-requirements-list-the-host-tools
