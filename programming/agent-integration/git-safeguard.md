@@ -31,11 +31,11 @@ Never discard work that nothing holds. Commit before a discard. This rule holds 
 
 ## The three answers to a command
 
-| Answer                 | When                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| Run it                 | The command loses nothing, or git keeps what it replaces, as after an amend           |
-| Save, then run it      | The command discards work that a save can hold                                        |
-| Refuse it, and say why | A save cannot hold the loss, the save failed, or the command rewrites a shared branch |
+| Answer                 | When                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Run it                 | The command loses nothing, or git keeps what it replaces, as after an amend                                            |
+| Save, then run it      | The command discards work that a save can hold                                                                         |
+| Refuse it, and say why | The save failed, the command deletes an unsaved file that looks like a secret, or the command rewrites a shared branch |
 
 A list of forbidden commands alone is worse in both directions. It stops safe work, and a script or an alias passes it.
 
