@@ -22,6 +22,8 @@ A file inside the checkout is the wrong place, because an agent that can write t
 
 A secret never goes into the environment that a loader fills. It goes only to the one command that needs it, as [Development secrets](../../infra/secrets-management/development-secrets.md) states. A coding agent reaches a credentialed service through a [credential gateway](../agent-integration/credential-gateways.md).
 
+The rule is `project-platform:a-loader-loads-no-secret`.
+
 ## Who owns each dependency
 
 A tool is installed where it is used, no more and no less. A project that uses it holds it as a dev dependency. A host tool that uses it needs it on the host. A tool with both uses is installed in both places, and each copy serves its own use. For example, a project pins `sdd` for its documentation hooks, and the `exobrain-clean-room` skill of the host tool `exobrain` runs the `sdd` of the host. The two copies can differ in version. A project never takes the host copy of a tool that it pins.

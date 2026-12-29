@@ -31,6 +31,8 @@
     - [Scenario: A project keeps a second lock for its tools](#scenario-a-project-keeps-a-second-lock-for-its-tools)
   - [`project-platform:a-rust-project-builds-through-the-host-compile-cache` — A Rust project builds through the compile cache of the host](#project-platforma-rust-project-builds-through-the-host-compile-cache--a-rust-project-builds-through-the-compile-cache-of-the-host)
     - [Scenario: CI builds a Rust project](#scenario-ci-builds-a-rust-project)
+  - [`project-platform:a-loader-loads-no-secret` — An environment loader loads no secret](#project-platforma-loader-loads-no-secret--an-environment-loader-loads-no-secret)
+    - [Scenario: A deploy needs a token](#scenario-a-deploy-needs-a-token)
 - [Unenforced](#unenforced)
 
 <!--TOC-->
@@ -306,6 +308,20 @@ A Rust project that follows this canon MUST build through kache, the compile cac
 
 Verify: `just test-rust-envrc`
 
+### `project-platform:a-loader-loads-no-secret` — An environment loader loads no secret
+
+Where a project that follows this canon has an environment loader, its committed configuration MUST load tools and plain values only, never a secret.
+
+The rule covers only the committed configuration, because a project cannot bind the loader of a user. `infra/secrets-management/development-secrets.md` and the section "Developer-specific values" of `programming/project-bootstrap/03-local-dev-environment.md` state the convention.
+
+#### Scenario: A deploy needs a token
+
+- GIVEN a project whose `.envrc` loads its devshell, and a deploy command that needs a token
+- WHEN a change adds a line to `.envrc` that decrypts the token and exports it
+- THEN the change is refused, because every program from that shell receives the token, and a wrapper gives it to the deploy alone
+
+Verify: reviewer confirms the committed loader configuration loads no secret
+
 ## Unenforced
 
 No command decides these rules, or a command decides only part of each. A reviewer confirms the rest.
@@ -314,3 +330,4 @@ No command decides these rules, or a command decides only part of each. A review
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `project-platform:library-topics-stay-platform-neutral`    | The chapter states no operating system as a universal requirement                                              |
 | `project-platform:a-flake-project-runs-the-outdated-check` | The `.envrc` of each flake project runs `exobrain outdated`, and its `host-requirements.toml` lists `exobrain` |
+| `project-platform:a-loader-loads-no-secret`                | The committed configuration of the environment loader loads tools and plain values only, and no secret         |

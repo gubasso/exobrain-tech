@@ -10,7 +10,9 @@ The reason is inheritance. Each program that starts from a shell receives the en
 
 The practice forbids one thing: the secret in the environment of the shell. The environment of the one started command is allowed, and a wrapper such as `sops exec-env` puts the secret there. A fetch at the time of use needs no variable at all, so it is the stricter form.
 
-Each project can adopt the practice or leave it, at any time. It needs no given loader, secret tool, or agent.
+The practice binds the committed configuration of each project that follows this canon and has a loader. The wrapper, the secret tool, and the loader stay a free choice. A user keeps the same practice in a loader of their own, outside the committed files.
+
+The rule is `project-platform:a-loader-loads-no-secret`.
 
 ## What the project commits
 
