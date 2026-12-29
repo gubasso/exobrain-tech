@@ -78,7 +78,7 @@ Owner: [Credential gateways](./credential-gateways.md)
 
 - [ ] The instruction file says to commit before a discard.
 - [ ] A failed save and the safeguard's own time limit each refuse the command with a reason.
-- [ ] The hook has the setting that makes its failure block, where the runtime has one.
+- [ ] The documentation says what happens to a command when the hook itself fails.
 - [ ] Each save has its own ref in a full copy, outside the repository.
 - [ ] Each reader of a shared folder can read the source of each save in it.
 - [ ] Git runs inside the jail in a project that a jailed agent can write.
