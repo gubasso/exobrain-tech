@@ -61,7 +61,7 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
 
 ### The second reading and the refusal table
 
-Take each of these parts only in a fresh session that did not open `source-comparison.md` before its own list is complete. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/comparison-with-the-source.md`, "The refusal table" and "The sample".
+Take the second reading only in a session that never saw the result of the first auditor. The same session makes each refusal table, also after the join. Follow `$EXOBRAIN_TECH/programming/greenfield-migration/comparison-with-the-source.md`, "The refusal table" and "The sample".
 
 1. For the second reading, compare a sample of the rows with the source, with quotes, and write your own list. After the join of step 3, if the first list lacks one of your differences, read all rows.
 2. For the refusal table, list each place in the code of the named part that refuses, denies, stops, hides, or asks. Never take the list from the parity map. Then ask the question of that section for each action of the program.

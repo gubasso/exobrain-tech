@@ -20,7 +20,7 @@ Hold the second conversation with the operator, write the stack sheet and the pl
 ## Never touches
 
 - The source project: never read it, never search for it, and never run it to learn its behavior.
-- `accepted-limits.md` of the workspace, where one exists.
+- `accepted-limits.md` and `source-comparison.md` of the workspace, where they exist.
 - `read-log-spec.md` of the workspace. It names the source.
 - The parity map, the name map, the deny list, the scan excludes, and the rendered commit of the workspace.
 - The specs, the tests, and the code of the new repository.

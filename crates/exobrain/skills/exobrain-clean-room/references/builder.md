@@ -18,7 +18,7 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 ## Never touches
 
 - The source project: never read it, never search for it, and never run it to learn its behavior.
-- `accepted-limits.md` of the workspace, where one exists.
+- `accepted-limits.md` and `source-comparison.md` of the workspace, where they exist.
 - `read-log-spec.md` of the workspace. It names the source.
 - The workspace, except `stack-sheet.md` and `read-log-build.md`.
 - The test folder of the new repository, except to restore it to the slice base.

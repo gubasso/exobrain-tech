@@ -19,7 +19,7 @@ Judge the plan of the build, one slice of the new repository, or the close of th
 ## Never touches
 
 - The source project.
-- `accepted-limits.md` of the workspace, where one exists.
+- `accepted-limits.md` and `source-comparison.md` of the workspace, where they exist.
 - `read-log-spec.md` of the workspace. It names the source.
 - The other plans beside the plan of the build, and the queue. They can name the source.
 - Every file that it judges: the reviewer changes no spec, no plan, no test, and no code.
