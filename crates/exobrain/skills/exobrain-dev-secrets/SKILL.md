@@ -14,6 +14,7 @@ Help the user land one practice: an environment loader loads tools and plain val
 Read each source at the tag `v<version>`, where `<version>` comes from `exobrain --version`, and never at another revision. With a checkout, run `git -C "$EXOBRAIN_TECH" show <tag>:<path>`. Otherwise run `gh api "repos/gubasso/exobrain-tech/contents/<path>?ref=<tag>" -H 'Accept: application/vnd.github.raw'`.
 
 - `$EXOBRAIN_TECH/infra/secrets-management/development-secrets.md`: the owner page. It holds the practice, the designs, the tools with their command forms, and an example of a layout.
+- `$EXOBRAIN_TECH/infra/secrets-management/templates/direnv-sops/README.md`: one setup for direnv and sops. Its `direnvrc.sh`, in the same folder, picks the file of plain values by project.
 - `$EXOBRAIN_TECH/programming/agent-integration/credential-gateways.md`: how a coding agent reaches a service that needs a credential.
 
 Read the owner page first. If the tag does not hold it, stop, and tell the user: "The release <tag> of exobrain-tech has no page development-secrets.md, so this skill has no source to follow. It needs a newer release of the exobrain CLI." Never read the page at another revision or from memory instead.

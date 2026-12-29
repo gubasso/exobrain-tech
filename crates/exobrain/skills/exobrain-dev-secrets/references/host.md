@@ -8,14 +8,16 @@
 
 2. Ask for three choices. Recommend what the user already has.
    - The place for personal values. The user decides the folder and the file names, and the owner page shows one example. It lies outside each checkout and outside `/nix/store/`, which [every user of the system can read](https://nix.dev/manual/nix/latest/store/secrets).
-   - The loader for plain values: none, the present loader of the user, or one line in the `direnvrc` of the user.
+   - The loader for plain values: none, the present loader of the user, one line in the `direnvrc` of the user, or the loader of the template for direnv and sops.
    - The secret tool, from the table of the owner page, with its limit.
 3. Create the place: `mkdir -p -m 700 <folder>`. The user creates the files in it.
 4. Set up the loader. direnv loads [`direnvrc` before every `.envrc`](https://github.com/direnv/direnv/blob/master/man/direnv.1.md#files). One line there loads one file of plain values, the same one for every project:
    - [`dotenv_if_exists "<file>"`](https://github.com/direnv/direnv/blob/master/man/direnv-stdlib.1.md#dotenv_if_exists-dotenv_path) reads plain `NAME=value` lines.
    - [`source_env_if_exists "<file>"`](https://github.com/direnv/direnv/blob/master/man/direnv-stdlib.1.md#source_env_if_exists-filename) serves a user who wants shared files. It runs the file as shell code, so each value needs `export`.
 
-   In Home Manager, [`programs.direnv.stdlib`](https://github.com/nix-community/home-manager/blob/master/modules/programs/direnv.nix) holds the text of `direnvrc`. This skill has no tested loader that picks a file by project, so write none.
+   In Home Manager, [`programs.direnv.stdlib`](https://github.com/nix-community/home-manager/blob/master/modules/programs/direnv.nix) holds the text of `direnvrc`.
+
+   To pick the file by project, offer the template as one choice. Read its `README.md` and `direnvrc.sh`, and add the text of `direnvrc.sh` unchanged. It reads only `project-env/` in the configuration folder of the user, so that folder is then the place. Write no other loader of this kind.
 
    To share values between projects, a value file names a shared file with `source_env`, and one `sops exec-env` runs inside another. The owner page shows both forms under "Values that several projects use".
 5. Link the documentation of the secret tool. The user installs it, creates the key, and configures it.
