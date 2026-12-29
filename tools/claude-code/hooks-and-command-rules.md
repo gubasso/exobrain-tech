@@ -63,6 +63,8 @@ A failed hook lets the command continue to the normal permission flow. These cas
 
 Set [`"onFailure": "block"`](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails) to make each failure block the call. The field needs 2.1.295 or later. With it, every exit code other than 0 or 2 is a failure, even with valid JSON. It has no effect on a hook with `async` or `asyncRewake`, and an `async` hook cannot block.
 
+A hook that saves work before a git command needs its own answer to a failure, as [a git safeguard](../../programming/agent-integration/git-safeguard.md#a-failed-save-is-a-refusal) states.
+
 ## What a deny rule matches
 
 The documentation states that a [Bash rule](https://code.claude.com/docs/en/permissions#bash) matches the command text. A `*` matches any text, spaces included. The order is deny, ask, allow, so an allow rule makes no exception to a deny rule.
