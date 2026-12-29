@@ -141,3 +141,18 @@ fn skill_prints_the_embedded_skills_carries_each_clean_room_role() {
         );
     }
 }
+
+#[test]
+fn skill_prints_the_embedded_skills_routes_to_each_dev_secrets_task() {
+    let skill =
+        String::from_utf8(exobrain(&["skill", "show", "exobrain-dev-secrets"]).stdout).unwrap();
+    for task in ["host", "agents", "project"] {
+        let rel = format!("references/{task}.md");
+        let out = exobrain(&["skill", "show", "exobrain-dev-secrets", "--file", &rel]);
+        assert!(out.status.success(), "{rel}");
+        assert!(
+            skill.contains(&format!("`{rel}`")),
+            "SKILL.md routes to {rel}"
+        );
+    }
+}

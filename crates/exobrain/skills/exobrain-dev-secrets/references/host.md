@@ -1,0 +1,21 @@
+# Task: host
+
+1. Ask the user where secrets are loaded today, for the names of the variables, and for a present folder of personal values. The user can look alone, in a terminal outside the agent session, because this command prints values:
+
+   ```sh
+   grep -nEi 'token|secret|key|passw' ~/.bashrc ~/.zshrc ~/.config/direnv/direnvrc
+   ```
+
+2. Ask for three choices. Recommend what the user already has.
+   - The place for personal values. The user decides the folder and the file names, and the owner page shows one example. It lies outside each checkout and outside `/nix/store/`, which [every user of the system can read](https://nix.dev/manual/nix/latest/store/secrets).
+   - The loader for plain values: none, the present loader of the user, or one line in the `direnvrc` of the user.
+   - The secret tool, from the table of the owner page, with its limit.
+3. Create the place: `mkdir -p -m 700 <folder>`. The user creates the files in it.
+4. Set up the loader. direnv loads [`direnvrc` before every `.envrc`](https://github.com/direnv/direnv/blob/master/man/direnv.1.md#files), and [`dotenv_if_exists "<file>"`](https://github.com/direnv/direnv/blob/master/man/direnv-stdlib.1.md#dotenv_if_exists-dotenv_path) loads one file of plain values there, the same one for every project. In Home Manager, [`programs.direnv.stdlib`](https://github.com/nix-community/home-manager/blob/master/modules/programs/direnv.nix) holds the text of `direnvrc`. This skill has no tested loader that picks a file by project, so write none.
+5. Link the documentation of the secret tool. The user installs it, creates the key, and configures it.
+6. Give the user this list for the move of the present secrets, with the names filled in:
+   1. Put each secret into the secret tool, for example with `sops edit <file>`.
+   2. Delete it from the old place. In a managed file, delete it in the source and activate.
+   3. Open a new terminal and make sure that `[ -z "${NAME+x}" ] && echo unset` prints `unset`. For a variable from direnv, do this in a project with an `.envrc`.
+   4. Start the command that needs the secret in the command form of the owner page.
+   5. Replace the secret at its service, if a program in the old shell was not trusted with it.

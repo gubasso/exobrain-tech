@@ -61,6 +61,27 @@ pub const SKILLS: &[Skill] = &[
         ],
     },
     Skill {
+        name: "exobrain-dev-secrets",
+        files: &[
+            (
+                "SKILL.md",
+                include_str!("../../skills/exobrain-dev-secrets/SKILL.md"),
+            ),
+            (
+                "references/agents.md",
+                include_str!("../../skills/exobrain-dev-secrets/references/agents.md"),
+            ),
+            (
+                "references/host.md",
+                include_str!("../../skills/exobrain-dev-secrets/references/host.md"),
+            ),
+            (
+                "references/project.md",
+                include_str!("../../skills/exobrain-dev-secrets/references/project.md"),
+            ),
+        ],
+    },
+    Skill {
         name: "exobrain-hooks-setup",
         files: &[
             (
