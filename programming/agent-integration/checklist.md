@@ -76,14 +76,12 @@ Owner: [Credential gateways](./credential-gateways.md)
 
 ## Git safeguard
 
-- [ ] The instruction file says to commit before a discard, and to list the ignored files before a worktree goes.
-- [ ] A failed save, an error, and the safeguard's own time limit each refuse the command with a reason.
+- [ ] The instruction file says to commit before a discard.
+- [ ] A failed save and the safeguard's own time limit each refuse the command with a reason.
 - [ ] The hook has the setting that makes its failure block, where the runtime has one.
-- [ ] Each save has its own ref in a store with its own copy of the objects, outside the repository.
-- [ ] The ignore files of the project cannot bring a secret into a save, and a hidden file never enters one.
-- [ ] Each reader of the shared folder can read the source of each save in it.
-- [ ] Git runs in the jail of the agent, or in a repository that only the safeguard can write.
-- [ ] A linked worktree can be saved.
+- [ ] Each save has its own ref in a full copy, outside the repository.
+- [ ] Each reader of a shared folder can read the source of each save in it.
+- [ ] Git runs inside the jail in a project that a jailed agent can write.
 
 Owner: [A git safeguard](./git-safeguard.md)
 

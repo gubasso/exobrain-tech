@@ -1,7 +1,7 @@
 ---
 digest-of: programming/agent-integration
-last-synced: 2026-12-28
-token-estimate: 2550
+last-synced: 2026-12-29
+token-estimate: 2500
 ---
 
 # AGENTS
@@ -31,11 +31,11 @@ How a project is built to be discovered, operated, and trusted by a coding agent
 
 ### Git safeguard
 
-- The agent never discards work that nothing holds, and commits before a discard. Before `git worktree remove`, it lists the ignored files and asks about each one that it cannot make again.
-- A safeguard runs a command, saves and then runs it, or refuses it. Its own error and its own time limit are refusals. A crash of the hook blocks only where the runtime has a setting for it.
-- The saves live outside the repository, in a full copy, each with a ref of its own. The user owns the clean-up. Lists name only what a save leaves out, and only the list of the user undoes the default.
-- A save goes to the shared folder only if each reader can read the source anyway. The project folder is the work tree, never the one that the configuration names.
-- Git starts programs that a repository names, and no list of switches is complete. A save runs in the jail of the agent, or in a repository that only the safeguard can write.
+- The agent never discards work that nothing holds, and commits before a discard.
+- A safeguard runs a command, saves and then runs it, or refuses it. A failed save and its own time limit are refusals. A crash of the hook blocks only where the runtime has a setting for it.
+- A save holds changed tracked files, untracked files that git does not ignore, a dropped stash, and the tip of a deleted branch. Ignored files belong to the user.
+- The saves live outside the repository, in a full copy, each with a ref of its own. A shared folder takes a save only if each reader can read the source anyway. The user owns the clean-up.
+- In a project that a jailed agent can write, git runs inside the jail.
 
 ### Infrastructure operations
 
