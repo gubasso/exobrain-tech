@@ -16,16 +16,11 @@ A recipe or a script reaches the flake of its own project through `.` or a `git+
 
 ## Developer-specific values
 
-A value that only one developer sets, such as the ID of a bot or the path of a key file, lives outside the checkout. The file is `~/.config/project-env/<repo>.env`, in the shell syntax that direnv sources. `<repo>` is the folder name of the repository, written literally in `.envrc`, so every worktree shares one file. The `.envrc` of the project sources it with these lines:
+A value that only one developer sets, such as the ID of a bot or the path of a key file, lives outside the checkout, in a place that the developer chooses. The project documents the names of the variables, for example in a tracked template with empty values. It commits no path, no loader line, and no tool for them.
 
-```bash
-project_env=$HOME/.config/project-env/<repo>.env
-if [ -r "$project_env" ]; then source_env "$project_env"; fi
-```
+A file inside the checkout is the wrong place, because an agent that can write the checkout can create it, and the shell of the developer then loads it.
 
-direnv checks the allow only for `.envrc`, not for a file that `.envrc` sources. A sourced file inside the checkout is untracked, so a sandboxed agent can create one in a new worktree, and the shell of the developer loads it at the next `cd`. A folder outside the projects folder, which the sandbox denies, closes that path. The `if` test skips a file that the shell cannot read and exits 0, so a sandboxed `direnv exec` still loads the devshell. The [direnv stdlib](https://direnv.net/man/direnv-stdlib.1.html) documents `source_env`, which also watches the file for changes. A tracked template in the repository names the variables, with empty values.
-
-The file holds values that the developer chooses. A credential belongs behind a credential gateway, not in an environment variable.
+A secret never goes into the environment that a loader fills. It goes only to the one command that needs it, as [Development secrets](../../infra/secrets-management/development-secrets.md) states. A coding agent reaches a credentialed service through a [credential gateway](../agent-integration/credential-gateways.md).
 
 ## Who owns each dependency
 
