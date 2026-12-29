@@ -13,7 +13,7 @@
   - [Rename a branch](#rename-a-branch)
   - [Delete branches](#delete-branches)
 - [Merge / Diff conflicts](#merge--diff-conflicts)
-  - [Merge just a file/path from another branch](#merge-just-a-filepath-from-another-branch)
+  - [Take a file or path from another branch](#take-a-file-or-path-from-another-branch)
   - [merge from stash](#merge-from-stash)
 - [Development workflow](#development-workflow)
   - [External reading](#external-reading)
@@ -140,18 +140,18 @@ git remote update --prune
 
 https://github.com/sindrets/diffview.nvim https://stackoverflow.com/questions/6412516/configuring-diff-tool-with-gitconfig https://stackoverflow.com/questions/70552371/is-there-a-neovim-version-of-vimdiff https://smittie.de/posts/git-mergetool/ simulate / create a merge conflict https://www.rosipov.com/blog/use-vimdiff-as-git-mergetool/
 
-### Merge just a file/path from another branch
+### Take a file or path from another branch
 
-merge file / merge path / merge dir
+`git checkout <source-branch> -- <path>` replaces the path with the version of the source branch and stages it. It merges nothing, so a line that only your branch holds is not in the new version, and no conflict shows it. It also overwrites uncommitted work in that path with no prompt. Commit or copy that work first.
 
 [How can I selectively merge or pick changes from another branch in Git?](https://stackoverflow.com/questions/449541/how-can-i-selectively-merge-or-pick-changes-from-another-branch-in-git)
 
 tldr;
 
 ```sh
-git checkout <source-branch> -- path/to/file
-# resolve conflicts if any
-git commit -am '...'
+git status --short --ignored -- path/to/file   # a line here is work to save first
+git checkout <source-branch> -- path/to/file   # replaces and stages the file
+git commit -m '...'                            # -a also commits other modified files
 ```
 
 ### merge from stash
