@@ -12,16 +12,43 @@ The practice forbids one thing: the secret in the environment of the shell. The 
 
 The practice binds the committed configuration of each project that follows this canon and has a loader. The wrapper, the secret tool, and the loader stay a free choice. A user keeps the same practice in a loader of their own, outside the committed files.
 
-The rule is `project-platform:a-loader-loads-no-secret`.
+The rule is `project-platform:a-loader-loads-no-secret`. The skill `exobrain-dev-secrets`, which `exobrain skill show exobrain-dev-secrets` prints, helps a user land the practice.
 
 ## What the project commits
 
 The project states which variables it needs, for example in a tracked template with empty values. Each user decides where the values come from. A committed file names no private folder of a user, because another maintainer can manage the values in another way.
 
-As an example, one user keeps two files for each project in `~/.config/project-env/`, where `<repo>` is the name of the repository:
+As an example, one user keeps two files for each project in `~/.config/project-env/`, where `<owner>/<repo>` names the repository:
 
-- `<repo>.env` holds plain values, and the loader of that user reads it.
-- `<repo>.secrets.env` holds encrypted secrets, and no loader reads it. A wrapper gives it to one command.
+- `<owner>/<repo>.env` holds plain values, and the loader of that user reads it.
+- `<owner>/<repo>.secrets.env` holds encrypted secrets, and no loader reads it. A wrapper gives it to one command.
+
+### Values that several projects use
+
+The same user keeps a value that several projects use in a shared file. The value file of a project names each shared file that it wants, and nothing loads the shared folder automatically. This is part of the example, not a rule.
+
+With direnv, the value file names a shared file through [`source_env`](https://github.com/direnv/direnv/blob/master/man/direnv-stdlib.1.md#source_env-file_or_dir_path):
+
+```bash
+# ~/.config/project-env/<owner>/<repo>.env
+source_env ../_shared/aws.env
+
+export AWS_REGION=eu-west-1
+```
+
+The path is relative to the file that holds the line. The later line wins, so a project can replace a shared value. The loader must run the value file with `source_env` too, because `dotenv` refuses such a line.
+
+If a shared file is missing, direnv prints `referenced <file> does not exist`, and the next lines still run. With [`strict_env = true`](https://github.com/direnv/direnv/blob/master/man/direnv.toml.1.md#strict_env), the load stops there. direnv does not watch a missing file, so a file that appears later loads after `direnv reload`.
+
+A shared secret stands in its own encrypted file, and no loader reads it. For two secrets files, start one wrapper inside another:
+
+```bash
+cd ~/.config/project-env
+sops exec-env _shared/aws.secrets.env \
+  "sops exec-env <owner>/<repo>.secrets.env '<command>'"
+```
+
+If both files hold the same name, the command receives the value of the inner file. A single quote inside `<command>` breaks this form, and the calling shell expands a `$` in it, so put a longer command into a script.
 
 ## Valid designs
 
@@ -86,12 +113,14 @@ For aws-vault, use [the ByteNess repository](https://github.com/ByteNess/aws-vau
 
 ## What the test shows
 
-The test ran on 2026-12-29 with sops 3.13.3 on Linux, a throwaway age key, and fake values:
+The test ran on 2026-12-29 with sops 3.13.3 and the functions of `direnv stdlib` 2.38.2 on Linux, a throwaway age key, and fake values:
 
 - `sops exec-env` gave the value to the command and to a child of the command. The calling shell stayed empty.
 - Another process of the same user read the value from `/proc/<pid>/environ` while the command ran.
 - `sops exec-file` passed a FIFO, and the environment of the command held no value.
 - Exit status 7 of the command passed through.
 - With no key, sops failed with status 128 and did not start the command.
+- With one `sops exec-env` inside another, the command received the values of both files, and the inner file won for a name in both. A single quote inside the command made sops fail before the command started.
+- `source_env` loaded a shared file by its relative path from another working folder, and a later line replaced its value. With a missing shared file, the next lines ran, and under `set -euo pipefail`, which `strict_env` sets, the load stopped.
 
 Every other statement about a tool comes from its documentation.
