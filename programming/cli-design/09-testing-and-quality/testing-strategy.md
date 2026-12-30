@@ -1,6 +1,6 @@
 # Testing Strategy
 
-The CLI testing pyramid. Where each kind of test lives, what it covers, how to keep tests isolated, and why every subcommand earns one integration test from day one.
+The CLI testing pyramid. Where each kind of test lives, what it covers, how to keep tests isolated, and why every subcommand has a test from day one.
 
 For concrete per-language tooling (runners, snapshot libraries, property-based libraries, mutation-testing tools, recording stubs, pre-commit and CI snippets), see the companion file **[09a — Testing Tools](./testing-tools.md)**.
 
@@ -42,7 +42,7 @@ Sources: [Martin Fowler — Practical Test Pyramid](https://martinfowler.com/art
 ▲
 |   compile-fail / typestate    ◄── only when typestate exists
 |
-|   integration (one per subcmd) ◄── against the real binary
+|   integration (each subcmd)    ◄── against the real binary
 |
 |   snapshot (structured output) ◄── inside integration suite
 |
@@ -51,7 +51,7 @@ Sources: [Martin Fowler — Practical Test Pyramid](https://martinfowler.com/art
 ```
 
 - **Unit** — colocated tests inside each module. Cover newtype constructors, parse-shape → runtime-shape projection, state-machine transitions, pure pipelines. Tests live next to the code they test, share its visibility, and run on every change.
-- **Integration** — one process-level test file per subcommand. Spawns the real binary in a sandboxed environment, asserts on `stdout` / `stderr` / exit code / side effects. The most valuable rung of the pyramid for CLIs.
+- **Integration** — process-level tests of [every subcommand](#integration-tests). Spawns the real binary in a sandboxed environment, asserts on `stdout` / `stderr` / exit code / side effects. The most valuable rung of the pyramid for CLIs.
 - **Snapshot** — assertions on long structured output (JSON, YAML, tables, full error messages). Lives inside the unit and integration suites.
 - **Compile-fail / typestate** — only when you have a typestate API (builder where the type changes per `.with_x()` call) and want to lock down invalid call sequences. Skip otherwise.
 
@@ -250,9 +250,14 @@ mod tests {
 - Stateful integration of multiple components — that's integration territory.
 - Anything that talks to a real adapter — use a fake.
 
-## Integration tests — one per subcommand
+## Integration tests
 
-The contract: when a developer adds subcommand `widget`, they also add `tests/cmd_widget.<ext>`. The compiler / linter can't enforce this; code review does.
+Every command has at least one test from its first day, in one of two places:
+
+- A test that proves a rule of a spec is an acceptance test. It stands in the file of its spec.
+- A test of a command that proves no rule of a spec stands in `tests/cmd_<name>.<ext>`.
+
+No test stands in both places. A project with no specs keeps one file for each command. No compiler or linter enforces this rule, so code review does.
 
 ```rust
 // tests/cmd_widget.rs
@@ -282,7 +287,7 @@ def test_widget_dry_run_does_not_modify_state():
 
 **Rules**:
 
-- One file per subcommand. Test names describe behavior, not implementation.
+- Test names describe behavior, not implementation.
 - Every test gets its own temp dir. Never share state.
 - Use string-contains predicates for stdout matching; reserve exact-equality for tiny stable strings.
 - Cover at least: golden path, the most common error path, the most common edge case (empty input, --help).
@@ -585,7 +590,7 @@ General:
 
 - **Tests that share a temp dir.** Order-dependent, fragile, painful to debug.
 - **Tests that mutate global env / cwd.** Leaks across the suite.
-- **One giant integration test that runs every subcommand.** Hides which command broke. Split per file.
+- **One giant integration test that runs every subcommand.** Hides which command broke. [Split it](#integration-tests).
 - **Mocking the filesystem.** Use a real tempdir.
 - **Mocking your own pure functions.** Test them directly.
 - **Letting `--help` text drift untested.** Snapshot it.

@@ -171,7 +171,7 @@ Test uses exact-equality on long stdout / long strings, breaking on harmless whi
 
 **Fix:** use a `contains` matcher for prose; use a snapshot for structured output.
 
-**Principle:** `09-testing-and-quality/testing-strategy.md:#integration-tests--one-per-subcommand` (string-contains predicates for stdout).
+**Principle:** `09-testing-and-quality/testing-strategy.md:#integration-tests` (string-contains predicates for stdout).
 
 ### TR-016 — Snapshot abuse
 
@@ -193,7 +193,7 @@ CLI changes pass review without the `--help` text being verified. Easy to break,
 
 One integration test runs every subcommand. When it fails, no signal about which command broke.
 
-**Fix:** split into one file per subcommand (`tests/cmd_<name>.{ext}`).
+**Fix:** move each test into the file of its spec, or into `tests/cmd_<name>.{ext}` where it proves no rule of a spec.
 
 **Principle:** `09-testing-and-quality/testing-strategy.md:#anti-patterns`.
 
@@ -229,7 +229,7 @@ Subcommand has fewer than three integration tests; the missing ones are golden p
 
 **Fix:** add the missing tests so each subcommand has at least the three classes.
 
-**Principle:** `09-testing-and-quality/testing-strategy.md:#integration-tests--one-per-subcommand`.
+**Principle:** `09-testing-and-quality/testing-strategy.md:#integration-tests`.
 
 ### TR-023 — Coverage-chasing test
 

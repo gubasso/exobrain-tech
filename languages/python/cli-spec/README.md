@@ -38,7 +38,7 @@ For the language-agnostic principles, see [`tech/programming/cli-design/`](../..
 - General parse-shape → runtime-shape maps to **Typer parameters → Pydantic request models** in Python.
 - Validation lives in `__post_init__` / Pydantic validators, not in handler bodies.
 - Logging via `structlog` writes structured records to `${XDG_STATE_HOME:-~/.local/state}/<app>/<app>.log` by default.
-- `pytest` with `-n auto`. Every subcommand has `tests/test_cmd_<name>.py`.
+- `pytest` with `-n auto`. [Every command has a test](../../../programming/cli-design/09-testing-and-quality/testing-strategy.md#integration-tests), in the file of its spec or in `tests/test_cmd_<name>.py`.
 
 ## See also
 

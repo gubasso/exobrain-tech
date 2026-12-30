@@ -27,7 +27,7 @@ Decision rule: CLI/library → pyramid; service orchestrating I/O → trophy; mi
 ## The pyramid
 
 - **Unit** — colocated, fast, every module with logic.
-- **Integration** — one file per public API boundary (per subcommand for CLIs). Tests _interactions_ between components; uses fakes/stubs at external boundaries.
+- **Integration** — one file per public API boundary. For a CLI, the file of a spec or of a command. Tests _interactions_ between components; uses fakes/stubs at external boundaries.
 - **Snapshot** — long structured output. Lives inside unit and integration.
 - **Compile-fail / typestate** — only when a typestate API exists.
 - **E2E** — whole product against real systems. pre-push where the host can run it; CI-only only as a listed exception.

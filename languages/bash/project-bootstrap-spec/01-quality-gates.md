@@ -31,7 +31,7 @@ Bash has no built-in security scanner, so ShellCheck is also the security gate: 
 
 ## Tests — `bats-core`
 
-Use `bats-core` (Bash Automated Testing System) for tests; one `.bats` file per subcommand or unit:
+Use `bats-core` (Bash Automated Testing System) for tests. [The file of a test](../../../programming/cli-design/09-testing-and-quality/testing-strategy.md#integration-tests) is the one of its spec or of its command:
 
 ```bash
 bats tests/

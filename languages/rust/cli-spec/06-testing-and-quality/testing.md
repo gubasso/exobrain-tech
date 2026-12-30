@@ -22,7 +22,7 @@ src/
 └─ commands/widget.rs           [unit tests inline in #[cfg(test)] mod tests]
 
 tests/
-├─ cmd_widget.rs                [one integration test file per subcommand]
+├─ cmd_widget.rs                [tests of `widget` that prove no rule of a spec]
 ├─ fixtures/                    [test fixtures]
 ├─ snapshots/                   [insta snapshots]
 └─ support/mod.rs               [shared helpers]
@@ -50,7 +50,9 @@ mod tests {
 
 Target: every CLI-args → domain-Request projection, every newtype constructor, every state-machine transition.
 
-## Integration tests — one per subcommand
+## Integration tests
+
+An acceptance test stands in the file of its spec, and [every command has a test](../../../../programming/cli-design/09-testing-and-quality/testing-strategy.md#integration-tests).
 
 ```rust
 // tests/cmd_widget.rs
@@ -74,7 +76,7 @@ fn widget_dry_run_prints_plan_without_changing_state() {
 
 Rules:
 
-- One file per subcommand. Test names describe behavior, not implementation.
+- Test names describe behavior, not implementation.
 - Every test gets its own `tempdir`. Never share state.
 - Use `predicates::str::contains` for stdout matching; reserve exact-equality for tiny stable strings.
 

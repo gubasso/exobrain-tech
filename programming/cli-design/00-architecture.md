@@ -62,7 +62,7 @@ src/
 └─ util/                   truly generic helpers (≤200 LOC per file)
 
 tests/
-├─ cmd_<name>.rs           one integration test file per subcommand
+├─ cmd_<name>.rs           tests of one command that prove no rule of a spec
 ├─ fixtures/
 ├─ snapshots/
 └─ support/                shared helpers (env-clear, tempdir setup)
@@ -169,7 +169,7 @@ Resolve once here, never recompute. Language-specific defaults live in each `cli
 
 ### `tests/`
 
-**Owns**: process-level integration tests. One file per subcommand. Shared helpers under `support/`. Snapshots under `snapshots/`.
+**Owns**: process-level integration tests, in [the file of the spec or of the command](./09-testing-and-quality/testing-strategy.md#integration-tests). Shared helpers under `support/`. Snapshots under `snapshots/`.
 
 **Does NOT own**: pure unit tests — those colocate inside each module.
 

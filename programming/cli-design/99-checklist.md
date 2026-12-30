@@ -120,7 +120,7 @@ The skill, its distribution, and the evals over it are checked in [agent-integra
 
 ## Testing
 
-- [ ] One integration test file per subcommand. Always.
+- [ ] Every command has a test: an acceptance test in the file of its spec, or another test in `cmd_<name>`. No test stands in both.
 - [ ] Every test runs in an isolated tempdir with a cleared environment (`env_clear` + curated env).
 - [ ] Newtype constructors and parse-shape → runtime-shape projections are unit-tested.
 - [ ] Exit-code matrix is locked down by tests.

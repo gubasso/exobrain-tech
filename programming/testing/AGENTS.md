@@ -1,6 +1,6 @@
 ---
 digest-of: programming/testing
-last-synced: 2026-12-28
+last-synced: 2026-12-30
 token-estimate: 600
 ---
 
@@ -29,6 +29,10 @@ Testing principles, anti-pattern catalog, per-language tool matrix, and output t
 5. Deterministic and fast (no shared state, no real clock/network).
 6. Meaningful coverage driven by risk, not line-count.
 7. Clear names, minimal mocking, readable assertions.
+
+### Place of an Integration Test
+
+- An acceptance test proves a rule of a spec and stands in the file of its spec. Another test of a command stands in `cmd_<name>`. Every command has a test in one of the two, and no test stands in both.
 
 ### Test Shape Models
 

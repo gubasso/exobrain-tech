@@ -1,6 +1,6 @@
 ---
 digest-of: languages/python/cli-spec
-last-synced: 2026-11-11
+last-synced: 2026-12-30
 token-estimate: 500
 ---
 
@@ -21,7 +21,7 @@ Python-specific CLI conventions using Typer/Click and Pydantic. Covers stack def
 - **Provenance**: Errors must name the source layer (`user-file:/path`, `env:MYAPP_X`, `cli-flag:--x`).
 - **Typed CLI options**: Path validation at parse time (`exists=True`, `resolve_path=True`), Pydantic `RootModel` for custom types, `callback=` for email/tag validation.
 - **Key=value parsing**: `extract_cli_server_details` pattern for complex multi-field CLI entries.
-- **Testing**: `pytest -n auto`, one `tests/test_cmd_<name>.py` per subcommand, `typer.testing.CliRunner`.
+- **Testing**: `pytest -n auto`, `typer.testing.CliRunner`. Every command has a test: an acceptance test in the file of its spec, or another test in `tests/test_cmd_<name>.py`.
 - **Symbol visibility**: enforce the leading-underscore module-private convention with a custom stdlib-`ast` pre-commit checker — public iff referenced by another `src/` module (dev `tests/` excluded; tests may import `_name` internals). Custom checker owns Direction A (public name, no external ref → must be `_`); Ruff `PLC2701` (preview, isolated hook) owns Direction B (cross-module `_name` import). Auto-exempt union families, entry points, pytest fixtures/hooks; `# visibility: public` for dynamic cases. Resolve relative + module-qualified imports; rename with token-aware tooling.
 
 ## Maintenance Notes

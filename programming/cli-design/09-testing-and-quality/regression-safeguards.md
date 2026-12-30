@@ -30,7 +30,7 @@ Tests and checks that verify the program does what users expect. These lock down
 | Technique               | What it locks down                                         | Where documented                                                                                  |
 | ----------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Unit tests              | Individual functions and modules behave correctly.         | [09 § Unit tests](./testing-strategy.md#unit-tests)                                               |
-| Integration tests       | Subcommands produce correct output and side effects.       | [09 § Integration tests](./testing-strategy.md#integration-tests--one-per-subcommand)             |
+| Integration tests       | Subcommands produce correct output and side effects.       | [09 § Integration tests](./testing-strategy.md#integration-tests)                                 |
 | Snapshot / golden tests | Structured output (JSON, help text, error messages).       | [09 § Snapshot tests](./testing-strategy.md#snapshot-tests)                                       |
 | E2E / acceptance tests  | The binary works end-to-end against real dependencies.     | [09 § E2E tests](./testing-strategy.md#e2e-tests)                                                 |
 | Property-based tests    | Invariants hold for all inputs of a shape.                 | [09 § Property-based](./testing-strategy.md#property-based-testing)                               |
