@@ -1,17 +1,19 @@
 //! The configuration of the automatic save: the built-in rules, the user
 //! file, and what they say about a command and a project.
 //!
-//! `run`, `config`, and `setup` read it through [`Config::load`]. The rest
-//! of this file starts no process and reads no other file.
+//! `run`, `config`, `setup`, and `prune` read it through [`Config::load`].
+//! The rest of this file starts no process and reads no other file.
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
 use globset::{GlobBuilder, GlobMatcher};
 use serde::{Deserialize, Serialize};
 use toml::Spanned;
 
+use crate::cli::git_save::Age;
 use crate::error::{Failure, Kind};
 
 /// The commands that get a save with no line of the user.
@@ -75,8 +77,12 @@ struct UserFile {
     /// line is a subcommand or an alias, with words or options after it.
     #[cfg_attr(test, schemars(with = "Vec<String>", example = ["commit --amend", "!switch"]))]
     commands: Vec<Spanned<String>>,
+    /// Which saves `exobrain git-save prune` deletes: each one that is older
+    /// than this and none of the newest ones that it keeps. With `gone`, `prune
+    /// --all` deletes the saves of a project whose folder is gone too.
+    prune: PruneTable,
     /// The commands of one project. The name of the table is the real path of
-    /// its folder.
+    /// its folder. It can hold a table `prune` too.
     #[cfg_attr(test, schemars(with = "BTreeMap<String, ProjectTable>"))]
     projects: BTreeMap<Spanned<String>, ProjectTable>,
 }
@@ -88,6 +94,20 @@ struct UserFile {
 struct ProjectTable {
     #[cfg_attr(test, schemars(with = "Vec<String>", example = ["merge"]))]
     commands: Vec<Spanned<String>>,
+    prune: PruneTable,
+}
+
+/// The values of `prune`, of the user or of one project.
+#[derive(Default, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(default, deny_unknown_fields)]
+struct PruneTable {
+    #[cfg_attr(test, schemars(with = "String", example = "30d"))]
+    older_than: Option<Spanned<Age>>,
+    #[cfg_attr(test, schemars(with = "usize", example = 10))]
+    keep: Option<Spanned<NonZeroUsize>>,
+    #[cfg_attr(test, schemars(with = "bool", example = false))]
+    gone: Option<Spanned<bool>>,
 }
 
 /// Which level a value comes from.
@@ -102,11 +122,11 @@ pub(super) enum Level {
     Project,
 }
 
-/// One line of a list, and where it stands.
+/// One value, such as a line of a list, and where it stands.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(super) struct Entry {
-    /// The line as the user wrote it.
-    pub value: String,
+pub(super) struct Entry<T = String> {
+    /// The value as the user wrote it.
+    pub value: T,
     /// Which level it comes from.
     pub level: Level,
     /// The user file, or nothing for a built-in rule.
@@ -119,6 +139,17 @@ impl Entry {
     /// Whether the line switches something on, and is no exception.
     pub(super) fn adds(&self) -> bool {
         !self.value.starts_with('!')
+    }
+}
+
+impl<T> Entry<T> {
+    const fn default(value: T) -> Self {
+        Self {
+            value,
+            level: Level::Default,
+            origin: None,
+            line: None,
+        }
     }
 
     /// The origin in one word: the file with the line, or `-`.
@@ -151,6 +182,14 @@ pub(super) struct Rule {
     options: Vec<String>,
 }
 
+/// The policy of `prune`: the values that a level holds, or that count.
+#[derive(Clone)]
+pub(super) struct Prune {
+    pub older_than: Entry<Age>,
+    pub keep: Entry<NonZeroUsize>,
+    pub gone: Entry<bool>,
+}
+
 /// The configuration in use.
 pub(super) struct Config {
     /// The user file, where a home folder is known. It can be absent.
@@ -159,7 +198,8 @@ pub(super) struct Config {
     pub folders: Vec<Folder>,
     /// The built-in rules, and then those of the user.
     pub commands: Vec<Rule>,
-    projects: Vec<(PathBuf, Vec<Rule>)>,
+    prune: Prune,
+    projects: Vec<(PathBuf, Vec<Rule>, Prune)>,
 }
 
 /// The folder in a variable, where it holds one.
@@ -176,12 +216,7 @@ pub(super) fn home() -> Option<PathBuf> {
 
 /// The built-in rules.
 pub(super) fn built_in() -> Vec<Rule> {
-    let value = |text: &str| Entry {
-        value: text.to_owned(),
-        level: Level::Default,
-        origin: None,
-        line: None,
-    };
+    let value = |text: &&str| Entry::default((*text).to_owned());
     let rules = BUILT_IN.iter().map(|text| Rule::parse(value(text)));
     rules.filter_map(Result::ok).collect()
 }
@@ -221,12 +256,8 @@ impl Config {
             let why = e.message().lines().next().unwrap_or_default();
             error(e.span().map_or(0, |span| span.start), why)
         })?;
-        let value = |found: &Spanned<String>, level| Entry {
-            value: found.get_ref().clone(),
-            level,
-            origin: Some(origin.clone()),
-            line: Some(line_at(found.span().start)),
-        };
+        let place = |at: usize| (Some(origin.clone()), Some(line_at(at)));
+        let value = |found: &Spanned<String>, level| found_at(found, level, &place);
         let rules = |lines: &[Spanned<String>], level| {
             let rule = |found: &Spanned<String>| {
                 Rule::parse(value(found, level)).map_err(|why| error(found.span().start, why))
@@ -240,31 +271,40 @@ impl Config {
         let folders = read.folders.iter().map(folder).collect::<Result<_, _>>()?;
         let mut commands = built_in();
         commands.extend(rules(&read.commands, Level::User)?);
+        let prune = Prune::built_in().with(&read.prune, Level::User, &place);
         let mut projects = Vec::new();
         for (name, table) in &read.projects {
             let path = whole_path(name.get_ref(), home).ok_or_else(|| {
                 let why = "the name of a project is a path that starts with `~/` or `/`";
                 error(name.span().start, why)
             })?;
-            projects.push((path, rules(&table.commands, Level::Project)?));
+            let own = prune.clone().with(&table.prune, Level::Project, &place);
+            projects.push((path, rules(&table.commands, Level::Project)?, own));
         }
         Ok(Self {
             file,
             folders,
             commands,
+            prune,
             projects,
         })
     }
 
     /// The rules of the project at `folder` alone.
     pub(super) fn of_project(&self, folder: &Path) -> &[Rule] {
-        let own = self.projects.iter().find(|(path, _)| path == folder);
-        own.map_or(&[], |(_, rules)| rules)
+        let own = self.projects.iter().find(|(path, ..)| path == folder);
+        own.map_or(&[], |(_, rules, _)| rules)
+    }
+
+    /// The policy that counts for the project at `folder`.
+    pub(super) fn prune(&self, folder: &Path) -> &Prune {
+        let own = self.projects.iter().find(|(path, ..)| path == folder);
+        own.map_or(&self.prune, |(_, _, prune)| prune)
     }
 
     /// Whether a rule of any level can save before `call`.
     pub(super) fn can_save(&self, call: &Call) -> bool {
-        let of_projects = self.projects.iter().flat_map(|(_, rules)| rules);
+        let of_projects = self.projects.iter().flat_map(|(_, rules, _)| rules);
         let mut rules = self.commands.iter().chain(of_projects);
         rules.any(|rule| rule.value.adds() && rule.names(call))
     }
@@ -281,6 +321,48 @@ impl Config {
         lines
             .find(|line| line.covers(folder))
             .map(|line| &line.value)
+    }
+}
+
+/// The file and the line of a place in the text.
+type Place<'a> = &'a dyn Fn(usize) -> (Option<String>, Option<usize>);
+
+fn found_at<T: Clone>(found: &Spanned<T>, level: Level, place: Place) -> Entry<T> {
+    let (origin, line) = place(found.span().start);
+    let value = found.get_ref().clone();
+    Entry {
+        value,
+        level,
+        origin,
+        line,
+    }
+}
+
+impl Prune {
+    fn built_in() -> Self {
+        let age = Age {
+            text: "30d".to_owned(),
+            seconds: 30 * 86_400,
+        };
+        Self {
+            older_than: Entry::default(age),
+            keep: Entry::default(NonZeroUsize::MIN.saturating_add(9)),
+            gone: Entry::default(false),
+        }
+    }
+
+    /// The same policy, with each value that `table` holds in its place.
+    fn with(mut self, table: &PruneTable, level: Level, place: Place) -> Self {
+        if let Some(found) = &table.older_than {
+            self.older_than = found_at(found, level, place);
+        }
+        if let Some(found) = &table.keep {
+            self.keep = found_at(found, level, place);
+        }
+        if let Some(found) = &table.gone {
+            self.gone = found_at(found, level, place);
+        }
+        self
     }
 }
 
@@ -536,7 +618,7 @@ mod tests {
         };
         let head = EXAMPLE.split("\n\n").next().unwrap();
         let mut text = format!("{head}\n");
-        let order = ["folders", "commands", "projects"];
+        let order = ["folders", "commands", "prune", "projects"];
         let keys = schema["properties"].as_object().unwrap();
         assert_eq!(keys.len(), order.len());
         for key in order {
@@ -546,6 +628,16 @@ mod tests {
             let value = match key {
                 "folders" => list(of).replace("commands", key),
                 "commands" => format!("# {}", list(of)),
+                "prune" => {
+                    let table = &schema["$defs"]["PruneTable"]["properties"];
+                    let values = table.as_object().unwrap().iter();
+                    let line = |(key, of): (_, &serde_json::Value)| {
+                        format!("# {key} = {}\n", of["examples"][0])
+                    };
+                    values
+                        .map(line)
+                        .fold("# [prune]\n".to_owned(), |all, line| all + &line)
+                }
                 _ => {
                     let table = &schema["$defs"]["ProjectTable"]["properties"]["commands"];
                     format!("# [{key}.\"~/Projects/foo\"]\n# {}", list(table))

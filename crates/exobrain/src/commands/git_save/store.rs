@@ -27,6 +27,9 @@ pub(super) const ATTRIBUTES: &str = "* -filter -text -ident -working-tree-encodi
 /// The branch that holds the saves.
 const SAVES: &str = "refs/heads/saves";
 
+/// The file that stands in a parallel repository while a prune works there.
+const UNFINISHED: &str = "prune-unfinished";
+
 /// The digits of an id in the text for a person.
 const SHORT: usize = 12;
 
@@ -163,12 +166,7 @@ impl Store {
         for byte in digest.iter().take(6) {
             let _ = write!(id, "{byte:02x}");
         }
-        let saves = crate::stamp::state_root()
-            .ok_or_else(|| {
-                Failure::new(Kind::StateFolder, "no state folder: HOME is not set")
-                    .next("set XDG_STATE_HOME to a folder")
-            })?
-            .join("exobrain/git-save");
+        let saves = root()?;
         let name = |folder: Option<&Path>| {
             let name = folder.and_then(Path::file_name).unwrap_or_default();
             name.to_string_lossy().into_owned()
@@ -189,6 +187,21 @@ impl Store {
             project: folder.to_path_buf(),
             objects: Vec::new(),
         })
+    }
+
+    /// The parallel repository that stands at `path`.
+    pub(super) fn at(path: &Path) -> Result<Self, Failure> {
+        let file = path.join("description");
+        let text = std::fs::read(&file).map_err(|e| Failure::folder(&file, &e))?;
+        let project = super::git::path(text.strip_suffix(b"\n").unwrap_or(&text));
+        let store = Self::of(&project, false)?;
+        if project.is_absolute() && store.path == path {
+            return Ok(store);
+        }
+        let message = "the parallel repository does not name its project";
+        Err(Failure::new(Kind::StateFolder, message)
+            .at(&file.display())
+            .next("the next `exobrain git-save create` in that project corrects the file"))
     }
 
     /// The same store, where git writes each new object to `write` and also
@@ -225,6 +238,11 @@ impl Store {
     /// goes in between. Where no parallel repository exists, there is none.
     pub(super) fn share(&self) -> Result<Option<File>, Failure> {
         self.lock(File::lock_shared)
+    }
+
+    /// Hold the lock alone, where the parallel repository exists.
+    pub(super) fn own(&self) -> Result<Option<File>, Failure> {
+        self.lock(File::lock)
     }
 
     fn lock(&self, hold: impl Fn(&File) -> std::io::Result<()>) -> Result<Option<File>, Failure> {
@@ -280,8 +298,7 @@ impl Store {
     /// Copy each of `objects` with its history from the git folder `from`,
     /// and keep it for good.
     pub(super) fn keep(&self, objects: &BTreeSet<&str>, from: &Path) -> Result<(), Failure> {
-        let refs = ["for-each-ref", "--format=%(refname:lstrip=2)", "refs/keep"];
-        let kept = line(self.git().args(refs), b"")?;
+        let kept = self.kept()?;
         let kept: BTreeSet<&str> = kept.lines().collect();
         let mut absent = String::new();
         for object in objects.difference(&kept) {
@@ -291,6 +308,87 @@ impl Store {
             return Ok(());
         }
         fetch(&mut self.git(), &absent, from)
+    }
+
+    /// Each object that `keep` keeps, one on a line.
+    fn kept(&self) -> Result<String, Failure> {
+        let refs = ["for-each-ref", "--format=%(refname:lstrip=2)", "refs/keep"];
+        line(self.git().args(refs), b"")
+    }
+
+    /// Each object that one of `saves` names: the commits of the worktrees,
+    /// the branches, the tags, and the stash entries.
+    fn objects(&self, saves: &[Save]) -> Result<BTreeSet<String>, Failure> {
+        let files = saves.iter().fold(String::new(), |list, Save { tree, .. }| {
+            list + tree + ":refs\n" + tree + ":stashes\n"
+        });
+        let out = feed(self.git().args(["cat-file", "--batch"]), files.as_bytes())?;
+        // An object starts each line: of a file, and of the line before it.
+        let mut objects: BTreeSet<String> = String::from_utf8_lossy(&out)
+            .lines()
+            .filter_map(|line| line.split(' ').next())
+            .filter(|object| !object.is_empty())
+            .map(str::to_owned)
+            .collect();
+        if let Some(absent) = objects.iter().find(|object| object.contains(':')) {
+            let why = format!("{absent} is absent");
+            return Err(Failure::new(Kind::GitFailed, "a save is not whole").because(&why));
+        }
+        objects.extend(saves.iter().flat_map(|save| save.worktrees.clone()));
+        Ok(objects)
+    }
+
+    /// About how many bytes only the saves `go` need, and none of `stay`.
+    pub(super) fn only_in(&self, go: &[Save], stay: &[Save]) -> Result<u64, Failure> {
+        let mut list = String::new();
+        for object in self.objects(go)? {
+            let _ = writeln!(list, "{object}");
+        }
+        for object in self.objects(stay)? {
+            let _ = writeln!(list, "^{object}");
+        }
+        let count = ["rev-list", "--objects", "--disk-usage", "--stdin"];
+        let bytes = line(self.git().args(count), list.as_bytes())?;
+        Ok(bytes.parse().unwrap_or_default())
+    }
+
+    /// Whether a prune stopped here.
+    pub(super) fn is_unfinished(&self) -> bool {
+        self.path.join(UNFINISHED).exists()
+    }
+
+    /// Take the save `id` and each older one off the list: git reads a commit
+    /// in the file `shallow` as one with no parent.
+    pub(super) fn cut(&self, id: &str) -> Result<(), Failure> {
+        let [file, new, mark] =
+            ["shallow", "shallow.new", UNFINISHED].map(|name| self.path.join(name));
+        let write = || {
+            File::create(mark)?.sync_all()?;
+            let mut text = std::fs::read(&file).or_else(|e| match e.kind() {
+                std::io::ErrorKind::NotFound => Ok(Vec::new()),
+                _ => Err(e),
+            })?;
+            text.extend_from_slice(format!("{id}\n").as_bytes());
+            std::fs::write(&new, text)?;
+            // The old saves are gone after this, so the text must be on the
+            // disk before git deletes an object.
+            File::open(&new)?.sync_all()?;
+            std::fs::rename(&new, &file)
+        };
+        write().map_err(|e| Failure::folder(&file, &e))
+    }
+
+    /// Delete each object that none of `saves`, all that are left, needs.
+    pub(super) fn sweep(&self, saves: &[Save]) -> Result<(), Failure> {
+        let needed = self.objects(saves)?;
+        let mut old = String::new();
+        for object in self.kept()?.lines().filter(|kept| !needed.contains(*kept)) {
+            let _ = writeln!(old, "delete refs/keep/{object}");
+        }
+        feed(self.git().args(["update-ref", "--stdin"]), old.as_bytes())?;
+        run(self.git().args(["gc", "-q", "--prune=now"]))?;
+        let mark = self.path.join(UNFINISHED);
+        std::fs::remove_file(&mark).map_err(|e| Failure::folder(&mark, &e))
     }
 
     /// Every save, the newest first.
@@ -406,6 +504,31 @@ impl Store {
         let from = saved.head.as_deref().unwrap_or_else(|| empty_tree(format));
         self.changes(from, &saved.commit)
     }
+}
+
+/// The folder with the parallel repository of each project.
+pub(super) fn root() -> Result<PathBuf, Failure> {
+    let state = crate::stamp::state_root().ok_or_else(|| {
+        Failure::new(Kind::StateFolder, "no state folder: HOME is not set")
+            .next("set XDG_STATE_HOME to a folder")
+    })?;
+    Ok(state.join("exobrain/git-save"))
+}
+
+/// The bytes of all files below `folder`.
+pub(super) fn size(folder: &Path) -> Result<u64, Failure> {
+    let error = |e| Failure::folder(folder, &e);
+    let mut sum = 0;
+    for entry in std::fs::read_dir(folder).map_err(error)? {
+        let entry = entry.map_err(error)?;
+        let about = entry.metadata().map_err(error)?;
+        sum += if about.is_dir() {
+            size(&entry.path())?
+        } else {
+            about.len()
+        };
+    }
+    Ok(sum)
 }
 
 /// Fetch `wants`, one refspec for each line, from a repository on this

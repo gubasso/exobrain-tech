@@ -2,9 +2,12 @@
 //! the limits that each help page ends with.
 
 use std::ffi::OsString;
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
+use std::str::FromStr;
 
 use clap::{Args, Subcommand};
+use serde::Deserialize;
 
 /// The word that names the newest save in place of an id.
 pub const LATEST: &str = "latest";
@@ -20,8 +23,8 @@ Exit codes:
     2  An error, a failed save included
 
 Limits:
-    The saves only grow, because no command deletes one. To free the space,
-    delete the folder that `exobrain git-save path` prints.
+    The saves only grow until `exobrain git-save prune` deletes the old ones. To
+    free all the space, delete the folder that `exobrain git-save path` prints.
     `exobrain git-save create --help` names what no save holds.";
 
 const CREATE_HELP: &str = "\
@@ -153,6 +156,27 @@ Limits:
     It changes no user file that exists, and no profile of a shell.
     `--remove` deletes no save.";
 
+const PRUNE_HELP: &str = "\
+Example:
+    exobrain git-save prune --dry-run
+    exobrain git-save prune --all --yes
+
+Exit codes:
+    0  Success, also where no save is old
+    2  An error. With --all, the other projects are done
+
+Policy:
+    An option wins over the user file, and there the table of a project over the
+    table [prune]. `exobrain git-save config` shows the values and the file.
+
+Limits:
+    A deleted save does not come back.
+    Only a schedule of your own runs it again. The second example is its call.
+    The folder of a project can be gone because it moved, or because its disk is
+    not connected. So its saves stay without --gone, and `gone = false` in the
+    table of that project protects them for good.
+    The age of a save is its date, so after a wrong clock it can be wrong too.";
+
 /// Save the whole work of a git repository outside it, and give it back.
 ///
 /// A save holds each file that git would track, in every worktree, and the
@@ -194,6 +218,12 @@ pub enum GitSaveCommand {
     /// The script that `setup` writes calls it for each git command.
     #[command(after_long_help = RUN_HELP)]
     Run(RunArgs),
+    /// Delete old saves, and free their space.
+    ///
+    /// A save goes if it is old and none of the newest ones. Each save that
+    /// stays keeps its id.
+    #[command(after_long_help = PRUNE_HELP)]
+    Prune(PruneArgs),
     /// Show the rules of the automatic save in this project, and their origin.
     #[command(after_long_help = CONFIG_HELP)]
     Config(ConfigArgs),
@@ -214,6 +244,77 @@ pub struct RunArgs {
     /// The arguments of git.
     #[arg(last = true, value_name = "GIT ARGUMENTS")]
     pub args: Vec<OsString>,
+}
+
+/// Arguments of `exobrain git-save prune`.
+#[derive(Debug, Args)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each one is an option of the call"
+)]
+pub struct PruneArgs {
+    /// Work on each project that has saves, and not only on the current one.
+    #[arg(long)]
+    pub all: bool,
+    /// Delete only saves of at least this age, in days or weeks [default: 30d].
+    #[arg(long, value_name = "TIME")]
+    pub older_than: Option<Age>,
+    /// Keep this many of the newest saves of each project [default: 10].
+    #[arg(long, value_name = "N")]
+    pub keep: Option<NonZeroUsize>,
+    /// Also delete all saves of a project whose folder is gone, if the newest
+    /// one is old.
+    #[arg(long, requires = "all")]
+    pub gone: bool,
+    /// Keep the saves of each project whose folder is gone.
+    #[arg(long, requires = "all", conflicts_with = "gone")]
+    pub no_gone: bool,
+    /// Delete the saves with no question.
+    #[arg(long)]
+    pub yes: bool,
+    /// Show what goes, and delete nothing.
+    #[arg(long, conflicts_with = "yes")]
+    pub dry_run: bool,
+    /// Print one JSON object.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// An age in whole days or weeks, such as `30d` or `4w`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(try_from = "String")]
+pub struct Age {
+    /// The text that says it.
+    pub text: String,
+    /// The age in seconds.
+    pub seconds: i64,
+}
+
+impl FromStr for Age {
+    type Err = &'static str;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let day = 86_400;
+        let parts = [("d", day), ("w", 7 * day)]
+            .into_iter()
+            .find_map(|(unit, seconds)| Some((text.strip_suffix(unit)?, seconds)));
+        let age = parts.and_then(|(number, seconds)| {
+            let number: u32 = number.parse().ok()?;
+            Some(i64::from(number) * seconds)
+        });
+        Ok(Self {
+            seconds: age.ok_or("an age is a whole number of days or weeks, such as 30d or 4w")?,
+            text: text.to_owned(),
+        })
+    }
+}
+
+impl TryFrom<String> for Age {
+    type Error = &'static str;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        text.parse()
+    }
 }
 
 /// Arguments of `exobrain git-save config`.

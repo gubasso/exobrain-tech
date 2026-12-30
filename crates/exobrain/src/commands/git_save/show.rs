@@ -1,11 +1,12 @@
-//! `config`: each value that `run` uses in the current project.
+//! `config`: each value that `run` and `prune` use in the current project.
 
 use std::fmt::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
+use serde_json::Value;
 
-use super::config::{Config, Entry, Level, quoted};
+use super::config::{Config, Entry, Level};
 use super::git::{is_script, on_path};
 use super::run::locate;
 use crate::cli::git_save::ConfigArgs;
@@ -28,7 +29,7 @@ struct Context {
 #[derive(Serialize)]
 struct Setting<'a> {
     key: &'static str,
-    value: Option<&'a str>,
+    value: Option<Value>,
     secret: bool,
     level: Level,
     origin: Option<&'a str>,
@@ -49,6 +50,21 @@ struct Git {
     path: Option<PathBuf>,
 }
 
+/// An entry with its value as JSON.
+fn as_json<T>(
+    key: &'static str,
+    entry: &Entry<T>,
+    value: impl Serialize,
+) -> (&'static str, Entry<Value>) {
+    let entry = Entry {
+        value: serde_json::to_value(value).unwrap_or_default(),
+        level: entry.level,
+        origin: entry.origin.clone(),
+        line: entry.line,
+    };
+    (key, entry)
+}
+
 /// Run `exobrain git-save config`.
 pub(super) fn config(args: &ConfigArgs) -> Result<u8, Failure> {
     let config = Config::load()?;
@@ -58,8 +74,20 @@ pub(super) fn config(args: &ConfigArgs) -> Result<u8, Failure> {
         .map_or(&[][..], |at| config.of_project(at));
     let folders = config.folders.iter().map(|line| ("folders", &line.value));
     let commands = config.commands.iter().chain(own);
-    let values: Vec<(&str, &Entry)> = folders
-        .chain(commands.map(|rule| ("commands", &rule.value)))
+    let prune = config.prune(project.as_deref().unwrap_or_else(|| Path::new("")));
+    let policy = [
+        as_json(
+            "prune.older_than",
+            &prune.older_than,
+            &prune.older_than.value.text,
+        ),
+        as_json("prune.keep", &prune.keep, prune.keep.value),
+        as_json("prune.gone", &prune.gone, prune.gone.value),
+    ];
+    let values: Vec<(&str, Entry<Value>)> = folders
+        .map(|(key, entry)| as_json(key, entry, &entry.value))
+        .chain(policy)
+        .chain(commands.map(|rule| as_json("commands", &rule.value, &rule.value.value)))
         .collect();
     let decides = project.as_deref().and_then(|at| config.folder(at));
     let git = on_path("git");
@@ -71,13 +99,14 @@ pub(super) fn config(args: &ConfigArgs) -> Result<u8, Failure> {
         if config.folders.is_empty() {
             text.push_str("default\t-\tfolders=<unset>\n");
         }
-        for (key, value) in values {
+        for (key, value) in &values {
             let level = match value.level {
                 Level::Default => "default",
                 Level::User => "user",
                 Level::Project => "project",
             };
-            let (place, value) = (value.place(), quoted(&value.value));
+            // A value of JSON is a value of TOML too.
+            let (place, value) = (value.place(), &value.value);
             let _ = writeln!(text, "{level}\t{place}\t{key}={value}");
         }
         let place = decides.map_or_else(|| "-".to_owned(), Entry::place);
@@ -97,9 +126,9 @@ pub(super) fn config(args: &ConfigArgs) -> Result<u8, Failure> {
         origin: None,
         line: None,
     });
-    let settings = values.into_iter().map(|(key, value)| Setting {
+    let settings = values.iter().map(|(key, value)| Setting {
         key,
-        value: Some(&value.value),
+        value: Some(value.value.clone()),
         secret: false,
         level: value.level,
         origin: value.origin.as_deref(),

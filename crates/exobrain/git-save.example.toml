@@ -12,7 +12,15 @@ folders = ["~/Projects/"]
 # a subcommand or an alias, with words or options after it.
 # commands = ["commit --amend", "!switch"]
 
+# Which saves `exobrain git-save prune` deletes: each one that is older than
+# this and none of the newest ones that it keeps. With `gone`, `prune --all`
+# deletes the saves of a project whose folder is gone too.
+# [prune]
+# gone = false
+# keep = 10
+# older_than = "30d"
+
 # The commands of one project. The name of the table is the real path of its
-# folder.
+# folder. It can hold a table `prune` too.
 # [projects."~/Projects/foo"]
 # commands = ["merge"]

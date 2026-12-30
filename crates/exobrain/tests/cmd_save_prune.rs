@@ -127,7 +127,6 @@ fn waits(child: &mut Child, what: &str) {
 
 /// VERIFIES save-prune:only-old-saves-go
 #[test]
-#[ignore = "proves that a save goes only if it is old and not one of the newest; needs prune of git-save"]
 fn save_prune_only_old_saves_go() {
     let scratch = Scratch::new();
     let (repo, ids) = project(&scratch, "foo", &[50, 40, 20, 10, 0]);
@@ -167,7 +166,6 @@ fn save_prune_only_old_saves_go() {
 
 /// VERIFIES save-prune:only-old-saves-go
 #[test]
-#[ignore = "proves that a save stays where an older one stays; needs prune of git-save"]
 fn save_prune_only_old_saves_go_in_a_row() {
     let scratch = Scratch::new();
     let (repo, ids) = project(&scratch, "foo", &[50, 5, 40, 0]);
@@ -182,7 +180,6 @@ fn save_prune_only_old_saves_go_in_a_row() {
 
 /// VERIFIES save-prune:only-old-saves-go
 #[test]
-#[ignore = "proves that the oldest save that stays gives back each of its parts; needs prune of git-save"]
 fn save_prune_only_old_saves_go_and_the_others_stay_whole() {
     let scratch = Scratch::new();
     let repo = scratch.full_repo("foo");
@@ -225,7 +222,6 @@ fn save_prune_only_old_saves_go_and_the_others_stay_whole() {
 
 /// VERIFIES save-prune:only-old-saves-go
 #[test]
-#[ignore = "proves that work of today outlives a prune where an old save held it already; needs prune of git-save"]
 fn save_prune_only_old_saves_go_and_an_unchanged_state_is_not_old() {
     let scratch = Scratch::new();
     let repo = scratch.repo("foo");
@@ -248,7 +244,6 @@ fn save_prune_only_old_saves_go_and_an_unchanged_state_is_not_old() {
 
 /// VERIFIES save-prune:the-disk-space-is-free
 #[test]
-#[ignore = "proves that the space of a deleted save is free, and that the project does not change; needs prune of git-save"]
 fn save_prune_the_disk_space_is_free() {
     let scratch = Scratch::new();
     let repo = scratch.repo("foo");
@@ -293,7 +288,6 @@ fn save_prune_the_disk_space_is_free() {
 
 /// VERIFIES save-prune:the-disk-space-is-free
 #[test]
-#[ignore = "proves that the saves of a shallow clone keep its limit; needs prune of git-save"]
 fn save_prune_the_disk_space_is_free_in_a_shallow_clone() {
     let scratch = Scratch::new();
     let source = scratch.repo("source");
@@ -329,7 +323,6 @@ fn save_prune_the_disk_space_is_free_in_a_shallow_clone() {
 
 /// VERIFIES save-prune:a-yes-comes-first
 #[test]
-#[ignore = "proves that nothing goes before a yes, and that a schedule needs no terminal; needs prune of git-save"]
 fn save_prune_a_yes_comes_first() {
     let scratch = Scratch::new();
     let (repo, ids) = project(&scratch, "foo", &[50, 40, 0]);
@@ -362,7 +355,6 @@ fn save_prune_a_yes_comes_first() {
 
 /// VERIFIES save-prune:a-gone-project-keeps-its-saves
 #[test]
-#[ignore = "proves that the saves of a gone project go only on demand and only if they are old; needs prune of git-save"]
 fn save_prune_a_gone_project_keeps_its_saves() {
     let scratch = Scratch::new();
     let (repo, ids) = project(&scratch, "foo", &[50, 5]);
@@ -401,7 +393,6 @@ fn save_prune_a_gone_project_keeps_its_saves() {
 
 /// VERIFIES save-prune:a-gone-project-keeps-its-saves
 #[test]
-#[ignore = "proves that a folder that nobody can look at is not gone; needs prune of git-save"]
 fn save_prune_a_gone_project_keeps_its_saves_behind_a_closed_folder() {
     let scratch = Scratch::new();
     let (repo, ids) = project(&scratch, "closed/foo", &[50]);
@@ -421,7 +412,6 @@ fn save_prune_a_gone_project_keeps_its_saves_behind_a_closed_folder() {
 
 /// VERIFIES save-prune:the-policy-has-four-levels
 #[test]
-#[ignore = "proves that each level wins over the one below it, and that config names it; needs prune and config of git-save"]
 fn save_prune_the_policy_has_four_levels() {
     let scratch = Scratch::new();
     let days = [50; 12];
@@ -464,7 +454,6 @@ fn save_prune_the_policy_has_four_levels() {
 
 /// VERIFIES save-prune:the-policy-has-four-levels
 #[test]
-#[ignore = "proves that an error in a value deletes nothing; needs prune of git-save"]
 fn save_prune_the_policy_has_four_levels_and_an_error_deletes_nothing() {
     let scratch = Scratch::new();
     let (repo, ids) = project(&scratch, "foo", &[50, 40, 0]);
@@ -499,7 +488,6 @@ fn save_prune_the_policy_has_four_levels_and_an_error_deletes_nothing() {
 
 /// VERIFIES save-prune:a-stopped-prune-loses-nothing
 #[test]
-#[ignore = "proves that a stopped prune keeps each save whole, and that the next one finishes; needs prune of git-save"]
 fn save_prune_a_stopped_prune_loses_nothing() {
     let scratch = Scratch::new();
     let repo = scratch.repo("foo");
@@ -530,12 +518,11 @@ fn save_prune_a_stopped_prune_loses_nothing() {
     // No more save goes, so the space gets free without a yes.
     prune(&scratch, 0, &repo, &[]);
     assert!(size(&store) + 900_000 < before);
-    assert_eq!(scratch.ids(&repo)[1..], ids[..2]);
+    assert_eq!(scratch.ids(&repo), ids[..2]);
 }
 
 /// VERIFIES save-prune:a-reader-keeps-its-save
 #[test]
-#[ignore = "proves that a prune waits for a reader, and a reader for a prune; needs prune of git-save"]
 fn save_prune_a_reader_keeps_its_save() {
     let scratch = Scratch::new();
     let (repo, ids) = project(&scratch, "foo", &[50, 40, 0]);
@@ -573,7 +560,6 @@ fn save_prune_a_reader_keeps_its_save() {
 
 /// VERIFIES save-prune:a-reader-keeps-its-save
 #[test]
-#[ignore = "proves that a restore writes nothing where its save went in between; needs prune of git-save"]
 fn save_prune_a_reader_keeps_its_save_or_writes_nothing() {
     let scratch = Scratch::new();
     let (repo, ids) = project(&scratch, "foo", &[50, 40, 0]);
@@ -594,7 +580,6 @@ fn save_prune_a_reader_keeps_its_save_or_writes_nothing() {
 
 /// VERIFIES save-prune:a-reader-keeps-its-save
 #[test]
-#[ignore = "proves that a prune and a restore at the same time end, and that no restore is half; needs prune of git-save"]
 fn save_prune_a_reader_keeps_its_save_at_the_same_time() {
     for with_of in [false, true] {
         for round in 0..8 {
@@ -629,7 +614,6 @@ fn save_prune_a_reader_keeps_its_save_at_the_same_time() {
 
 /// VERIFIES save-prune:the-output-names-each-project
 #[test]
-#[ignore = "proves the object of prune, and that one broken project stops no other; needs prune of git-save"]
 fn save_prune_the_output_names_each_project() {
     let scratch = Scratch::new();
     let (foo, _) = project(&scratch, "foo", &[50, 40, 0]);

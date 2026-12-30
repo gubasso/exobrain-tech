@@ -8,11 +8,13 @@
 //!
 //! `config` holds the rules of the automatic save, `run` saves by them and
 //! becomes git, `show` prints them, and `setup` puts the script in place.
+//! `prune` deletes old saves.
 
 mod config;
 mod create;
 mod git;
 mod project;
+mod prune;
 mod restore;
 mod run;
 mod setup;
@@ -132,6 +134,7 @@ pub fn run(args: &GitSaveArgs) -> Result<u8, Error> {
         GitSaveCommand::Restore(args) => (restore(args), args.source.json),
         GitSaveCommand::Path(args) => (path(args), args.source.json),
         GitSaveCommand::Run(args) => (run::run(args), args.json),
+        GitSaveCommand::Prune(args) => (prune::prune(args), args.json),
         GitSaveCommand::Config(args) => (show::config(args), args.json),
         GitSaveCommand::Setup(args) => (setup::setup(args), args.json),
     };

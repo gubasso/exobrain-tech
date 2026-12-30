@@ -318,7 +318,7 @@ fn in_double_quotes(text: &str) -> String {
 }
 
 /// Read one line from the terminal, where there is one.
-fn ask(question: &str) -> Option<String> {
+pub(super) fn ask(question: &str) -> Option<String> {
     if !std::io::stdin().is_terminal() {
         return None;
     }

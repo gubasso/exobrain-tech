@@ -593,7 +593,6 @@ fn git_save_no_save_is_deleted() {
 
 /// VERIFIES git-save:no-save-is-deleted
 #[test]
-#[ignore = "proves that the help names the one command that deletes saves; needs prune of git-save"]
 fn git_save_no_save_is_deleted_and_the_help_names_prune() {
     let scratch = Scratch::new();
     let help = stdout_of(&scratch.exits(0, &scratch.root(), &["--help"]));
