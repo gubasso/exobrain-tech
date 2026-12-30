@@ -6,7 +6,7 @@ Every verdict below comes from a scenario that was run on the date of its table,
 
 Legend: ✅ yes, works on the default path · ⚠️ partial, needs configuration or has a stated limit · ❌ no, was run and failed · ➖ n/a, meaningless for this subject · 🧪 unstable, experimental path · ❓ untested, not yet run.
 
-The tables compare mise, asdf, devbox, a Nix flake with direnv, and prek. A flake row also names `flake-edit`, a tool that edits the inputs of a flake.
+The tables compare mise, asdf, devbox, a Nix flake with direnv, and prek. A flake row also names `flake-edit`, a tool that edits the inputs of a flake. The table about saved work compares git and three tools that save work.
 
 ## Provide the project's tools on entry
 
@@ -170,6 +170,21 @@ Verified: 2026-12-27. mise 2026.11.6, asdf 0.20.2, devbox 0.22.0, Nix 2.34.8, pr
 | Nix    | [❌ no, `nix config check` checks the setup of Nix alone](https://nix.dev/manual/nix/2.34/command-ref/new-cli/nix3-config-check) | Gap: `exobrain doctor`, the same command.                                                      |
 | prek   | ❌ no, `prek validate-config` checks the hook configuration alone                                                                | Gap: `exobrain doctor`, the same command.                                                      |
 
+## Save the work of a repository outside it, and give it back
+
+One command saves the changed files, the new files, the stash entries, the branches, and the tags of each worktree of a git repository in a place outside the repository. A second command gives them back.
+
+Verified: 2026-12-30. git 2.56.1.
+
+| Tool     | Native way                                                                                                                                                                   | What exobrain does        |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| git      | [⚠️ partial, `git stash` takes the files of one worktree and no branch, and keeps them inside the repository](https://git-scm.com/docs/git-stash)                             | Nothing. The gap is open. |
+| ai-undo  | [⚠️ partial, saves the files of one worktree outside the repository, and lost a stash entry, a branch, and the work of another worktree](https://github.com/kerimqzt/ai-undo) | Nothing. The gap is open. |
+| snapback | [⚠️ partial, gave files and a stash entry back, and lost a branch and each save when the `.git` folder went](https://github.com/ajwann/snapback)                              | Nothing. The gap is open. |
+| dura     | [❓ untested, by its documentation it commits to extra branches inside the repository](https://github.com/tkellogg/dura)                                                     | Nothing. The gap is open. |
+
+mise, asdf, devbox, Nix, and prek manage tools and hooks, so this table leaves them out.
+
 ## Scenarios
 
 Each scenario ran on 2026-11-22 in a scratch folder, with `HOME` and the XDG folders pointed into it. One example tool serves every manager: `jq` pinned at 1.7.1, while 1.8.2 is the newest release. The flake pins nixpkgs on `nixos-unstable` and release-kit at the tag `v0.10.1`, while `v0.10.3` is the newest release. The prek configuration pins `pre-commit/pre-commit-hooks` at `v5.0.0`, while `v6.0.0` is the newest release.
@@ -258,6 +273,14 @@ This scenario ran on 2026-12-27 in a scratch project with one skill under `.clau
 - Nix: `nix config check` checked the `PATH`, the profiles, and the store protocol of Nix.
 - prek: `prek --help` lists `validate-config` and `validate-manifest`, which read only the files of prek.
 - exobrain: `exobrain doctor` printed `source-checkout FAIL` with the missing path and the next action, and exited 1.
+
+### Saved work
+
+This scenario ran on 2026-12-30 in throwaway repositories, each with its own home folder.
+
+- git: with a changed file and a new file in the main checkout and a changed file in a linked worktree, `git stash push -u` took both files of the main checkout. The file of the linked worktree stayed as it was. The entry is a ref in `.git/refs/stash`, so it goes with the `.git` folder.
+- ai-undo and snapback: each tool made a save, and then one git command destroyed work. `git gc --prune=now` with an expired reflog followed, and the tool restored its save. Both gave the files back after `git reset --hard`, `git restore .`, and `git clean -fd`. ai-undo lost the work of `git stash drop`, `git branch -D`, and `git worktree remove --force`. snapback lost the work of the last two, and its saves went with a deleted `.git` folder.
+- dura: only its documentation was read.
 
 ## Re-verification
 
