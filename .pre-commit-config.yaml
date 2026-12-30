@@ -572,7 +572,7 @@ repos:
         name: the sources a skill names exist
         entry: .hooks/skill-sources.sh
         language: system
-        files: '^(crates/exobrain/skills/|programming/|\.hooks/skill-sources\.sh$)'
+        files: '^(crates/exobrain/skills/|infra/|programming/|\.hooks/skill-sources\.sh$)'
         pass_filenames: false
 
   # --- The names of the shipped skills (pre-push, pygrep) ---
