@@ -56,7 +56,7 @@ The spec writer can correct the bundle while you read. Judge one commit, and nam
    git diff <judged-commit> -- docs/specs
    ```
 
-   If both print nothing, the verdict covers the bundle. If the first one prints a file, wait for the commit of the spec writer. If the second one prints a change, judge the change by the steps above, and read each rule that it touches in full. The present commit is then the judged commit. Repeat this step.
+   If both print nothing, the verdict covers the bundle. If the first one prints a file, wait for the commit of the spec writer. If the second one prints a change, judge the change by the steps above, and read each rule that it touches in full. The present commit is then the judged commit. Repeat this step. If the change repairs a finding of this session, do not judge it. Report that it needs a fresh spec auditor.
 10. Name the judged commit in the verdict. Give one verdict for each file, and name each open rule ID.
 
 ### The second reading and the refusal table
