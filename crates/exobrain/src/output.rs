@@ -45,7 +45,11 @@ pub fn note(line: &str) {
 
 /// Render a failure on stderr.
 pub fn error(error: &Error) {
-    note(&format!("exobrain: {error}"));
+    let verb = match error {
+        Error::Failed(_) => " git-save",
+        _ => "",
+    };
+    note(&format!("exobrain{verb}: {error}"));
 }
 
 /// Render `body` as one JSON object with `schema_version` as its first key.

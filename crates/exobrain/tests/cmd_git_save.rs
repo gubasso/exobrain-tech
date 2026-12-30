@@ -837,7 +837,14 @@ fn git_save_output_serves_a_person_and_a_program_on_an_error() {
         let out = scratch.exits(2, dir, &[args, &["--json"]].concat());
         assert_eq!(stdout_of(&out), "", "{args:?}");
         let object: Value = serde_json::from_slice(&out.stderr).unwrap();
-        let documented = ["schema_version", "kind", "message", "next_step"];
+        let documented = [
+            "schema_version",
+            "kind",
+            "message",
+            "where",
+            "why",
+            "next_step",
+        ];
         assert_eq!(keys(&object), documented.into(), "{args:?}");
         assert_eq!(object["schema_version"], 1);
         assert_eq!(object["kind"], kind, "{object}");
@@ -899,7 +906,6 @@ fn git_save_help_states_the_limits() {
 
 /// VERIFIES git-save:output-serves-a-person-and-a-program
 #[test]
-#[ignore = "proves that an error has four parts, as text and as an object; needs the keys `where` and `why` of an error"]
 fn git_save_output_serves_a_person_and_a_program_with_four_parts_of_an_error() {
     let scratch = Scratch::new();
     let repo = scratch.repo("foo");
@@ -945,7 +951,6 @@ fn git_save_output_serves_a_person_and_a_program_with_four_parts_of_an_error() {
 
 /// VERIFIES git-save:output-serves-a-person-and-a-program
 #[test]
-#[ignore = "proves that view names the restore command of each kind of part; needs that text in view"]
 fn git_save_output_serves_a_person_and_a_program_with_each_restore_command() {
     let scratch = Scratch::new();
     let full = scratch.full_repo("full");
@@ -965,7 +970,6 @@ fn git_save_output_serves_a_person_and_a_program_with_each_restore_command() {
 
 /// VERIFIES git-save:a-moved-repository-keeps-its-saves
 #[test]
-#[ignore = "proves that a save can be read from a folder in no repository; needs `--of` with no current repository"]
 fn git_save_a_moved_repository_keeps_its_saves_for_a_reader_outside() {
     let scratch = Scratch::new();
     let repo = scratch.full_repo("foo");
@@ -975,7 +979,9 @@ fn git_save_a_moved_repository_keeps_its_saves_for_a_reader_outside() {
         let inside = scratch.exits(0, &repo, command);
         let args = [command, &["--of", "foo"]].concat();
         let outside = scratch.exits(0, &root, &args);
-        assert_eq!(stdout_of(&outside), stdout_of(&inside), "{command:?}");
+        // A command that the text names needs the option too.
+        let outside = stdout_of(&outside).replace(" --of foo", "");
+        assert_eq!(outside, stdout_of(&inside), "{command:?}");
     }
     scratch.exits(2, &root, &["restore", &id, "--of", "foo"]);
 }

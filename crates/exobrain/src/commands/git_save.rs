@@ -134,9 +134,11 @@ pub fn run(args: &GitSaveArgs) -> Result<u8, Error> {
     }
 }
 
-/// The store of the project, or of the one that `--of` names.
-fn source(project: &Project, args: &SourceArgs) -> Result<Store, Failure> {
+/// The store of the current project, or of the one that `--of` names, which
+/// needs no current project.
+fn source(args: &SourceArgs) -> Result<Store, Failure> {
     let Some(of) = &args.of else {
+        let project = Project::find()?;
         return Store::of(&project.folder, project.bare);
     };
     let here = std::env::current_dir().map_err(|e| Failure::folder(Path::new("."), &e))?;
@@ -201,8 +203,7 @@ fn list(args: &ListArgs) -> Result<u8, Failure> {
         total: usize,
         saves: Vec<SaveObject<'a>>,
     }
-    let project = Project::find()?;
-    let store = source(&project, &args.source)?;
+    let store = source(&args.source)?;
     let mut saves = store.saves()?;
     let total = saves.len();
     saves.truncate(args.limit);
@@ -253,8 +254,7 @@ fn list(args: &ListArgs) -> Result<u8, Failure> {
 }
 
 fn view(args: &ViewArgs) -> Result<u8, Failure> {
-    let project = Project::find()?;
-    let store = source(&project, &args.source)?;
+    let store = source(&args.source)?;
     let save = store.find(&args.id)?;
     let trees = store.saved(&save.worktrees)?;
     let mut worktrees = Vec::new();
@@ -295,12 +295,12 @@ fn view(args: &ViewArgs) -> Result<u8, Failure> {
     output::result(&if args.source.json {
         json(object)
     } else {
-        view_text(&object)
+        view_text(&object, args.source.of.as_deref())
     });
     Ok(0)
 }
 
-fn view_text(view: &ViewObject) -> String {
+fn view_text(view: &ViewObject, of: Option<&Path>) -> String {
     let mut text = format!("{}  {}\n", short(view.save.id), view.save.time);
     for tree in &view.save.worktrees {
         let branch = tree.branch.unwrap_or("a detached HEAD");
@@ -318,7 +318,34 @@ fn view_text(view: &ViewObject) -> String {
             let _ = writeln!(text, "{kind} {}  {}", entry.name, short(&entry.commit));
         }
     }
+    let of = of.map(of_option).unwrap_or_default();
+    for (part, held) in [
+        ("[<path>...]", true),
+        ("--stash <n>", !view.stashes.is_empty()),
+        ("--branch <name>", !view.branches.is_empty()),
+        ("--tag <name>", !view.tags.is_empty()),
+    ] {
+        if held {
+            let id = short(view.save.id);
+            let _ = writeln!(text, "next: exobrain git-save restore {id} {part}{of}");
+        }
+    }
     text
+}
+
+/// The option that names a project which is not the current one.
+fn of_option(project: &Path) -> String {
+    format!(" --of {}", shell_word(&project.to_string_lossy()))
+}
+
+/// A word that a shell reads as it is.
+fn shell_word(word: &str) -> String {
+    let plain = |c: char| c.is_alphanumeric() || "/._-+@:,=".contains(c);
+    if !word.is_empty() && word.chars().all(plain) {
+        word.to_owned()
+    } else {
+        format!("'{}'", word.replace('\'', r"'\''"))
+    }
 }
 
 fn diff(args: &DiffArgs) -> Result<u8, Failure> {
@@ -328,7 +355,7 @@ fn diff(args: &DiffArgs) -> Result<u8, Failure> {
         files: Vec<FileObject>,
     }
     let project = Project::find()?;
-    let store = source(&project, &args.source)?;
+    let store = source(&args.source)?;
     let save = store.find(&args.id)?;
     let paths = from_top(&project, &args.paths)?;
     let target = of_current(&project, &store, &save)?;
@@ -356,7 +383,7 @@ fn diff(args: &DiffArgs) -> Result<u8, Failure> {
 fn restore(args: &RestoreArgs) -> Result<u8, Failure> {
     let project = Project::find()?;
     let own = Store::of(&project.folder, project.bare)?;
-    let source = source(&project, &args.source)?;
+    let source = source(&args.source)?;
     let save = source.find(&args.id)?;
     let part = match (args.stash, &args.branch, &args.tag) {
         (Some(number), _, _) => Part::Stash(number),
@@ -410,8 +437,7 @@ fn path(args: &PathArgs) -> Result<u8, Failure> {
     struct Object {
         path: PathBuf,
     }
-    let project = Project::find()?;
-    let path = source(&project, &args.source)?.path;
+    let path = source(&args.source)?.path;
     output::result(&if args.source.json {
         json(Object { path })
     } else {

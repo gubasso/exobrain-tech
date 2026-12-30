@@ -67,21 +67,44 @@ pub enum Kind {
     NotInSave,
     /// The folder of the saves, or a file for the work, cannot be used.
     StateFolder,
+    /// The user file has an error.
+    ConfigInvalid,
     /// A git command failed, or git did not run.
     GitFailed,
 }
 
-/// An error with a stable kind and a next step, which `--json` prints as one
+/// An error of `git-save` with a stable kind, which `--json` prints as one
 /// object.
 #[derive(Debug, Error, Serialize)]
-#[error("{message}{}", next_step.as_ref().map(|step| format!("\n  next: {step}")).unwrap_or_default())]
 pub struct Failure {
     /// The stable name of the cause.
     pub kind: Kind,
-    /// What failed, and why.
+    /// What failed.
     pub message: String,
+    /// The file, the folder, or the line, where one is known.
+    #[serde(rename = "where")]
+    pub place: Option<String>,
+    /// The cause, where it is known.
+    pub why: Option<String>,
     /// What the caller can do, where it is known.
     pub next_step: Option<String>,
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)?;
+        for (name, part) in [
+            ("where: ", &self.place),
+            ("why:   ", &self.why),
+            ("hint:  ", &self.next_step),
+        ] {
+            if let Some(part) = part {
+                // A message of git can have several lines.
+                write!(f, "\n  {name}{}", part.replace('\n', "\n         "))?;
+            }
+        }
+        Ok(())
+    }
 }
 
 impl Failure {
@@ -89,8 +112,20 @@ impl Failure {
         Self {
             kind,
             message: message.into(),
+            place: None,
+            why: None,
             next_step: None,
         }
+    }
+
+    pub(crate) fn at(mut self, place: &impl ToString) -> Self {
+        self.place = Some(place.to_string());
+        self
+    }
+
+    pub(crate) fn because(mut self, why: &impl ToString) -> Self {
+        self.why = Some(why.to_string());
+        self
     }
 
     /// The error of a call that clap refused.
@@ -109,8 +144,9 @@ impl Failure {
 
     /// A folder or a file that the program cannot use.
     pub(crate) fn folder(path: &Path, source: &std::io::Error) -> Self {
-        let message = format!("cannot use {}: {source}", path.display());
-        Self::new(Kind::StateFolder, message)
+        Self::new(Kind::StateFolder, "a file or a folder cannot be used")
+            .at(&path.display())
+            .because(source)
             .next("make sure that you can write there, or set XDG_STATE_HOME to another folder")
     }
 }

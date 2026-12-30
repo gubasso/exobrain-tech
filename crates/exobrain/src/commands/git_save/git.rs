@@ -49,25 +49,25 @@ pub(super) fn git_in(dir: &Path) -> Command {
 
 /// Run a git command with `input` on its stdin, and return its stdout.
 pub(super) fn feed(git: &mut Command, input: &[u8]) -> Result<Vec<u8>, Failure> {
-    let failed = |reason: &str| Failure::new(Kind::GitFailed, reason.to_owned());
+    let absent = |e| Failure::new(Kind::GitFailed, "git did not run").because(&e);
     let mut child = git
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| failed(&format!("git did not run: {e}")))?;
+        .map_err(absent)?;
     let stdin = child.stdin.take();
     let output = std::thread::scope(|scope| {
         // A git that stops early closes its stdin. Its exit code tells why.
         scope.spawn(move || stdin.map(|mut pipe| pipe.write_all(input)));
         child.wait_with_output()
     })
-    .map_err(|e| failed(&format!("git did not run: {e}")))?;
+    .map_err(absent)?;
     if output.status.success() {
         return Ok(output.stdout);
     }
     let reason = String::from_utf8_lossy(&output.stderr);
-    Err(failed(&format!("git failed: {}", reason.trim())))
+    Err(Failure::new(Kind::GitFailed, "git failed").because(&reason.trim()))
 }
 
 /// Run a git command, and return its stdout.

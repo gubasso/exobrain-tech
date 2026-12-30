@@ -55,13 +55,16 @@ pub(super) fn checkout(dir: &Path) -> Result<Checkout, Failure> {
         "--shared-index-path",
     ]))
     .map_err(|e| {
-        let missing = e.message.contains("did not run");
-        let kind = if missing {
-            Kind::GitFailed
-        } else {
-            Kind::NotARepository
-        };
-        Failure::new(kind, e.message).next("run the command in a worktree of a git repository")
+        if e.message.contains("did not run") {
+            return e;
+        }
+        Failure::new(
+            Kind::NotARepository,
+            "the folder is in no worktree of a git repository",
+        )
+        .at(&std::path::absolute(dir).unwrap_or_default().display())
+        .because(&e.why.unwrap_or_default())
+        .next("run the command in a worktree of a git repository")
     })?;
     let mut lines = out.split(|byte| *byte == b'\n');
     let mut next = || path(lines.next().unwrap_or_default());
@@ -101,7 +104,12 @@ fn parse_worktrees(out: &[u8]) -> Vec<Worktree> {
 impl Project {
     /// Find the repository of the working folder.
     pub(super) fn find() -> Result<Self, Failure> {
-        let current = checkout(Path::new("."))?;
+        Self::at(Path::new("."))
+    }
+
+    /// Find the repository of the folder `dir`.
+    pub(super) fn at(dir: &Path) -> Result<Self, Failure> {
+        let current = checkout(dir)?;
         if current.git_dir == current.common {
             let folder = current.top.clone();
             return Ok(Self {
@@ -123,14 +131,15 @@ impl Project {
             bare,
         };
         if !bare && !project.owns(&project.folder) {
-            let message = format!(
-                "cannot find the main checkout of {}: git names {}",
-                project.current.top.display(),
-                project.folder.display()
+            let why = format!("git names {}", project.folder.display());
+            return Err(
+                Failure::new(Kind::NoMainCheckout, "cannot find the main checkout")
+                    .at(&project.current.top.display())
+                    .because(&why)
+                    .next(
+                        "run the command in the main checkout, which saves each linked worktree too",
+                    ),
             );
-            return Err(Failure::new(Kind::NoMainCheckout, message).next(
-                "run the command in the main checkout, which saves each linked worktree too",
-            ));
         }
         Ok(project)
     }
