@@ -54,6 +54,8 @@ If the list is missing, empty, broken, or not readable, the script deletes nothi
 | The program is in the Nix store, and no entry of the profile is its store path | Keeps the program, and names the entry of the configuration |
 | Nothing of these                                                               | Keeps the program, and prints its path                      |
 
+The receipt of the shell installer holds no checksum. The script deletes that program on the word of the receipt alone, so the plan shows both paths before the question. The installer can also leave an `env` file and a line in the shell profile. Other programs can use them, so both stay, and the script names them.
+
 `rk method setup` names the publishers of a release, and so the sources that a project needs. A new publisher needs a new row here and a new case in the test of the template.
 
 The script starts every other program in the folder `/`. A project can hold a file that chooses what `cargo` runs, and `cargo` looks for it from the current folder upward. The script finds each package manager on the `PATH` of the user and prints its full path before the question. It has no other protection from a `PATH` that a project changed, so read that path before you answer.
