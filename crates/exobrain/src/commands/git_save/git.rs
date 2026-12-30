@@ -5,10 +5,13 @@
 //! once. The switch for filters is [`super::store::ATTRIBUTES`].
 
 use std::ffi::OsString;
+use std::io::Read as _;
 use std::io::Write as _;
 use std::os::unix::ffi::OsStringExt as _;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::LazyLock;
 
 use crate::error::{Failure, Kind};
 
@@ -28,10 +31,52 @@ const NO_PROGRAMS: [&str; 6] = [
 /// partial clone. `GIT_ALLOW_PROTOCOL` binds each child process too.
 const NO_NETWORK: [(&str, &str); 2] = [("GIT_ALLOW_PROTOCOL", "file"), ("GIT_NO_LAZY_FETCH", "1")];
 
+/// The line by which each copy of the script is known.
+pub(super) const SCRIPT_MARK: &str = "# exobrain git-save setup wrote this script.";
+
+/// The git behind the script.
+pub(super) struct RealGit {
+    /// Its full path, or nothing where the `PATH` holds no git.
+    pub program: Option<PathBuf>,
+    /// The `PATH` with no folder of the script.
+    path: OsString,
+}
+
+/// The real git, found once.
+pub(super) static REAL: LazyLock<RealGit> = LazyLock::new(|| {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let mut folders: Vec<PathBuf> = std::env::split_paths(&path)
+        .filter_map(|folder| std::path::absolute(folder).ok())
+        .collect();
+    folders.retain(|folder| !is_script(&folder.join("git")));
+    RealGit {
+        program: folders
+            .iter()
+            .map(|folder| folder.join("git"))
+            .find(|file| is_program(file)),
+        path: std::env::join_paths(folders).unwrap_or_default(),
+    }
+});
+
+fn is_program(file: &Path) -> bool {
+    std::fs::metadata(file)
+        .is_ok_and(|found| found.is_file() && found.permissions().mode() & 0o111 != 0)
+}
+
+/// Whether a file is the script, a link to it, or a copy.
+pub(super) fn is_script(file: &Path) -> bool {
+    let mut head = Vec::new();
+    std::fs::File::open(file)
+        .and_then(|file| file.take(256).read_to_end(&mut head))
+        .is_ok_and(|_| String::from_utf8_lossy(&head).contains(SCRIPT_MARK))
+}
+
 /// A git command in `dir` that runs no hook and reaches no network.
 pub(super) fn git_in(dir: &Path) -> Command {
-    let mut git = crate::origin::git();
+    let program = REAL.program.as_deref().unwrap_or_else(|| Path::new("git"));
+    let mut git = crate::origin::without_repository(Command::new(program));
     git.current_dir(dir)
+        .env("PATH", &REAL.path)
         .envs(NO_NETWORK)
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_LITERAL_PATHSPECS", "1")

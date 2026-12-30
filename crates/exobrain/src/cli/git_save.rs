@@ -1,6 +1,7 @@
 //! Arguments of `exobrain git-save`, and the example, the exit codes, and
 //! the limits that each help page ends with.
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
@@ -101,6 +102,27 @@ Exit codes:
 Limits:
     It makes no folder, so the folder can be absent before the first save.";
 
+const RUN_HELP: &str = "\
+Example:
+    exobrain git-save run -- reset --hard
+    exobrain git-save run --dry-run -- reset --hard
+
+Exit codes:
+    2  The save failed or the user file has an error, and git did not run
+    Every other code is the one of git, which can be 2 too.
+
+Limits:
+    These ways lead past the automatic save:
+    A program that uses a git library, brings its own git, or calls git by its
+    full path.
+    A command that git itself starts, because git puts its own folder first.
+    Another `git` in front of the script on the PATH, such as one of a
+    development shell.
+    An alias with no line in `commands`.
+    A line in the user file with a path through a link. Only the real path of
+    a folder matches.
+    A command that is no git command, such as `rm -rf`.";
+
 /// Save the whole work of a git repository outside it, and give it back.
 ///
 /// A save holds each file that git would track, in every worktree, and the
@@ -137,6 +159,25 @@ pub enum GitSaveCommand {
     /// Print the folder of the bare git repository that holds the saves.
     #[command(after_long_help = PATH_HELP)]
     Path(PathArgs),
+    /// Save first where a rule names the git command, and then run git.
+    ///
+    /// The script that `setup` writes calls it for each git command.
+    #[command(after_long_help = RUN_HELP)]
+    Run(RunArgs),
+}
+
+/// Arguments of `exobrain git-save run`.
+#[derive(Debug, Args)]
+pub struct RunArgs {
+    /// Say whether the command saves, and why. Save nothing and run nothing.
+    #[arg(long)]
+    pub dry_run: bool,
+    /// Print one JSON object.
+    #[arg(long, requires = "dry_run")]
+    pub json: bool,
+    /// The arguments of git.
+    #[arg(last = true, value_name = "GIT ARGUMENTS")]
+    pub args: Vec<OsString>,
 }
 
 /// Arguments of `exobrain git-save create`.

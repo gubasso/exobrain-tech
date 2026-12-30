@@ -10,12 +10,17 @@ use super::project::{Checkout, Project, Worktree, checkout};
 use super::store::{Change, Saved, Store, empty_tree, parse_changes};
 use crate::error::{Failure, Kind};
 
+/// The changed, the new, and the deleted files.
+pub(super) type Counts = [usize; 3];
+
 /// What `create` did.
 pub(super) struct Created {
     /// The id of the save that holds the present state.
     pub id: String,
     /// Whether this call made it.
     pub is_new: bool,
+    /// How many files are changed, new, and deleted, in all worktrees.
+    pub counts: Counts,
     /// One line for each worktree that has no files to save.
     pub notes: Vec<String>,
 }
@@ -56,7 +61,14 @@ pub(super) fn create(project: &Project, store: &Store) -> Result<Created, Failur
         settings: &settings,
         temporary: &temporary.0,
     };
-    let commits = work.commits(&worktrees, &known, tips[1].lines().count())?;
+    let made = work.commits(&worktrees, &known, tips[1].lines().count())?;
+    let mut counts = Counts::default();
+    for (_, own) in &made {
+        for (sum, count) in counts.iter_mut().zip(own) {
+            *sum += count;
+        }
+    }
+    let commits: Vec<String> = made.into_iter().map(|(commit, _)| commit).collect();
 
     let [refs, stashes] =
         [refs, stashes].map(|list| line(store.git().args(["hash-object", "-w", "--stdin"]), &list));
@@ -78,6 +90,7 @@ pub(super) fn create(project: &Project, store: &Store) -> Result<Created, Failur
         return Ok(Created {
             id: save.id,
             is_new: false,
+            counts,
             notes,
         });
     }
@@ -97,6 +110,7 @@ pub(super) fn create(project: &Project, store: &Store) -> Result<Created, Failur
     Ok(Created {
         id,
         is_new: true,
+        counts,
         notes,
     })
 }
@@ -142,7 +156,7 @@ impl Work<'_> {
         worktrees: &[Worktree],
         known: &[Saved],
         stashes: usize,
-    ) -> Result<Vec<String>, Failure> {
+    ) -> Result<Vec<(String, Counts)>, Failure> {
         let at_once = std::thread::available_parallelism().map_or(4, usize::from);
         let mut commits = Vec::new();
         for (batch, some) in worktrees.chunks(at_once).enumerate() {
@@ -171,22 +185,22 @@ impl Work<'_> {
         known: &[Saved],
         stashes: usize,
         index: &str,
-    ) -> Result<String, Failure> {
+    ) -> Result<(String, Counts), Failure> {
         let found = checkout(&entry.path)?;
         let tree = self.tree(&found, entry.head.as_deref(), index)?;
-        let message = self.message(entry, &found, &tree, stashes)?;
+        let (message, counts) = self.message(entry, &found, &tree, stashes)?;
         let equal = known.iter().find(|saved| {
             saved.tree == tree && saved.head == entry.head && saved.message == message
         });
         if let Some(saved) = equal {
-            return Ok(saved.commit.clone());
+            return Ok((saved.commit.clone(), counts));
         }
         let mut commit = self.store.git();
         commit.args(["commit-tree", &tree, "-F", "-"]);
         if let Some(head) = &entry.head {
             commit.args(["-p", head]);
         }
-        line(&mut commit, message.as_bytes())
+        Ok((line(&mut commit, message.as_bytes())?, counts))
     }
 
     /// The present files of a worktree as a tree.
@@ -284,18 +298,23 @@ impl Work<'_> {
         found: &Checkout,
         tree: &str,
         stashes: usize,
-    ) -> Result<String, Failure> {
+    ) -> Result<(String, Counts), Failure> {
         let head = entry.head.as_deref();
         let from = head.unwrap_or_else(|| empty_tree(&found.format));
         let changes = self.store.changes(from, tree)?;
         let count = |test: fn(&Change) -> bool| changes.iter().filter(|c| test(c)).count();
+        let counts = [
+            count(|change| !b"AD".contains(&change.status)),
+            count(|change| change.status == b'A'),
+            count(|change| change.status == b'D'),
+        ];
         let branch = entry.branch.as_deref();
         let mut text = format!(
             "save {}: {} changed, {} new, {} deleted on {}\n\nWorktree: {}\n",
             self.store.name,
-            count(|change| !b"AD".contains(&change.status)),
-            count(|change| change.status == b'A'),
-            count(|change| change.status == b'D'),
+            counts[0],
+            counts[1],
+            counts[2],
             branch.unwrap_or("a detached HEAD"),
             entry.path.display()
         );
@@ -321,7 +340,7 @@ impl Work<'_> {
         } else if during("MERGE_HEAD") {
             text.push_str("In-progress: merge\n");
         }
-        Ok(text)
+        Ok((text, counts))
     }
 }
 

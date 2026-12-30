@@ -1,0 +1,18 @@
+# The user file of the automatic save. `exobrain git-save config` shows what is
+# in use. A test makes this text from the types that read the file.
+#
+# In both lists, a `!` makes an exception, and the last line that matches wins.
+
+# The folders with an automatic save. A line is a path that starts with `~/` or
+# `/`, or a name with no slash, and it covers all below that folder. A path is
+# the real path, because one through a link matches nothing.
+folders = ["~/Projects/"]
+
+# The git commands that get a save first, besides the built-in ones. A line is
+# a subcommand or an alias, with words or options after it.
+# commands = ["commit --amend", "!switch"]
+
+# The commands of one project. The name of the table is the real path of its
+# folder.
+# [projects."~/Projects/foo"]
+# commands = ["merge"]

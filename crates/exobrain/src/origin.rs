@@ -38,7 +38,11 @@ pub enum Attribution {
 /// A `git` command with the variables a git hook exports removed, so it
 /// judges the folder it runs in.
 pub(crate) fn git() -> Command {
-    let mut command = Command::new("git");
+    without_repository(Command::new("git"))
+}
+
+/// Take each variable of git out of the environment of a command.
+pub(crate) fn without_repository(mut command: Command) -> Command {
     for (name, _) in std::env::vars_os() {
         if name.to_string_lossy().starts_with("GIT_") {
             command.env_remove(name);

@@ -155,7 +155,7 @@ Verify: `cargo nextest run -E 'test(automatic_save_folders_name_the_projects)'`
 
 The program MUST read the configuration of the automatic save only from `${XDG_CONFIG_HOME:-$HOME/.config}/exobrain/git-save.toml`.
 
-The file holds `folders`, `commands`, and one table `[projects."<path>"]` with `commands` for each project that needs its own. That path starts with `~/` or `/` and is no pattern. No file inside a repository and no git setting changes a rule, so a clone never switches a save off.
+The file holds `folders`, `commands`, and one table `[projects."<path>"]` with `commands` for each project that needs its own. That path is the real path of the project, starts with `~/` or `/`, and is no pattern. No file inside a repository and no git setting changes a rule, so a clone never switches a save off.
 
 An unknown key, a wrong type, a pattern of another form, and an empty rule are errors with the file and the line. If the file has an error, `run` stops each command that a built-in rule names, with exit code 2, and starts git for every other command. The binary carries one example file, made from the types that read the configuration.
 
@@ -190,7 +190,7 @@ Verify: `cargo nextest run -E 'test(automatic_save_config_shows_what_is_in_use)'
 
 `exobrain git-save setup` MUST show each change and make it only after a yes or with `--yes`.
 
-`--folder <path>` names a folder of projects, and `--local` names the current project. With neither, `setup` asks for the folder. Without a terminal, a missing answer is an error that names the option. `--dry-run` only shows the changes. `setup` does this work:
+`--folder <path>` names a folder of projects, and `setup` takes its real path. `--local` names the current project. With neither, `setup` asks for the folder. Without a terminal, a missing answer is an error that names the option. `--dry-run` only shows the changes. `setup` does this work:
 
 1. It writes the script to `${XDG_DATA_HOME:-$HOME/.local/share}/exobrain/git-save/bin/git`. The script calls `exobrain` by the full path that the `PATH` finds, with no link resolved, so a project with an older `exobrain` does not break git. If that path is directly in the Nix store, `setup` exits 2 and changes nothing, because a clean-up can delete the path. If `exobrain` is gone later, the script exits 127 and names itself as the file to delete.
 2. It writes the user file only where none exists.
@@ -228,6 +228,7 @@ The help of `exobrain git-save run` MUST name each way past the automatic save:
 - a command that git itself starts, because git puts its own program folder first
 - another `git` in front of the script on the `PATH`, such as one of a development shell
 - an alias with no line in `commands`
+- a line in the user file with a path through a link, because only the real path of a folder matches
 - a command that is no git command, such as `rm -rf`
 
 #### Scenario: A user relies on an alias
