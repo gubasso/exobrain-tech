@@ -119,6 +119,8 @@ Limits:
     Another `git` in front of the script on the PATH, such as one of a
     development shell.
     An alias with no line in `commands`.
+    A command that only a line of the user file names, while that file has an
+    error.
     A line in the user file with a path through a link. Only the real path of
     a folder matches.
     A command that is no git command, such as `rm -rf`.";

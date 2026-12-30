@@ -1342,6 +1342,7 @@ fn automatic_save_help_states_the_limits() {
         "PATH",
         "alias",
         "`commands`",
+        "while that file",
         "real path",
         "rm -rf",
     ] {

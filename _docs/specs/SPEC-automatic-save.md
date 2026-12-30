@@ -228,6 +228,7 @@ The help of `exobrain git-save run` MUST name each way past the automatic save:
 - a command that git itself starts, because git puts its own program folder first
 - another `git` in front of the script on the `PATH`, such as one of a development shell
 - an alias with no line in `commands`
+- a command that only a line of the user file names, while that file has an error
 - a line in the user file with a path through a link, because only the real path of a folder matches
 - a command that is no git command, such as `rm -rf`
 
