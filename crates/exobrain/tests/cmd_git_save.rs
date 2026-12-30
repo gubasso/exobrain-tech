@@ -851,6 +851,23 @@ fn git_save_a_save_can_be_read_beyond_the_limit_of_the_list() {
     assert_eq!(read(&readme), "one\n");
 }
 
+/// VERIFIES git-save:a-save-can-be-read
+#[test]
+fn git_save_a_save_can_be_read_in_a_folder_with_a_colon_and_a_quote() {
+    let scratch = Scratch::new();
+    let repo = scratch.repo("a:b\"c\\d");
+    let readme = repo.join("README.md");
+    write(&readme, "saved\n");
+    let id = scratch.create(&repo);
+    write(&readme, "now\n");
+    let diff = stdout_of(&scratch.exits(0, &repo, &["diff", &id]));
+    assert!(diff.contains("\n-saved\n+now\n"), "{diff}");
+    let plan = scratch.json(&repo, &["restore", &id, "--dry-run"]);
+    assert_eq!(plan["restored"], serde_json::json!(["README.md"]));
+    scratch.exits(0, &repo, &["restore", &id]);
+    assert_eq!(read(&readme), "saved\n");
+}
+
 /// VERIFIES git-save:the-message-describes-the-save
 #[test]
 fn git_save_the_message_describes_the_save() {

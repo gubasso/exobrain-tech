@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::fs::File;
+use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -133,6 +134,26 @@ pub(super) fn empty_tree(format: &str) -> &'static str {
     }
 }
 
+/// Folders in the form of `GIT_ALTERNATE_OBJECT_DIRECTORIES`: a colon between
+/// two, and quotes around each, so a colon in a name splits none.
+fn quoted_list(folders: &[PathBuf]) -> OsString {
+    let mut list = Vec::new();
+    for folder in folders {
+        if !list.is_empty() {
+            list.push(b':');
+        }
+        list.push(b'"');
+        for byte in folder.as_os_str().as_bytes() {
+            if matches!(byte, b'"' | b'\\') {
+                list.push(b'\\');
+            }
+            list.push(*byte);
+        }
+        list.push(b'"');
+    }
+    OsString::from_vec(list)
+}
+
 impl Store {
     /// The parallel repository of the project at `folder`.
     pub(super) fn of(folder: &Path, bare: bool) -> Result<Self, Failure> {
@@ -174,11 +195,7 @@ impl Store {
     pub(super) fn beside(&self, write: Option<&Path>, read: &[&Path]) -> Self {
         let mut folders = vec![self.path.join("objects")];
         folders.extend(read.iter().map(|folder| folder.join("objects")));
-        let list = folders
-            .iter()
-            .map(|folder| folder.as_os_str())
-            .collect::<Vec<_>>()
-            .join(":".as_ref());
+        let list = quoted_list(&folders);
         let mut objects = vec![("GIT_ALTERNATE_OBJECT_DIRECTORIES", list)];
         if let Some(folder) = write {
             objects.push(("GIT_OBJECT_DIRECTORY", folder.into()));
@@ -383,9 +400,19 @@ pub(super) fn fetch(git: &mut Command, wants: &str, from: &Path) -> Result<(), F
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt as _;
+    use std::path::{Path, PathBuf};
 
-    use super::{Saved, parse_changes};
+    use super::{Saved, parse_changes, quoted_list};
+
+    #[test]
+    fn a_quoted_list_keeps_each_byte_of_a_folder() {
+        let folders = [&b"/a:b"[..], b"/q\"\\", b"/\xff"];
+        let folders = folders.map(|name| PathBuf::from(OsStr::from_bytes(name)));
+        let list = quoted_list(&folders);
+        assert_eq!(list.as_bytes(), b"\"/a:b\":\"/q\\\"\\\\\":\"/\xff\"");
+    }
 
     #[test]
     fn a_change_keeps_its_path_its_state_and_its_object() {
