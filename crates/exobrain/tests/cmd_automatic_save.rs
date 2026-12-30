@@ -1280,17 +1280,47 @@ fn automatic_save_remove_takes_back_only_its_own_project() {
     assert!(!out.contains("~/Projects/bar/"), "{out}");
     assert!(!out.contains("line for the PATH"), "{out}");
 
-    // `on` says whether the user file still switches a save on.
-    for (folders, expected) in [
-        ("", false),
-        ("\"~/Projects/foo/\"", true),
-        ("\"~/Projects/bar/\"", true),
+    // `on` says whether the user file still switches the save on here.
+    let own = "\"~/Projects/foo/\"";
+    for (folders, expected, lines) in [
+        ("", false, vec![]),
+        (own, true, vec![own]),
+        ("\"~/Projects/bar/\"", false, vec![]),
+        ("\"~/Projects/\"", true, vec!["\"!~/Projects/foo/\","]),
+        (
+            "\"~/Projects/\", \"~/Projects/foo/\"",
+            true,
+            vec!["\"!~/Projects/foo/\","],
+        ),
+        ("\"~/Projects/\", \"!~/Projects/foo/\"", false, vec![]),
     ] {
         host.configure(&format!("folders = [{folders}]\n"));
         let out = host.exits(0, &foo, &[&args[..], &["--json"]].concat());
         let object: Value = serde_json::from_slice(&out.stdout).unwrap();
         assert_eq!(object["on"], expected, "{folders}: {object}");
+        assert_eq!(object["lines"], serde_json::json!(lines), "{folders}");
     }
+}
+
+/// VERIFIES automatic-save:remove-takes-back-only-its-own
+#[test]
+fn automatic_save_remove_takes_back_only_its_own_and_names_a_line_above() {
+    let host = Host::new();
+    let foo = host.scratch.repo("home/Projects/f[o]o");
+    let args = ["setup", "--local", "--remove", "--yes"];
+    let out = stdout_of(&host.exits(0, &foo, &args));
+    assert!(host.script().is_file());
+    assert!(host.saves(&foo, "reset"));
+    let place = format!("{}:1", host.file().display());
+    for part in ["stays on", "\"~/Projects/\"", &place] {
+        assert!(out.contains(part), "{part}: {out}");
+    }
+    assert!(!out.contains("nothing to change"), "{out}");
+    let line = out.lines().find(|line| line.starts_with("\"!")).unwrap();
+    host.configure(&format!("folders = [\"~/Projects/\", {line}]\n"));
+    assert!(!host.saves(&foo, "reset"));
+    let out = stdout_of(&host.exits(0, &foo, &args));
+    assert!(!out.contains("stays on"), "{out}");
 }
 
 /// VERIFIES automatic-save:help-states-the-limits

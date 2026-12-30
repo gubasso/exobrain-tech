@@ -47,7 +47,7 @@ Run these commands in a new shell, in a project that must get a save:
 ## Take it back
 
 1. Run `exobrain git-save setup --remove --dry-run`, and show the output. After the yes, run it with `--yes` in place of `--dry-run`. With `--local`, only the current project goes.
-2. Take out the lines that the command names, after a yes: those of the user file, and the one in the profile of the shell.
+2. Make the edits that the command names, after a yes: in the user file, and in the profile of the shell. With `--local`, it can name a line to add, because a line for a folder above the project keeps the save on there.
 
 No save is deleted. `exobrain git-save list` still shows them.
 

@@ -345,7 +345,7 @@ impl Folder {
     }
 
     /// Whether the line names `folder` or one above it.
-    fn covers(&self, folder: &Path) -> bool {
+    pub(super) fn covers(&self, folder: &Path) -> bool {
         folder.ancestors().any(|above| match &self.pattern {
             Pattern::Path(glob) => glob.is_match(above),
             Pattern::Name(glob) => above.file_name().is_some_and(|name| glob.is_match(name)),

@@ -173,13 +173,13 @@ fn install(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failu
 
 fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failure> {
     let own = if args.local {
-        Some(wanted(args)?.1)
+        Some(wanted(args)?)
     } else {
         None
     };
     let is_own = |value: &str| {
-        let same = |own: &String| own.trim_end_matches('/') == value.trim_end_matches('/');
-        own.as_ref().is_none_or(same)
+        let own = own.as_ref().map(|(_, line)| line.trim_end_matches('/'));
+        own.is_none_or(|own| own == value.trim_end_matches('/'))
     };
     let values = || config.folders.iter().map(|line| line.value.value.as_str());
     let others = config
@@ -202,10 +202,21 @@ fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failur
     if unchanged {
         delete(&file);
     }
-    let lines: Vec<String> = if unchanged {
-        Vec::new()
-    } else {
-        values().filter(|value| is_own(value)).map(quoted).collect()
+    let on = !unchanged
+        && match &own {
+            Some((folder, _)) => config.folder(folder).is_some_and(Entry::adds),
+            None => config.folders.iter().any(|line| line.value.adds()),
+        };
+    // The line that keeps the save on here with no line of the project.
+    let above = own.as_ref().filter(|_| on).and_then(|(folder, own)| {
+        let mut lines = config.folders.iter().rev();
+        let last = lines.find(|line| !is_own(&line.value.value) && line.covers(folder));
+        Some((&last.filter(|line| line.value.adds())?.value, own))
+    });
+    let lines: Vec<String> = match above {
+        Some((_, own)) => vec![format!("{},", quoted(&format!("!{own}")))],
+        None if unchanged => Vec::new(),
+        None => values().filter(|value| is_own(value)).map(quoted).collect(),
     };
     apply(args, &changes)?;
     if !args.dry_run {
@@ -215,12 +226,22 @@ fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failur
         }
     }
     let mut after = String::new();
-    if !lines.is_empty() {
+    if let Some((line, _)) = above {
+        let _ = writeln!(
+            after,
+            "the automatic save stays on in this project, by {} in {}\n\
+            to switch it off here, add this line at the end of folders:",
+            quoted(&line.value),
+            line.place()
+        );
+    } else if !lines.is_empty() {
         let _ = writeln!(
             after,
             "take these lines out of folders in {}:",
             file.display()
         );
+    }
+    if !lines.is_empty() {
         for line in &lines {
             let _ = writeln!(after, "{line}");
         }
@@ -228,7 +249,7 @@ fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failur
     if !others {
         after.push_str("take the line for the PATH out of the profile of your shell\n");
     }
-    report(args, others || !lines.is_empty(), &changes, &lines, &after);
+    report(args, on, &changes, &lines, &after);
     Ok(0)
 }
 
@@ -382,7 +403,7 @@ fn report(args: &SetupArgs, on: bool, changes: &[Change], lines: &[String], afte
         };
         let _ = writeln!(text, "{done} {}", change.path.display());
     }
-    if changes.is_empty() {
+    if changes.is_empty() && lines.is_empty() {
         text.push_str("nothing to change\n");
     }
     output::result(&(text + after));

@@ -196,7 +196,7 @@ Verify: `cargo nextest run -E 'test(automatic_save_config_shows_what_is_in_use)'
 2. It writes the user file only where none exists.
 3. It prints the line that puts the folder of the script first on the `PATH`. It changes no profile of a shell.
 
-Where the user file exists, `setup` leaves it as it is. If it already switches the save on for the folder, `setup` exits 0. If not, `setup` prints the exact lines to add and exits 1. A second run with the same answer changes no file. If a change fails, `setup` exits 2, the changes before it stay, and a second run makes the others. `--json` prints `schema_version`, `dry_run`, `on`, `changed`, and `lines`. `on` says whether the user file switches the save on. An entry of `changed` holds `path` and `action`, which is `write` or `delete`, and `lines` holds the lines to add or to take out.
+Where the user file exists, `setup` leaves it as it is. If it already switches the save on for the folder, `setup` exits 0. If not, `setup` prints the exact lines to add and exits 1. A second run with the same answer changes no file. If a change fails, `setup` exits 2, the changes before it stay, and a second run makes the others. `--json` prints `schema_version`, `dry_run`, `on`, `changed`, and `lines`. `on` says whether the user file switches the save on for the folder of the call, or with `--remove` and no `--local`, for any folder. An entry of `changed` holds `path` and `action`, which is `write` or `delete`, and `lines` holds the lines to add or to take out.
 
 #### Scenario: Another program owns the user file
 
@@ -210,7 +210,7 @@ Verify: `cargo nextest run -E 'test(automatic_save_setup_switches_it_on)'`
 
 `exobrain git-save setup --remove` MUST delete only the script and an unchanged user file that `setup` wrote.
 
-The first line of a file that `setup` writes holds the checksum of the rest, so an edit shows. The program deletes no file with another content, and prints the lines to take out of it. It then deletes the folders with its own name where they are empty. With `--local`, it takes back only the current project, and the script stays where the user file names another folder. No save is deleted.
+The first line of a file that `setup` writes holds the checksum of the rest, so an edit shows. The program deletes no file with another content, and prints the lines to take out of it. It then deletes the folders with its own name where they are empty. With `--local`, it takes back only the current project, and the script stays where the user file names another folder. If a line for a folder above the project still switches the save on there, the output says so, names that line, and prints the `!` line to add. No save is deleted.
 
 #### Scenario: The user edited the file
 
