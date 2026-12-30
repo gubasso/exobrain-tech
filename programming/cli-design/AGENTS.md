@@ -47,7 +47,7 @@ Language-agnostic CLI design canon: architecture, logging, errors, config, codin
 
 - Explicit errors; parse don't validate; newtypes for domain primitives. Composition over inheritance, and free functions when there is no state.
 - Constructor placement follows `C-CONV-SPECIFIC`, not "builds one type": a boundary stage taking raw argv/bytes stays a free function in its module, while a settled-type-to-settled-type step goes on the output type. `C-METHOD` governs receivers only.
-- Files <=400 LOC. Comments say why, not what, and module headers state purpose and non-purpose. Strict lints project-wide; a per-line allow needs a justification.
+- Files <=400 LOC without the unit tests, a signal and not a gate. Comments say why, not what, and module headers state purpose and non-purpose. Strict lints project-wide; a per-line allow needs a justification.
 
 ### LLM Agent Design (05)
 

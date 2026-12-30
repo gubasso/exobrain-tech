@@ -69,7 +69,7 @@ One-page sanity check before declaring a CLI shippable. If a box is unchecked, f
 - [ ] Newtypes for every domain primitive (IDs, paths, names, durations, byte sizes).
 - [ ] Composition over inheritance. Static dispatch by default; dynamic only with justification.
 - [ ] Constructor placement: pure assembly belongs on the produced type, not as a free function in `services/`.
-- [ ] Files ≤ ~400 LOC. Hitting the cap is a signal to split.
+- [ ] Files ≤ ~400 LOC without the unit tests. A larger file is a signal to look at it, and no check blocks on it.
 - [ ] Comments say why, not what. Link to ADRs / issues by stable identifier.
 - [ ] Module headers state purpose and non-purpose ("what it is, what it isn't").
 - [ ] Strict lints enabled at the project level; per-line `allow` only with a justifying comment.

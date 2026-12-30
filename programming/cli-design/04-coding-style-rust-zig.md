@@ -201,13 +201,13 @@ Nested forms are fine when semantics distinguish "fallible search that found not
 
 ## 9. Small focused modules
 
-Hard cap: **~400 LOC per file**. When you cross it, split.
+A file holds at most about 400 lines of code, without its unit tests. The limit is a signal to look at the file, and no check blocks on it.
 
 - A 1500-line `cli.py`/`cli.rs`/`cli.go` is a refactor target, not a steady state.
 - One file per subcommand. One file per adapter. One file per domain concept.
 - A 30-line file for a single type is fine. Two unrelated types in one file is not.
 
-The cap is a forcing function for module boundaries. Hitting it usually means an extraction is overdue.
+A file over the limit usually needs an extraction.
 
 ## 10. One `AppContext`, built once
 
