@@ -199,7 +199,7 @@ main() {
   local config_home state_home data_home list script program copy i answer
   local systemctl reload='' script_at='' source='' receipt='' real_program real_receipt
   local -a sums=() paths=() reals=() kept=() reasons=() copies=() remove=() tool_call=()
-  local -a units=() services=() leftovers=()
+  local -a units=() services=() running=() leftovers=()
   config_home=$(folder_of XDG_CONFIG_HOME .config)
   state_home=$(folder_of XDG_STATE_HOME .local/state)
   data_home=$(folder_of XDG_DATA_HOME .local/share)
@@ -257,7 +257,8 @@ main() {
 
   say "" "The program: ${program:-not on PATH}"
   if [[ -n $program ]]; then
-    say "  run    $program uninstall --yes"
+    say "  run    $program uninstall --yes" \
+      "         This command can also remove what no list names, such as stored login tokens."
     if ((${#remove[@]} > 0)); then
       say "  run    ${remove[*]}"
     elif [[ -n $receipt ]]; then
@@ -281,12 +282,19 @@ main() {
   if [[ -n $program ]] && ! "$program" uninstall --yes </dev/null; then
     say "The command of $name failed. The script goes on with the list." >&2
   fi
-  # A service can run on after its program is gone, so stop the units first.
+  # A service can run on after its program is gone, so stop the units first. If
+  # one does not stop, its unit file is the only way left to stop it.
   for i in "${units[@]}"; do
     is_unit "${paths[i]}" "${sums[i]}" || continue
-    "${systemctl:-systemctl}" --user disable --now -- "${paths[i]##*/}" </dev/null \
-      || say "The script did not stop ${paths[i]##*/}. It goes on." >&2
+    if [[ -z $systemctl ]]; then
+      say "There is no systemctl to stop ${paths[i]##*/}. The script goes on." >&2
+    elif ! "$systemctl" --user disable --now -- "${paths[i]##*/}" </dev/null; then
+      running+=("  ${paths[i]}")
+    fi
   done
+  ((${#running[@]} == 0)) || stop "" "systemctl did not stop these units:" "${running[@]}" \
+    "The script itself deleted nothing. Stop each unit, and run $script again." \
+    "If systemd does not run here, delete each unit file above, and run the script again."
   for i in "${!paths[@]}"; do
     [[ $i == "$script_at" ]] || delete_file "${paths[i]}" "${sums[i]}" "${reals[i]}"
   done
@@ -323,7 +331,7 @@ main() {
   for i in "${leftovers[@]}"; do
     [[ -e $i ]] && say "This file of the shell installer stays, because a line in your shell profile can read it: $i"
   done
-  say "If you have a configuration or other state, such as stored login tokens, it stays in these folders:" \
+  say "What is left of your configuration and other state, such as stored login tokens, stays in these folders:" \
     "  $config_home/$name" "  $state_home/$name" "  $data_home/$name"
 }
 

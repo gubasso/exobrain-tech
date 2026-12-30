@@ -30,9 +30,9 @@ A program that lands only skills can carry a record of its own format, as [Skill
 
 ## The removal command
 
-The program has the command `<name> uninstall`. It stops the services of the program and deletes the files that the list proves. It does not remove the program, the list, or the script. Without `--yes`, it names what it stops and deletes, and it asks. With `--yes`, it asks nothing. The script always calls it with `--yes`, because the program knows best how to stop itself.
+The program has the command `<name> uninstall`. It stops the services of the program and deletes the files that the list proves. It can also delete secrets that the program itself stored. It does not remove the program, the list, or the script. Without `--yes`, it names what it stops and deletes, such secrets included, and it asks. With `--yes`, it asks nothing. The script always calls it with `--yes`, because the program knows best how to stop itself.
 
-The script expects the exit code 0. With another one, it prints one line and goes on with the list. If the program is already gone, it works from the list alone.
+The script expects the exit code 0, also where the files are gone already, because a second run calls the command again. With another one, it prints one line and goes on with the list. If the program is already gone, it works from the list alone.
 
 ## The uninstall script
 
@@ -43,7 +43,7 @@ End each agent session before you run the script. A small gap stays between the 
 The script shows the whole plan, asks once, and then works in this order:
 
 1. It runs the removal command of the program.
-2. It disables each systemd unit of the list, the services last. A path unit that still watches can see the removal and start its service again.
+2. It disables each systemd unit of the list, the services last. A path unit that still watches can see the removal and start its service again. If `systemctl` cannot stop a unit, the script stops with exit code 1.
 3. It deletes the files of the list. If it deleted a unit file, it runs `systemctl --user daemon-reload`.
 4. It removes the program with the tool that installed it.
 5. It deletes the list and itself.
@@ -61,6 +61,13 @@ The other folders on the way can be links, because many users link `~/.config` o
 Each other file of the list stays, and the script names it. Before the question, the plan calls such a file `open` where the command of the program runs first. That command has its own rules and can delete the file. Where the script works alone, the plan calls it `keep`.
 
 A unit file that the user changed stays too, but the script stops and disables its unit. Without the program, that service has no use.
+
+If `systemctl` fails for a unit, the script still tries the others and then stops. It deletes nothing itself, because a service can run on with nothing left to stop it. The message names each unit that did not stop, and two ways out:
+
+- Stop the service, and run the script again.
+- If systemd does not run there, delete the named unit file, and run the script again.
+
+On a host with no `systemctl`, the script prints a line for each unit and goes on.
 
 If the list is missing, empty, broken, or not readable, the script deletes nothing. It names the list, the script, and the program.
 
@@ -81,6 +88,6 @@ A profile of `nix-env` is a limit. `nix profile remove` converts such a profile,
 
 `rk method setup` names the publishers of a release, and so the sources that a project needs. A new publisher needs a new row here and a new case in the test of the template.
 
-The script starts every other program in the folder `/`. A project can hold a file that chooses what `cargo` runs, and `cargo` looks for it from the current folder upward. The script finds each package manager on the `PATH` of the user and prints its full path before the question. It has no other protection from a `PATH` that a project changed, so read that path before you answer.
+The script starts every other program in the folder `/`. A project can hold a file that chooses what `cargo` runs, and `cargo` looks for it from the current folder upward. To find the source, it runs `cargo` and `nix` from the `PATH` of the user before the question, and prints their full paths. So it has no protection from a `PATH` that somebody changed, and neither has any other command of the user.
 
-The configuration and the other state of the user stay, such as stored login tokens. The script names the configuration, state, and data folders at the end, because no list names what the user or the program stored there.
+What is left of the configuration and the other state of the user stays, such as stored login tokens. The script names the configuration, state, and data folders at the end, because no list names what the user or the program stored there.

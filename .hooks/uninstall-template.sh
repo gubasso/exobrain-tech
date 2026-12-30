@@ -133,6 +133,7 @@ stays() { for f in "$@"; do [[ -e $f || -L $f ]] || bad "$f is gone"; done; }
 gone() { for f in "$@"; do [[ ! -e $f && ! -L $f ]] || bad "$f is still there"; done; }
 logged() { grep -qxF -- "$1" "$home/log" || bad "no call: $1, but: $(< "$home/log")"; }
 asks_after() { [[ ${out%%Uninstall demo?*} == *"$1"* ]] || bad "the question comes before: $1"; }
+removes_more='This command can also remove what no list names, such as stored login tokens.'
 all_gone() { gone "$skill" "${list%/*}" "${script%/*}"; }
 
 # --- The install sources -----------------------------------------------------
@@ -149,6 +150,7 @@ case_cargo() {
   asks_after "delete $skill/SKILL.md"
   asks_after "End each agent session"
   asks_after 'What the program runs in the background ends too.'
+  asks_after "run    $bin/demo uninstall --yes"$'\n         '"$removes_more"
   logged "/: demo uninstall --yes"
   [[ $out != *'shell profile'* ]] || bad 'it names the shell profile for cargo'
   logged "/: cargo uninstall --root $home/.cargo demo-cli"
@@ -270,6 +272,7 @@ case_program_gone() {
   stays "$outside"
   asks_after "keep   $outside: it is outside the home folder"
   says "This file stays: $outside: it is outside the home folder"
+  [[ $out != *"$removes_more"* ]] || bad 'it speaks of a command that does not run'
   [[ $out != *'The command of demo decides'* ]] || bad 'it names a command that does not run'
 }
 
@@ -511,8 +514,8 @@ case_configuration_and_state() {
   exits 0
   stays "$home/.config/demo/config.toml" "$home/.local/state/demo/demo.log"
   gone "$list"
-  says 'other state, such as stored login tokens, it stays in these folders:'
-  local end=${out##*it stays in these folders:}
+  says 'What is left of your configuration and other state, such as stored login tokens, stays in these folders:'
+  local end=${out##*tokens, stays in these folders:}
   [[ $end == *"$home/.config/demo"*"$home/.local/state/demo"*"$home/.local/share/demo"* ]] ||
     bad 'the end does not name the three folders'
 }
@@ -596,13 +599,66 @@ case_a_unit_changes_after_the_question() {
 
 case_systemctl_fails() {
   install "$case"
+  with_cargo
   with_units 1
   run
-  says 'systemd did not read its units again. The script goes on.'
+  exits 1
+  stays "$units/demo.service" "$units/demo.path" "$skill/SKILL.md" "$bin/demo" "$list" "$script"
+  says "systemctl did not stop these units:"
+  says "  $units/demo.path"
+  says "  $units/demo.service"
+  says "The script itself deleted nothing. Stop each unit, and run $script again."
+  says 'If systemd does not run here, delete each unit file above, and run the script again.'
+  ! grep 'daemon-reload\|cargo uninstall' "$home/log" || bad 'it went on after the failure'
+
+  # systemctl still fails, so only the missing unit files let this run pass.
+  rm "$units/demo.service" "$units/demo.path"
+  : > "$home/log"
+  run
+  exits 0
+  all_gone
+  gone "$bin/demo"
+  logged "/: demo uninstall --yes"
+  ! grep ': systemctl' "$home/log" || bad 'it stops a unit with no file'
+}
+
+case_systemctl_works_in_the_second_run() {
+  install "$case"
+  with_cargo
+  with_units 1
+  run
+  exits 1
+  stub "$home/stubs/systemctl" < /dev/null
+  run
+  exits 0
+  all_gone
+  gone "$units/demo.service" "$units/demo.path" "$bin/demo"
+  [[ $(grep -c ': demo uninstall --yes' "$home/log") == 2 ]] ||
+    bad 'the second run does not call the command of the program'
+}
+
+case_one_unit_does_not_stop() {
+  install "$case"
+  with_units 0
+  stub "$home/stubs/systemctl" <<< '[[ ${5:-} != demo.path ]]'
+  run
+  exits 1
+  stays "$units/demo.service" "$units/demo.path" "$skill/SKILL.md" "$list" "$script"
+  says "  $units/demo.path"
+  logged "/: systemctl --user disable --now -- demo.service"
+  [[ ${out##*did not stop these units:} != *"$units/demo.service"* ]] ||
+    bad 'it names a unit that stopped'
+}
+
+case_the_reload_fails() {
+  install "$case"
+  with_units 0
+  stub "$home/stubs/systemctl" <<< '[[ $2 != daemon-reload ]]'
+  run
   exits 0
   all_gone
   gone "$units/demo.service" "$units/demo.path"
-  says 'The script did not stop demo.service. It goes on.'
+  says 'systemd did not read its units again. The script goes on.'
 }
 
 case_no_systemctl() {
@@ -613,7 +669,7 @@ case_no_systemctl() {
   exits 0
   all_gone
   gone "$units/demo.service"
-  says 'The script did not stop demo.service. It goes on.'
+  says 'There is no systemctl to stop demo.service. The script goes on.'
 }
 
 # --- The stops ---------------------------------------------------------------
