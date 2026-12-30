@@ -188,7 +188,7 @@ main() {
 
   local config_home state_home data_home list script program copy i why answer
   local systemctl unit script_sum='' source='' receipt='' env_file=''
-  local -a sums=() paths=() kept=() copies=() remove=() tool_call=()
+  local -a sums=() paths=() kept=() copies=() remove=() tool_call=() units=() services=()
   config_home=$(folder_of XDG_CONFIG_HOME .config)
   state_home=$(folder_of XDG_STATE_HOME .local/state)
   data_home=$(folder_of XDG_DATA_HOME .local/share)
@@ -207,13 +207,26 @@ main() {
   systemctl=$(on_path systemctl | head -n 1)
   [[ -z $program ]] || find_source
 
+  # The services come last. A path unit that still watches can see the removal
+  # and start its service again.
+  for i in "${!paths[@]}"; do
+    unit=$(unit_of "${paths[i]}" "${sums[i]}") || continue
+    if [[ $unit == *.service ]]; then services+=("$i"); else units+=("$i"); fi
+  done
+  units+=("${services[@]}")
+  if ((${#units[@]} > 0)); then
+    say "" "Units of systemd:"
+    for i in "${units[@]}"; do
+      say "  run    ${systemctl:-systemctl} --user disable --now -- ${paths[i]##*/}"
+    done
+    say "  run    ${systemctl:-systemctl} --user daemon-reload, after the delete"
+  fi
+
   say "" "Files that $name created:"
   for i in "${!paths[@]}"; do
     why=$(why_it_stays "${paths[i]}" "${sums[i]}")
     [[ ${paths[i]} == "$script" ]] && script_sum=${sums[i]}
     if [[ -z $why ]]; then
-      unit=$(unit_of "${paths[i]}" "${sums[i]}") \
-        && say "  run    ${systemctl:-systemctl} --user disable --now -- $unit"
       say "  delete ${paths[i]}"
     elif [[ $why == 'it is not there' ]]; then
       say "  gone   ${paths[i]}"
@@ -249,13 +262,19 @@ main() {
     say "The command of $name failed. The script goes on with the list." >&2
   fi
   # A service can run on after its program is gone, so stop the units first.
-  for i in "${!paths[@]}"; do
+  for i in "${units[@]}"; do
     unit=$(unit_of "${paths[i]}" "${sums[i]}") || continue
     "${systemctl:-systemctl}" --user disable --now -- "$unit" </dev/null \
       || say "The script did not stop $unit. It goes on." >&2
   done
   for i in "${!paths[@]}"; do
     [[ ${paths[i]} == "$script" ]] || delete_file "${paths[i]}" "${sums[i]}"
+  done
+  for i in "${units[@]}"; do
+    [[ -e ${paths[i]} ]] && continue
+    "${systemctl:-systemctl}" --user daemon-reload </dev/null \
+      || say "systemd did not read its units again. The script goes on." >&2
+    break
   done
 
   if ((${#remove[@]} > 0)); then
@@ -285,7 +304,7 @@ main() {
     say "The shell installer can also leave $env_file and a line in your shell profile." \
       "  Other programs can use them, so both stay."
   fi
-  say "If you have a configuration or other state, it stays in these folders:" \
+  say "If you have a configuration or other state, such as stored login tokens, it stays in these folders:" \
     "  $config_home/$name" "  $state_home/$name"
 }
 

@@ -403,6 +403,7 @@ case_configuration_and_state() {
   exits 0
   stays "$home/.config/demo/config.toml" "$home/.local/state/demo/demo.log"
   gone "$list"
+  says 'other state, such as stored login tokens, it stays in these folders:'
   local end=${out##*it stays in these folders:}
   [[ $end == *"$home/.config/demo"*"$home/.local/state/demo"* ]] ||
     bad 'the end does not name both folders'
@@ -417,7 +418,7 @@ with_units() {
   created "$units/demo.service"
   created "$units/demo.path"
   stub "$home/stubs/systemctl" << STUB
-[[ -f $units/\$5 ]] && echo "file of \$5 is there" >> '$home/log'
+[[ -n \${5:-} && -f $units/\$5 ]] && echo "file of \$5 is there" >> '$home/log'
 exit $1
 STUB
 }
@@ -435,6 +436,12 @@ case_units_of_a_program_that_is_gone() {
     logged "/: systemctl --user disable --now -- $unit"
     logged "file of $unit is there"
   done
+  # The list names the service first, and the path unit must still go first.
+  local calls plan=${out%%Uninstall demo?*}
+  calls=$(grep ': systemctl' "$home/log" | sed 's/.* //')
+  [[ $calls == $'demo.path\ndemo.service\ndaemon-reload' ]] || bad "wrong order: $calls"
+  [[ $plan == *'-- demo.path'*'-- demo.service'*'--user daemon-reload'* ]] ||
+    bad 'the plan has another order'
 }
 
 case_a_unit_that_is_not_proved() {
@@ -448,15 +455,38 @@ case_a_unit_that_is_not_proved() {
   stays "$units/demo.service" "$units/other.service"
   gone "$units/demo.path"
   logged "/: systemctl --user disable --now -- demo.path"
-  [[ $(grep -c ': systemctl' "$home/log") == 1 ]] || bad 'systemctl got another unit'
+  [[ $(grep -c 'systemctl --user disable' "$home/log") == 1 ]] || bad 'systemctl got another unit'
   [[ $out != *'-- demo.service'* && $out != *'-- example.service'* ]] ||
     bad 'the plan names a unit that the script does not stop'
+}
+
+case_no_unit_that_goes() {
+  install "$case"
+  with_units 0
+  echo mine >> "$units/demo.service"
+  echo mine >> "$units/demo.path"
+  run
+  exits 0
+  stays "$units/demo.service" "$units/demo.path"
+  ! grep 'systemctl' "$home/log" || bad 'systemctl ran with no unit to delete'
+  [[ $out != *'daemon-reload'* ]] || bad 'the plan names a reload'
+}
+
+case_a_unit_changes_after_the_question() {
+  install "$case"
+  with_units 0
+  stub "$home/stubs/systemctl" <<< "echo mine >> \"$units/\${5:-none}\""
+  run
+  exits 0
+  stays "$units/demo.service" "$units/demo.path"
+  ! grep 'daemon-reload' "$home/log" || bad 'a reload ran although each unit file stays'
 }
 
 case_systemctl_fails() {
   install "$case"
   with_units 1
   run
+  says 'systemd did not read its units again. The script goes on.'
   exits 0
   all_gone
   gone "$units/demo.service" "$units/demo.path"
