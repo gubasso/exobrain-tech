@@ -17,6 +17,8 @@
     reason = "shared test plumbing, where a broken fixture aborts the test"
 )]
 
+pub mod scratch;
+
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -94,7 +96,7 @@ pub fn which(name: &str) -> Option<PathBuf> {
 }
 
 /// Write an executable shell script at `path`.
-fn write_script(path: &Path, text: &str) {
+pub fn write_script(path: &Path, text: &str) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, text).unwrap();
     let mut perms = std::fs::metadata(path).unwrap().permissions();

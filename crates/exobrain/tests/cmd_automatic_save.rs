@@ -1,0 +1,1282 @@
+//! The automatic save of `exobrain git-save`, in a scratch home with its own
+//! state, data, and configuration folders. The test names carry the
+//! requirement of `_docs/specs/SPEC-automatic-save.md` they verify, so each
+//! `Verify:` filter selects its test. No repository here has a hook or a
+//! setting that starts a command.
+
+#![allow(clippy::unwrap_used, reason = "a test aborts on a broken fixture")]
+
+mod support;
+
+use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::fs::Permissions;
+use std::io::Write as _;
+use std::os::unix::fs::{PermissionsExt as _, symlink};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+use serde_json::Value;
+
+use support::scratch::{Scratch, items, keys, read, stderr_of, stdout_of, text, write};
+use support::write_script;
+
+/// A git in place of the real one. It logs its process id and arguments, and
+/// whether it ignores SIGPIPE. A call that starts with an option, or with
+/// `rev-parse`, belongs to `exobrain` and goes to the real git. Every other
+/// call does nothing, so no test loses work or reaches the network with it.
+const STUB_GIT: &str = r#"#!/bin/sh
+case "$1" in -*|rev-parse) exec '@GIT@' "$@" ;; esac
+line="$$"
+for arg in "$@"; do line="$line <$arg>"; done
+while read -r key value; do
+    if [ "$key" = SigIgn: ]; then line="$line ignores $value"; fi
+done < /proc/self/status
+echo "$line" >> '@LOG@'
+case "$1" in
+exit) exit "$2" ;;
+echo) read -r input; echo "got $input, $MARK" ;;
+esac
+"#;
+
+/// Each command that a built-in rule names.
+const SAVES: [&str; 44] = [
+    "reset",
+    "reset --hard",
+    "reset HEAD~1",
+    "restore .",
+    "checkout main",
+    "switch main",
+    "clean -fd",
+    "rebase main",
+    "rm -f README.md",
+    "branch -d x",
+    "branch --delete x",
+    "branch --del x",
+    "branch -D x",
+    "branch -rd origin/x",
+    "branch x -D",
+    "branch -M x",
+    "branch -C x",
+    "branch -f x main",
+    "branch --force x main",
+    "branch --delete-merged main",
+    "tag -d v1",
+    "tag --delete v1",
+    "tag -f v1",
+    "tag --force v1",
+    "stash drop",
+    "stash clear",
+    "stash pop",
+    "worktree remove --force ../x",
+    "merge --abort",
+    "merge --ab",
+    "cherry-pick --abort",
+    "cherry-pick --skip",
+    "revert --abort",
+    "revert --skip",
+    "am --abort",
+    "am --skip",
+    "-c a.b=c reset --hard",
+    "-C . reset --hard",
+    "--no-pager reset --hard",
+    "--git-dir .git reset --hard",
+    "--git-dir=.git reset --hard",
+    "--work-tree . reset --hard",
+    "-p -c a.b=c -C . branch -D x",
+    "clean -n",
+];
+
+/// Commands that no built-in rule names.
+const SAVES_NOT: [&str; 23] = [
+    "",
+    "status",
+    "log reset",
+    "diff",
+    "fetch",
+    "commit --amend",
+    "branch",
+    "branch x",
+    "branch --show-current",
+    "branch --list",
+    "branch -- -D",
+    "tag",
+    "tag v2",
+    "tag -l",
+    "stash",
+    "stash list",
+    "stash push -m drop",
+    "worktree list",
+    "worktree add ../remove",
+    "merge main",
+    "cherry-pick main",
+    "-C reset status",
+    "-c reset.x=y log",
+];
+
+/// A scratch home where the script stands in front of git.
+struct Host {
+    scratch: Scratch,
+}
+
+impl Host {
+    /// A home with no user file and no script.
+    fn bare() -> Self {
+        let host = Self {
+            scratch: Scratch::new(),
+        };
+        for folder in ["config", "data", "home/Projects"] {
+            std::fs::create_dir_all(host.root().join(folder)).unwrap();
+        }
+        symlink(
+            assert_cmd::cargo::cargo_bin!("exobrain"),
+            host.root().join("path/exobrain"),
+        )
+        .unwrap();
+        host
+    }
+
+    /// A home with the script, and the automatic save on in `~/Projects/`.
+    #[track_caller]
+    fn new() -> Self {
+        let host = Self::bare();
+        host.configure("folders = [\"~/Projects/\"]\n");
+        host.setup(0, &["--folder", host.projects().to_str().unwrap(), "--yes"]);
+        host
+    }
+
+    fn root(&self) -> PathBuf {
+        self.scratch.root()
+    }
+
+    fn projects(&self) -> PathBuf {
+        self.root().join("home/Projects")
+    }
+
+    fn file(&self) -> PathBuf {
+        self.root().join("config/exobrain/git-save.toml")
+    }
+
+    fn script(&self) -> PathBuf {
+        self.root().join("data/exobrain/git-save/bin/git")
+    }
+
+    fn configure(&self, text: &str) {
+        write(&self.file(), text);
+    }
+
+    /// A `PATH` with these folders of the scratch home.
+    fn path(&self, folders: &[&str]) -> OsString {
+        let folders = folders.iter().map(|folder| self.root().join(folder));
+        std::env::join_paths(folders).unwrap()
+    }
+
+    /// `program` in `dir`, with the script in front of git.
+    fn command(&self, program: &Path, dir: &Path, args: &[&str]) -> Command {
+        let mut command = self.scratch.command(program, dir);
+        command
+            .env("XDG_CONFIG_HOME", self.root().join("config"))
+            .env("XDG_DATA_HOME", self.root().join("data"))
+            .env("PATH", self.path(&["data/exobrain/git-save/bin", "path"]))
+            .stdin(Stdio::null())
+            .args(args);
+        command
+    }
+
+    /// `exobrain git-save` in `dir`.
+    fn git_save(&self, dir: &Path, args: &[&str]) -> Command {
+        let program = assert_cmd::cargo::cargo_bin!("exobrain");
+        self.command(program, dir, &[&["git-save"], args].concat())
+    }
+
+    /// Run `exobrain git-save`, and require the exit code.
+    #[track_caller]
+    fn exits(&self, code: i32, dir: &Path, args: &[&str]) -> Output {
+        expect(code, &mut self.git_save(dir, args))
+    }
+
+    /// Run `exobrain git-save setup`, and require the exit code.
+    #[track_caller]
+    fn setup(&self, code: i32, args: &[&str]) -> Output {
+        self.exits(code, &self.root(), &[&["setup"], args].concat())
+    }
+
+    /// `git` as a user calls it, through the script.
+    fn through(&self, dir: &Path, args: &[&str]) -> Command {
+        self.command(&self.script(), dir, args)
+    }
+
+    /// Run `git` through the script, and require the exit code.
+    #[track_caller]
+    fn git(&self, code: i32, dir: &Path, args: &[&str]) -> Output {
+        expect(code, &mut self.through(dir, args))
+    }
+
+    /// What `run --dry-run --json` says about a command.
+    #[track_caller]
+    fn dry_run(&self, dir: &Path, args: &[&str]) -> Value {
+        let args = [&["run", "--dry-run", "--json", "--"], args].concat();
+        serde_json::from_slice(&self.exits(0, dir, &args).stdout).unwrap()
+    }
+
+    /// Whether `run` saves before a command.
+    #[track_caller]
+    fn saves(&self, dir: &Path, command: &str) -> bool {
+        let args: Vec<&str> = command.split_whitespace().collect();
+        self.dry_run(dir, &args)["saves"].as_bool().unwrap()
+    }
+
+    /// Put the stub in front of the real git.
+    fn stub(&self) -> PathBuf {
+        let log = self.root().join("stub.log");
+        let git = support::which("git").unwrap();
+        let text = STUB_GIT
+            .replace("@GIT@", git.to_str().unwrap())
+            .replace("@LOG@", log.to_str().unwrap());
+        std::fs::remove_file(self.root().join("path/git")).unwrap();
+        write_script(&self.root().join("path/git"), &text);
+        log
+    }
+
+    /// Every file and folder of the scratch home, with the content of a file.
+    fn files(&self) -> BTreeMap<PathBuf, String> {
+        let mut found = BTreeMap::new();
+        let mut folders = ["home", "config", "data"]
+            .map(|f| self.root().join(f))
+            .to_vec();
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(&folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path.clone());
+                }
+                found.insert(path.clone(), read(&path));
+            }
+        }
+        found
+    }
+}
+
+#[track_caller]
+fn expect(code: i32, command: &mut Command) -> Output {
+    let out = command.output().unwrap();
+    assert_eq!(out.status.code(), Some(code), "{command:?}: {out:?}");
+    out
+}
+
+/// The lines that `exobrain` itself printed on stderr.
+fn own_lines(out: &Output) -> Vec<String> {
+    let text = stderr_of(out);
+    let own = text.lines().filter(|l| l.starts_with("exobrain git-save"));
+    own.map(str::to_owned).collect()
+}
+
+/// The TOML string in an error that excludes the project.
+#[track_caller]
+fn exclusion(error: &str) -> String {
+    let (_, rest) = error.split_once("add \"!").unwrap();
+    let (line, _) = rest.split_once(" to folders in ").unwrap();
+    format!("\"!{line}")
+}
+
+/// VERIFIES automatic-save:run-saves-first
+#[test]
+#[ignore = "proves that a command that can lose work gets a save first, of the project that git uses; needs run and setup of git-save"]
+fn automatic_save_run_saves_first() {
+    let host = Host::new();
+    let a = host.scratch.full_repo("home/Projects/a");
+    let b = host.scratch.full_repo("home/Projects/b");
+    for args in [
+        &["status"][..],
+        &["branch", "--show-current"],
+        &["stash", "list"],
+    ] {
+        host.git(0, &a, args);
+        assert_eq!(host.scratch.ids(&a), Vec::<String>::new(), "{args:?}");
+    }
+
+    host.git(0, &a, &["-C", "../b", "reset", "--hard"]);
+    assert_eq!(read(b.join("README.md")), "first\n");
+    let id = host.scratch.ids(&b).remove(0);
+    let saved = host.scratch.saved_file(&b, &id, "README.md");
+    assert_eq!(saved, "changed\n");
+    assert_eq!(host.scratch.ids(&a), Vec::<String>::new());
+
+    let mut branch = host.through(&b, &["branch", "-D", "other"]);
+    let folders = [("GIT_DIR", a.join(".git")), ("GIT_WORK_TREE", a.clone())];
+    expect(0, branch.envs(folders));
+    assert_eq!(host.scratch.ids(&a).len(), 1);
+    assert_eq!(host.scratch.ids(&b).len(), 1);
+    let restore = ["restore", "latest", "--branch", "other"];
+    host.scratch.exits(0, &a, &restore);
+
+    let outside = host.projects();
+    let direct = host.scratch.try_git(&outside, &["reset", "--hard"]);
+    let through = host.git(
+        direct.status.code().unwrap(),
+        &outside,
+        &["reset", "--hard"],
+    );
+    assert_eq!(stderr_of(&through), stderr_of(&direct));
+}
+
+/// VERIFIES automatic-save:run-saves-first
+#[test]
+#[ignore = "proves that a dry run says what a real run does, and starts no command; needs run of git-save"]
+fn automatic_save_run_saves_first_as_the_dry_run_says() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let log = host.stub();
+    for args in [
+        &["reset", "--hard"][..],
+        &["branch", "-D", "other"],
+        &["stash", "pop"],
+        &["status"],
+        &["branch", "other2"],
+    ] {
+        let said = host.dry_run(&repo, args);
+        assert_eq!(read(&log), "", "{args:?}");
+        let documented = ["schema_version", "command", "saves", "rule", "folder"];
+        assert_eq!(keys(&said), documented.into());
+        assert_eq!(said["command"], args[0]);
+        assert_eq!(said["rule"].is_null(), !said["saves"].as_bool().unwrap());
+        let did = !own_lines(&host.git(0, &repo, args)).is_empty();
+        assert_eq!(said["saves"], did, "{args:?}: {said}");
+        std::fs::remove_file(&log).unwrap();
+    }
+    let said = host.dry_run(&repo, &["branch", "-D", "other"]);
+    assert_eq!(said["rule"]["value"], "branch -D");
+    assert_eq!(said["rule"]["level"], "default");
+    assert_eq!(said["folder"]["value"], "~/Projects/");
+    assert_eq!(said["folder"]["line"], 1);
+
+    let args = ["run", "--dry-run", "--", "branch", "-D", "other"];
+    let text = stdout_of(&host.exits(0, &repo, &args));
+    for part in ["branch -D", "~/Projects/"] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+}
+
+/// A repository in the middle of `operation`, with a conflict in two files,
+/// one of them solved.
+#[track_caller]
+fn half_solved(scratch: &Scratch, folder: &str, operation: &str) -> PathBuf {
+    let repo = scratch.repo(folder);
+    let both = |text: &str| {
+        write(&repo.join("README.md"), text);
+        write(&repo.join("src/a.rs"), text);
+    };
+    scratch.git(&repo, &["switch", "-q", "-c", "topic"]);
+    both("topic\n");
+    scratch.git(&repo, &["commit", "-q", "-a", "-m", "topic"]);
+    let patch = scratch.git(&repo, &["format-patch", "-1", "--stdout"]);
+    write(&scratch.root().join("topic.patch"), &patch);
+    scratch.git(&repo, &["switch", "-q", "main"]);
+    both("main\n");
+    scratch.git(&repo, &["commit", "-q", "-a", "-m", "main"]);
+    both("newest\n");
+    scratch.git(&repo, &["commit", "-q", "-a", "-m", "newest"]);
+    let args = match operation {
+        "merge" => &["merge", "topic"][..],
+        "rebase" => &["rebase", "topic"],
+        "cherry-pick" => &["cherry-pick", "topic"],
+        "revert" => &["revert", "--no-edit", "HEAD~1"],
+        _ => &["am", "-3", "../../../topic.patch"],
+    };
+    let out = scratch.try_git(&repo, args);
+    assert!(!out.status.success(), "{operation}: {out:?}");
+    let conflict = read(repo.join("README.md"));
+    assert!(conflict.contains("<<<<<<<"), "{operation}: {conflict}");
+    write(&repo.join("README.md"), "solved\n");
+    repo
+}
+
+/// VERIFIES automatic-save:run-saves-first
+#[test]
+#[ignore = "proves that a half-solved conflict comes back after the command that ends it; needs run of git-save"]
+fn automatic_save_run_saves_first_before_a_conflict_ends() {
+    for (operation, end) in [
+        ("merge", "--abort"),
+        ("rebase", "--abort"),
+        ("cherry-pick", "--abort"),
+        ("cherry-pick", "--skip"),
+        ("revert", "--abort"),
+        ("revert", "--skip"),
+        ("am", "--abort"),
+        ("am", "--skip"),
+    ] {
+        let host = Host::new();
+        let repo = half_solved(&host.scratch, "home/Projects/foo", operation);
+        host.git(0, &repo, &[operation, end]);
+        let readme = repo.join("README.md");
+        assert_ne!(read(&readme), "solved\n", "{operation} {end} loses nothing");
+        host.exits(0, &repo, &["restore", "latest", "README.md"]);
+        assert_eq!(read(&readme), "solved\n", "{operation} {end}");
+    }
+}
+
+/// VERIFIES automatic-save:a-failed-save-stops-the-command
+#[test]
+#[ignore = "proves that no command of a rule runs without its save, and that every other command runs; needs run of git-save"]
+fn automatic_save_a_failed_save_stops_the_command() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let blocked = host.root().join("blocked");
+    write(&blocked, "");
+    let mut reset = host.through(&repo, &["reset", "--hard"]);
+    let out = expect(2, reset.env("XDG_STATE_HOME", &blocked));
+    assert_eq!(read(repo.join("README.md")), "changed\n");
+    assert_eq!(stdout_of(&out), "");
+    let error = stderr_of(&out);
+    let first = error.lines().next().unwrap();
+    assert_eq!(
+        first,
+        "exobrain git-save: saved nothing, so git reset did not run"
+    );
+    for part in [
+        "  where: ",
+        "  why:   ",
+        "  hint:  ",
+        blocked.to_str().unwrap(),
+    ] {
+        assert!(error.contains(part), "{part}: {error}");
+    }
+    let mut status = host.through(&repo, &["status"]);
+    expect(0, status.env("XDG_STATE_HOME", &blocked));
+
+    // One file that nobody can read stops the save, and the error names it.
+    let secret = repo.join("closed.txt");
+    write(&secret, "x\n");
+    std::fs::set_permissions(&secret, Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&secret).is_err() {
+        let error = stderr_of(&host.git(2, &repo, &["reset", "--hard"]));
+        assert!(error.contains("closed.txt"), "{error}");
+        assert_eq!(read(repo.join("README.md")), "changed\n");
+    }
+}
+
+/// VERIFIES automatic-save:a-failed-save-stops-the-command
+#[test]
+#[ignore = "proves that a layout with no save stops each command of a rule and names the way out; needs run of git-save"]
+fn automatic_save_a_failed_save_stops_the_command_where_no_save_is_possible() {
+    let host = Host::new();
+    let source = host.scratch.full_repo("source");
+    let projects = host.projects();
+    host.scratch
+        .git(&source, &["config", "uploadpack.allowFilter", "true"]);
+    let url = format!("file://{}", source.display());
+    let clone = |args: &[&str]| {
+        host.scratch
+            .git(&projects, &[&["clone", "-q"], args].concat())
+    };
+    clone(&["--bare", &url, "bare.git"]);
+    clone(&["--filter=blob:none", "--no-checkout", &url, "partial"]);
+
+    for (name, args, hint) in [
+        (
+            "bare.git",
+            &["branch", "-D", "other"][..],
+            "git -C <worktree>",
+        ),
+        ("partial", &["reset", "--soft", "HEAD"], "folders"),
+    ] {
+        let dir = projects.join(name);
+        host.configure("folders = [\"~/Projects/\"]\n");
+        host.git(0, &dir, &["branch"]);
+        let error = stderr_of(&host.git(2, &dir, args));
+        assert!(error.contains(hint), "{name}: {error}");
+        let line = exclusion(&error);
+        host.configure(&format!("folders = [\"~/Projects/\", {line}]\n"));
+        host.git(0, &dir, args);
+    }
+}
+
+/// VERIFIES automatic-save:a-failed-save-stops-the-command
+#[test]
+#[ignore = "proves that the line in the hint excludes the project, whatever its name holds; needs run of git-save"]
+fn automatic_save_a_failed_save_stops_the_command_with_a_hint_that_works() {
+    let host = Host::new();
+    let blocked = host.root().join("blocked");
+    write(&blocked, "");
+    let other = host.scratch.repo("home/Projects/other");
+    for name in ["!a*b?c", "[d]{e,f}", "g\"h'i\\j", " k ", "#l"] {
+        host.configure("folders = [\"~/Projects/\"]\n");
+        let repo = host.scratch.repo(&format!("home/Projects/{name}"));
+        let reset = || {
+            let mut reset = host.through(&repo, &["reset", "--hard"]);
+            reset.env("XDG_STATE_HOME", &blocked);
+            reset
+        };
+        let line = exclusion(&stderr_of(&expect(2, &mut reset())));
+        host.configure(&format!("folders = [\"~/Projects/\", {line}]\n"));
+        expect(0, &mut reset());
+        assert!(host.saves(&other, "reset --hard"), "{name}: {line}");
+    }
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+#[ignore = "proves that git gets the call as it is, in the process of the caller; needs run of git-save"]
+fn automatic_save_run_becomes_git() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let log = host.stub();
+    for code in [0, 1, 2, 77, 128] {
+        host.git(code, &repo, &["exit", &code.to_string()]);
+    }
+
+    let args = ["echo", "a b", "", "--", "--json", "*"];
+    let mut echo = host.through(&repo, &args);
+    echo.env("MARK", "marked").stdin(Stdio::piped());
+    let mut child = echo.stdout(Stdio::piped()).spawn().unwrap();
+    let id = child.id();
+    child.stdin.take().unwrap().write_all(b"input\n").unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(stdout_of(&out), "got input, marked\n");
+    let last = read(&log).lines().last().unwrap().to_owned();
+    let expected = format!("{id} <echo> <a b> <> <--> <--json> <*> ignores ");
+    let ignored = last.strip_prefix(&expected).unwrap();
+    // SIGPIPE has the number 13, so it is bit 12 of the mask.
+    let ignored = u64::from_str_radix(ignored, 16).unwrap();
+    assert_eq!(ignored & (1 << 12), 0, "git ignores SIGPIPE");
+
+    // The process stays the same after a save too.
+    let reset = host
+        .through(&repo, &["reset", "--hard"])
+        .stderr(Stdio::piped())
+        .spawn();
+    let reset = reset.unwrap();
+    let id = reset.id();
+    let out = reset.wait_with_output().unwrap();
+    assert_eq!(own_lines(&out).len(), 1, "{out:?}");
+    let last = read(&log).lines().last().unwrap().to_owned();
+    assert!(
+        last.starts_with(&format!("{id} <reset> <--hard>")),
+        "{last}"
+    );
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+#[ignore = "proves that a command with no rule starts git once and nothing else; needs run of git-save"]
+fn automatic_save_run_becomes_git_at_once_with_no_rule() {
+    let host = Host::new();
+    let repo = host.scratch.repo("home/Projects/foo");
+    let log = host.root().join("starts.log");
+    let git = support::which("git").unwrap();
+    std::fs::remove_file(host.root().join("path/git")).unwrap();
+    let count = format!(
+        "#!/bin/sh\necho start >> '{}'\nexec '{}' \"$@\"\n",
+        log.display(),
+        git.display()
+    );
+    write_script(&host.root().join("path/git"), &count);
+    host.configure(
+        "folders = [\"~/Projects/\"]\n\
+            commands = [\"commit --amend\"]\n\
+            [projects.\"~/Projects/foo\"]\n\
+            commands = [\"merge\"]\n",
+    );
+    let out = host.git(0, &repo, &["status"]);
+    assert_eq!(read(&log), "start\n");
+    assert_eq!(own_lines(&out), Vec::<String>::new());
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+#[ignore = "proves that no loop starts where the script stands on the PATH more than once; needs run of git-save"]
+fn automatic_save_run_becomes_git_past_each_copy_of_the_script() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let linked = host.root().join("linked");
+    std::fs::create_dir(&linked).unwrap();
+    symlink(host.script(), linked.join("git")).unwrap();
+    write_script(&host.root().join("copied/git"), &read(host.script()));
+    let script = "data/exobrain/git-save/bin";
+    let path = host.path(&[script, "linked", "copied", script, "path"]);
+
+    let mut status = host.through(&repo, &["status"]);
+    expect(0, status.env("PATH", &path));
+    let mut reset = host.through(&repo, &["reset", "--hard"]);
+    let out = expect(0, reset.env("PATH", &path));
+    assert_eq!(own_lines(&out).len(), 1, "{out:?}");
+    assert_eq!(host.scratch.ids(&repo).len(), 1);
+
+    let path = host.path(&[script, "linked", "copied"]);
+    let mut status = host.through(&repo, &["status"]);
+    let out = expect(2, status.env("PATH", &path));
+    assert_eq!(own_lines(&out).len(), 1, "{out:?}");
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+#[ignore = "proves that the git of a save starts no second save; needs run of git-save"]
+fn automatic_save_run_becomes_git_with_no_second_save() {
+    let host = Host::new();
+    // A save itself runs each of these commands.
+    host.configure(
+        "folders = [\"~/\", \"/\"]\n\
+            commands = [\"fetch\", \"rev-parse\", \"worktree\", \"commit-tree\", \"gc\"]\n",
+    );
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let out = host.git(0, &repo, &["rev-parse", "HEAD"]);
+    assert_eq!(own_lines(&out).len(), 1, "{out:?}");
+    assert_eq!(host.scratch.ids(&repo).len(), 1);
+
+    write(&repo.join("README.md"), "again\n");
+    let out = host.exits(0, &repo, &["create"]);
+    assert_eq!(own_lines(&out), Vec::<String>::new());
+    assert_eq!(host.scratch.ids(&repo).len(), 2);
+    let saves = host.root().join("state/exobrain/git-save");
+    let stores = std::fs::read_dir(saves).unwrap().filter(|entry| {
+        let path = entry.as_ref().unwrap().path();
+        path.extension().is_some_and(|ext| ext == "git")
+    });
+    assert_eq!(stores.count(), 1, "a save got a save of its own");
+}
+
+/// VERIFIES automatic-save:one-line-names-the-save
+#[test]
+#[ignore = "proves that one line on stderr names the save, and that stdout is the one of git; needs run of git-save"]
+fn automatic_save_one_line_names_the_save() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let twin = host.scratch.full_repo("twin");
+    let direct = host.scratch.git(&twin, &["reset", "--hard"]);
+    let out = host.git(0, &repo, &["reset", "--hard"]);
+    // The commits differ in their time only.
+    let after = |text: &str| text.rsplit_once(' ').unwrap().1.to_owned();
+    assert_eq!(after(&stdout_of(&out)), after(&direct));
+
+    let place = host.scratch.parallel(&repo);
+    let id = host.scratch.ids(&repo).remove(0);
+    let line = |what: &str, command: &str, id: &str, of: &str| {
+        format!(
+            "exobrain git-save: {what} before git {command}, as {id} in {}. \
+                See it: exobrain git-save view {id}{of}\n",
+            place.display(),
+            id = &id[..12],
+        )
+    };
+    let expected = line("saved 1 changed, 1 new", "reset", &id, "");
+    assert_eq!(stderr_of(&out), expected);
+
+    // The reset left the new file, so its save holds one file.
+    let out = host.git(0, &repo, &["restore", "README.md"]);
+    let id = host.scratch.ids(&repo).remove(0);
+    assert_eq!(stderr_of(&out), line("saved 1 new", "restore", &id, ""));
+    let out = host.git(0, &repo, &["restore", "README.md"]);
+    let expected = line("already saved 1 new", "restore", &id, "");
+    assert_eq!(stderr_of(&out), expected);
+
+    std::fs::remove_file(repo.join("new.txt")).unwrap();
+    let args = ["-C", repo.to_str().unwrap(), "branch", "-q", "-D", "other"];
+    let out = host.git(0, &host.projects(), &args);
+    let id = host.scratch.ids(&repo).remove(0);
+    let of = format!(" --of {}", repo.display());
+    let what = "saved the branches, tags, and stashes";
+    assert_eq!(stderr_of(&out), line(what, "branch", &id, &of));
+
+    // The command of the line works in that folder.
+    let view = ["view", &id[..12], "--of", repo.to_str().unwrap()];
+    let view = stdout_of(&host.exits(0, &host.projects(), &view));
+    assert!(view.contains("--branch"), "{view}");
+}
+
+/// VERIFIES automatic-save:one-line-names-the-save
+#[test]
+#[ignore = "proves that the line holds no argument of the command; needs run of git-save"]
+fn automatic_save_one_line_names_the_save_and_no_argument() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let log = host.stub();
+    host.configure("folders = [\"~/Projects/\"]\ncommands = [\"fetch\"]\n");
+    let url = "https://user:t0ken@host.invalid/x.git";
+    let out = host.git(0, &repo, &["fetch", url]);
+    assert!(read(&log).contains(url), "the stub did not get the call");
+    let lines = own_lines(&out);
+    assert_eq!(lines.len(), 1, "{out:?}");
+    assert!(lines[0].contains("before git fetch,"), "{lines:?}");
+    assert!(!stderr_of(&out).contains("t0ken"), "{out:?}");
+}
+
+/// VERIFIES automatic-save:rules-name-the-commands
+#[test]
+#[ignore = "proves which commands the built-in rules name; needs run of git-save"]
+fn automatic_save_rules_name_the_commands() {
+    let host = Host::new();
+    let repo = host.scratch.repo("home/Projects/foo");
+    for command in SAVES {
+        assert!(host.saves(&repo, command), "no save before {command}");
+    }
+    for command in SAVES_NOT {
+        assert!(!host.saves(&repo, command), "a save before {command}");
+    }
+}
+
+/// VERIFIES automatic-save:rules-name-the-commands
+#[test]
+#[ignore = "proves how the rules of a user add to the built-in ones and make exceptions; needs run of git-save"]
+fn automatic_save_rules_name_the_commands_of_the_user() {
+    let host = Host::new();
+    let foo = host.scratch.repo("home/Projects/foo");
+    let bar = host.scratch.repo("home/Projects/bar");
+    host.configure(
+        r#"folders = ["~/Projects/"]
+commands = [
+    "commit --amend",
+    "undo",
+    "!switch",
+    "!clean -n",
+    "!branch --delete",
+    "bisect reset",
+    "!checkout",
+    "checkout -f",
+]
+[projects."~/Projects/foo"]
+commands = ["merge", "switch", "!commit"]
+"#,
+    );
+    for (command, in_bar, in_foo) in [
+        ("commit -m x", false, false),
+        ("commit --amend", true, false),
+        ("commit --am", true, false),
+        ("undo", true, true),
+        ("redo", false, false),
+        ("switch main", false, true),
+        ("merge main", false, true),
+        ("bisect reset", true, true),
+        ("bisect start", false, false),
+        ("checkout main", false, false),
+        ("checkout -qf main", true, true),
+        // An exception matches only as it is written.
+        ("clean -n", false, false),
+        ("clean -fd", true, true),
+        ("clean -fd -enode_modules", true, true),
+        ("clean -qn", true, true),
+        ("branch --delete x", false, false),
+        ("branch --del x", true, true),
+        ("branch -d x", true, true),
+    ] {
+        assert_eq!(host.saves(&bar, command), in_bar, "bar: {command}");
+        assert_eq!(host.saves(&foo, command), in_foo, "foo: {command}");
+    }
+}
+
+/// VERIFIES automatic-save:folders-name-the-projects
+#[test]
+#[ignore = "proves in which projects the automatic save is on; needs run of git-save"]
+fn automatic_save_folders_name_the_projects() {
+    let host = Host::new();
+    let at = |path: &str| host.root().join(path);
+    for path in [
+        "home/Projects/a",
+        "home/Projects/deep/er/a",
+        "home/Projects/tmp-1",
+        "home/Projects/_work/a",
+        "home/Projects/_work/mine",
+        "home/Projects/_work/mine/sub",
+        "home/Projects2",
+        "elsewhere/a",
+    ] {
+        host.scratch.repo(path);
+    }
+    symlink(at("elsewhere/a"), at("home/Projects/link")).unwrap();
+    let mine = at("home/Projects/_work/mine");
+    let linked = at("elsewhere/linked");
+    let args = [
+        "worktree",
+        "add",
+        "-q",
+        "--detach",
+        linked.to_str().unwrap(),
+    ];
+    host.scratch.git(&mine, &args);
+    let bare = at("home/Projects/bare.git");
+    let args = [
+        "clone",
+        "-q",
+        "--bare",
+        mine.to_str().unwrap(),
+        bare.to_str().unwrap(),
+    ];
+    host.scratch.git(&at("home"), &args);
+
+    let on = |folders: &str, path: &str| {
+        host.configure(&format!("folders = [{folders}]\n"));
+        host.saves(&at(path), "reset")
+    };
+    let work = r#""~/Projects/", "!~/Projects/_work/", "~/Projects/_work/mine", "!tmp-*""#;
+    for (path, expected) in [
+        ("home/Projects/a", true),
+        ("home/Projects/a/src", true),
+        ("home/Projects/deep/er/a", true),
+        ("home/Projects/tmp-1", false),
+        ("home/Projects/_work/a", false),
+        ("home/Projects/_work/mine", true),
+        ("home/Projects/_work/mine/sub", true),
+        ("home/Projects2", false),
+        ("home/Projects/bare.git", true),
+        // The real path decides, and a worktree follows its main checkout.
+        ("home/Projects/link", false),
+        ("elsewhere/a", false),
+        ("elsewhere/linked", true),
+    ] {
+        assert_eq!(on(work, path), expected, "{path}");
+    }
+
+    let a = "home/Projects/a";
+    assert!(!on("", a));
+    assert!(on(r#""!~/Projects/", "~/Projects""#, a));
+    assert!(!on(r#""~/Projects", "!~/Projects/""#, a));
+    assert!(on(&format!("{:?}", at("home")), a));
+    assert!(on(r#""Projects""#, a));
+    assert!(on(r#""*""#, "elsewhere/a"));
+    std::fs::remove_file(host.file()).unwrap();
+    assert!(!host.saves(&at(a), "reset"));
+}
+
+/// VERIFIES automatic-save:folders-name-the-projects
+#[test]
+#[ignore = "proves that one pattern means the same here and in a .gitignore; needs run of git-save"]
+fn automatic_save_folders_name_the_projects_as_git_reads_a_pattern() {
+    let host = Host::new();
+    let top = host.root().join("home/top");
+    let paths = [
+        "a", "ab", "b/a", "b/c/a", "a-1", "x/[a]", "x/{a,b}", "b/c/ab",
+    ];
+    for path in paths {
+        host.scratch.repo(&format!("home/top/{path}"));
+    }
+    host.scratch.git(&top, &["init", "-q"]);
+    for pattern in [
+        "/a",
+        "/a/",
+        "/a*",
+        "/?b",
+        "/*/a",
+        "/**/a",
+        "/b/**",
+        "/b/**/a",
+        "/b/*",
+        "/[ab]",
+        "/[!a]",
+        "/a-[0-9]",
+        r"/x/\[a\]",
+        "/x/{a,b}",
+        "/x/[[]a]",
+        "a",
+        "a*",
+        "[a-b]",
+        "{a,b}",
+    ] {
+        write(&top.join(".gitignore"), &format!("{pattern}\n"));
+        let line = if pattern.starts_with('/') {
+            format!("~/top{pattern}")
+        } else {
+            pattern.to_owned()
+        };
+        let line = toml::Value::String(line);
+        host.configure(&format!("folders = [{line}]\n"));
+        for path in paths {
+            let check = ["check-ignore", "-q", "--no-index", path];
+            let ignored = host.scratch.try_git(&top, &check).status.success();
+            let on = host.saves(&top.join(path), "reset");
+            assert_eq!(on, ignored, "{pattern} and {path}");
+        }
+    }
+}
+
+/// VERIFIES automatic-save:one-user-file-holds-the-configuration
+#[test]
+#[ignore = "proves that an error in the user file stops only what can lose work, and names its place; needs run and config of git-save"]
+fn automatic_save_one_user_file_holds_the_configuration() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    for (line, text, word) in [
+        (1, "folder = [\"~/\"]\n", "folder"),
+        (2, "folders = []\ncommands = \"reset\"\n", "commands"),
+        (2, "folders = [\n  \"some/where\",\n]\n", "some/where"),
+        (1, "folders = [\"~user/x\"]\n", "~user/x"),
+        (1, "folders = [\"\"]\n", "folders"),
+        (2, "commands = [\"undo\",\n \"!\"]\n", "commands"),
+        (1, "[projects.\"x*\"]\ncommands = []\n", "x*"),
+        (2, "[projects.\"~/x\"]\nfolders = []\n", "folders"),
+        (2, "folders = []\nfolders\n", ""),
+    ] {
+        host.configure(text);
+        let place = format!("{}:{line}", host.file().display());
+        for args in [&["reset", "--hard"][..], &["merge", "--abort"]] {
+            let error = stderr_of(&host.git(2, &repo, args));
+            assert!(error.contains("did not run"), "{text}: {error}");
+            assert!(error.contains(&place), "{place}: {text}: {error}");
+            assert!(error.contains(word), "{text}: {error}");
+        }
+        host.git(0, &repo, &["status"]);
+        let out = host.exits(2, &repo, &["config", "--json"]);
+        let object: Value = serde_json::from_slice(&out.stderr).unwrap();
+        assert_eq!(object["kind"], "ConfigInvalid", "{object}");
+        assert_eq!(object["where"], place, "{object}");
+    }
+    assert_eq!(read(repo.join("README.md")), "changed\n");
+
+    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("git-save.example.toml");
+    host.configure(&std::fs::read_to_string(example).unwrap());
+    host.exits(0, &repo, &["config"]);
+}
+
+/// VERIFIES automatic-save:one-user-file-holds-the-configuration
+#[test]
+#[ignore = "proves that no file and no setting of a repository switches a save off; needs run of git-save"]
+fn automatic_save_one_user_file_holds_the_configuration_and_no_repository_does() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let off = "folders = []\ncommands = [\"!reset\"]\n";
+    for path in [
+        "git-save.toml",
+        ".exobrain/git-save.toml",
+        ".config/exobrain/git-save.toml",
+    ] {
+        write(&repo.join(path), off);
+    }
+    for key in ["exobrain.auto", "git-save.folders"] {
+        host.scratch.git(&repo, &["config", key, "false"]);
+    }
+    assert!(host.saves(&repo, "reset"));
+
+    // Without the variable, the file is in ~/.config.
+    let config = ["run", "--dry-run", "--json", "--", "reset"];
+    let mut run = host.git_save(&repo, &config);
+    let out = expect(0, run.env_remove("XDG_CONFIG_HOME"));
+    assert!(stdout_of(&out).contains("\"saves\":false"), "{out:?}");
+    let home = host.root().join("home/.config/exobrain/git-save.toml");
+    write(&home, &read(host.file()));
+    let mut run = host.git_save(&repo, &config);
+    let out = expect(0, run.env_remove("XDG_CONFIG_HOME"));
+    assert!(stdout_of(&out).contains("\"saves\":true"), "{out:?}");
+}
+
+/// VERIFIES automatic-save:config-shows-what-is-in-use
+#[test]
+#[ignore = "proves that config shows each value with its level and its line; needs config of git-save"]
+fn automatic_save_config_shows_what_is_in_use() {
+    let host = Host::new();
+    let foo = host.scratch.repo("home/Projects/foo");
+    let bar = host.scratch.repo("bar");
+    host.configure(
+        r#"folders = [
+    "~/Projects/",
+    "!tmp-*",
+]
+commands = ["!switch"]
+[projects."~/Projects/foo"]
+commands = ["merge"]
+"#,
+    );
+    let file = host.file().display().to_string();
+    let script = host.script().display().to_string();
+    let text = stdout_of(&host.exits(0, &foo, &["config"]));
+    let lines: Vec<&str> = text.lines().collect();
+    assert!(lines.contains(&"default\t-\tcommands=\"reset\""), "{text}");
+    let written: Vec<&str> = lines
+        .iter()
+        .copied()
+        .filter(|line| !line.starts_with("default\t"))
+        .collect();
+    let expected = [
+        format!("user\t{file}:2\tfolders=\"~/Projects/\""),
+        format!("user\t{file}:3\tfolders=\"!tmp-*\""),
+        format!("user\t{file}:5\tcommands=\"!switch\""),
+        format!("project\t{file}:7\tcommands=\"merge\""),
+        format!("automatic-save\ton\t{file}:2"),
+        format!("git\tscript\t{script}"),
+    ];
+    assert_eq!(written, expected);
+
+    let out = host.exits(0, &foo, &["config", "--json"]);
+    let object: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let documented = [
+        "schema_version",
+        "context",
+        "settings",
+        "automatic_save",
+        "git",
+    ];
+    assert_eq!(keys(&object), documented.into());
+    assert_eq!(object["context"]["project"], foo.to_str().unwrap());
+    let settings = items(&object["settings"]);
+    assert_eq!(settings.len(), lines.len() - 2);
+    for setting in settings {
+        let documented = ["key", "value", "secret", "level", "origin", "line"];
+        assert_eq!(keys(setting), documented.into());
+        assert_eq!(setting["secret"], false);
+        assert_eq!(setting["origin"].is_null(), setting["level"] == "default");
+    }
+    assert_eq!(settings.last().unwrap()["line"], 7);
+    assert_eq!(object["automatic_save"]["on"], true);
+    assert_eq!(object["automatic_save"]["value"], "~/Projects/");
+    assert_eq!(object["git"]["script"], true);
+
+    // The save is off in another project, and its own rules stay there.
+    let text = stdout_of(&host.exits(0, &bar, &["config"]));
+    assert!(text.contains("\nautomatic-save\toff\t-\n"), "{text}");
+    assert!(!text.contains("project\t"), "{text}");
+
+    let mut config = host.git_save(&foo, &["config"]);
+    let path = host.path(&["path", "data/exobrain/git-save/bin"]);
+    let text = stdout_of(&expect(0, config.env("PATH", path)));
+    let direct = format!(
+        "\ngit\tdirect\t{}\n",
+        host.root().join("path/git").display()
+    );
+    assert!(text.contains(&direct), "{text}");
+
+    let outside = host.root();
+    let out = host.exits(0, &outside, &["config", "--json"]);
+    let object: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(object["context"]["project"].is_null(), "{object}");
+    std::fs::remove_file(host.file()).unwrap();
+    let text = stdout_of(&host.exits(0, &foo, &["config"]));
+    assert!(text.starts_with("default\t-\tfolders=<unset>\n"), "{text}");
+}
+
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
+#[ignore = "proves that setup makes each change only after a yes, and once; needs setup of git-save"]
+fn automatic_save_setup_switches_it_on() {
+    let host = Host::bare();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let projects = host.projects();
+    let folder = projects.to_str().unwrap();
+    let before = host.files();
+    for (args, option) in [
+        (&["--yes"][..], "--folder"),
+        (&["--folder", folder], "--yes"),
+    ] {
+        let error = stderr_of(&host.setup(2, args));
+        assert!(error.contains(option), "{args:?}: {error}");
+    }
+    let absent = format!("{folder}/absent");
+    host.setup(2, &["--folder", &absent, "--yes"]);
+    let shown = stdout_of(&host.setup(0, &["--folder", folder, "--dry-run"]));
+    assert_eq!(host.files(), before);
+
+    let out = stdout_of(&host.setup(0, &["--folder", folder, "--yes"]));
+    for path in [host.script(), host.file()] {
+        let path = path.to_str().unwrap();
+        assert!(shown.contains(path) && out.contains(path), "{shown}{out}");
+    }
+    let script = host.script();
+    let line = format!(
+        "export PATH=\"{}:$PATH\"",
+        script.parent().unwrap().display()
+    );
+    assert!(out.contains(&line), "{line}: {out}");
+    let exobrain = host.root().join("path/exobrain");
+    assert!(read(&script).contains(exobrain.to_str().unwrap()));
+
+    let done = host.files();
+    host.setup(0, &["--folder", folder, "--yes"]);
+    assert_eq!(host.files(), done);
+    host.git(0, &repo, &["reset", "--hard"]);
+    assert_eq!(host.scratch.ids(&repo).len(), 1);
+    let elsewhere = host.scratch.full_repo("elsewhere");
+    host.git(0, &elsewhere, &["reset", "--hard"]);
+    assert_eq!(host.scratch.ids(&elsewhere), Vec::<String>::new());
+}
+
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
+#[ignore = "proves that one project alone can have the automatic save; needs setup of git-save"]
+fn automatic_save_setup_switches_it_on_in_one_project() {
+    let host = Host::bare();
+    let foo = host.scratch.repo("home/Projects/f[o]o");
+    let bar = host.scratch.repo("home/Projects/bar");
+    let linked = host.root().join("linked");
+    let args = [
+        "worktree",
+        "add",
+        "-q",
+        "--detach",
+        linked.to_str().unwrap(),
+    ];
+    host.scratch.git(&foo, &args);
+    host.exits(0, &linked, &["setup", "--local", "--yes"]);
+    assert!(host.saves(&foo, "reset"));
+    assert!(host.saves(&linked, "reset"));
+    assert!(!host.saves(&bar, "reset"));
+    let outside = host.root();
+    host.exits(2, &outside, &["setup", "--local", "--yes"]);
+}
+
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
+#[ignore = "proves that setup leaves a user file as it is, and says whether it switches the save on; needs setup of git-save"]
+fn automatic_save_setup_switches_it_on_beside_a_user_file() {
+    for (content, code) in [
+        ("folders = [\"~/Projects/\"]\n", 0),
+        ("folders = [\"~/\"]\n", 0),
+        ("commands = [\"merge\"]\n", 1),
+        ("folders = [\"~/Projects/\", \"!~/Projects/\"]\n", 1),
+    ] {
+        let host = Host::bare();
+        let owned = host.root().join("owned.toml");
+        write(&owned, content);
+        std::fs::set_permissions(&owned, Permissions::from_mode(0o444)).unwrap();
+        std::fs::create_dir(host.root().join("config/exobrain")).unwrap();
+        symlink(&owned, host.file()).unwrap();
+        let folder = host.projects();
+        let args = ["--folder", folder.to_str().unwrap(), "--yes", "--json"];
+        let out = host.setup(code, &args);
+        assert_eq!(read(&owned), content);
+        assert!(host.file().is_symlink());
+        assert!(host.script().is_file(), "{content}");
+        let object: Value = serde_json::from_slice(&out.stdout).unwrap();
+        let documented = ["schema_version", "dry_run", "on", "changed", "lines"];
+        assert_eq!(keys(&object), documented.into());
+        assert_eq!(object["on"], code == 0, "{object}");
+        let changed = items(&object["changed"]);
+        assert_eq!(changed.len(), 1, "{object}");
+        assert_eq!(changed[0]["path"], host.script().to_str().unwrap());
+        assert_eq!(changed[0]["action"], "write");
+        let lines = items(&object["lines"]);
+        assert_eq!(lines.is_empty(), code == 0, "{object}");
+        if code == 1 {
+            let named = lines.iter().any(|line| text(line).contains("~/Projects/"));
+            assert!(named, "{object}");
+        }
+    }
+}
+
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
+#[ignore = "proves that the script finds its exobrain, or says what to delete; needs setup of git-save"]
+fn automatic_save_setup_switches_it_on_with_the_exobrain_of_the_setup() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    // An older one, which knows no `run`, stands in front.
+    write_script(&host.root().join("older/exobrain"), "#!/bin/sh\nexit 64\n");
+    let path = host.path(&["older", "data/exobrain/git-save/bin", "path"]);
+    let mut reset = host.through(&repo, &["reset", "--hard"]);
+    expect(0, reset.env("PATH", path));
+    assert_eq!(host.scratch.ids(&repo).len(), 1);
+
+    std::fs::remove_file(host.root().join("path/exobrain")).unwrap();
+    let error = stderr_of(&host.git(127, &repo, &["status"]));
+    assert!(error.contains(host.script().to_str().unwrap()), "{error}");
+}
+
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
+#[ignore = "proves that the script never depends on a path that a clean-up of the Nix store deletes; needs setup of git-save"]
+fn automatic_save_setup_switches_it_on_with_no_path_of_the_nix_store() {
+    let host = Host::bare();
+    let bin = host.root().join("store/0-exobrain/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let program = assert_cmd::cargo::cargo_bin!("exobrain");
+    symlink(program, bin.join("exobrain")).unwrap();
+    let folder = host.projects();
+    let args = ["setup", "--folder", folder.to_str().unwrap(), "--yes"];
+    let before = host.files();
+    let setup = |path: &[&str]| {
+        let mut setup = host.git_save(&host.root(), &args);
+        setup
+            .env("EXOBRAIN_STORE_DIR", host.root().join("store"))
+            .env("PATH", host.path(path));
+        setup
+    };
+    let out = expect(2, &mut setup(&["store/0-exobrain/bin", "path"]));
+    assert!(stderr_of(&out).contains(bin.to_str().unwrap()), "{out:?}");
+    assert_eq!(host.files(), before);
+
+    // A link of a profile into the store stays as it is.
+    let profile = host.root().join("profile");
+    std::fs::create_dir(&profile).unwrap();
+    symlink(bin.join("exobrain"), profile.join("exobrain")).unwrap();
+    expect(0, &mut setup(&["profile", "path"]));
+    let script = read(host.script());
+    let link = profile.join("exobrain");
+    assert!(script.contains(link.to_str().unwrap()), "{script}");
+}
+
+/// VERIFIES automatic-save:remove-takes-back-only-its-own
+#[test]
+#[ignore = "proves that a removal leaves the home as it was, and keeps an edited file and each save; needs setup of git-save"]
+fn automatic_save_remove_takes_back_only_its_own() {
+    let host = Host::bare();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let folder = host.projects();
+    let on = ["--folder", folder.to_str().unwrap(), "--yes"];
+    let before = host.files();
+    host.setup(0, &on);
+    let saved = host.scratch.create(&repo);
+    host.setup(0, &["--remove", "--dry-run"]);
+    assert!(host.script().is_file());
+    host.setup(2, &["--remove"]);
+    assert!(host.script().is_file());
+    host.setup(0, &["--remove", "--yes"]);
+    assert_eq!(host.files(), before);
+    assert_eq!(host.scratch.ids(&repo), [saved]);
+    host.setup(0, &["--remove", "--yes"]);
+
+    host.setup(0, &on);
+    let edited = read(host.file()) + "# mine\n";
+    write(&host.file(), &edited);
+    let out = stdout_of(&host.setup(0, &["--remove", "--yes"]));
+    assert!(!host.script().exists());
+    assert_eq!(read(host.file()), edited);
+    assert!(out.contains("~/Projects/"), "{out}");
+
+    // Another program that has the name of the script stays.
+    write_script(&host.script(), "#!/bin/sh\n");
+    host.setup(0, &["--remove", "--yes"]);
+    assert_eq!(read(host.script()), "#!/bin/sh\n");
+}
+
+/// VERIFIES automatic-save:remove-takes-back-only-its-own
+#[test]
+#[ignore = "proves that a removal for one project leaves the others alone; needs setup of git-save"]
+fn automatic_save_remove_takes_back_only_its_own_project() {
+    let host = Host::bare();
+    let foo = host.scratch.repo("home/Projects/foo");
+    let before = host.files();
+    host.exits(0, &foo, &["setup", "--local", "--yes"]);
+    host.exits(0, &foo, &["setup", "--local", "--remove", "--yes"]);
+    assert_eq!(host.files(), before);
+
+    let both = "folders = [\"~/Projects/foo/\", \"~/Projects/bar/\"]\n";
+    host.configure(both);
+    host.exits(0, &foo, &["setup", "--local", "--yes"]);
+    let args = ["setup", "--local", "--remove", "--yes"];
+    let out = stdout_of(&host.exits(0, &foo, &args));
+    assert!(host.script().is_file());
+    assert_eq!(read(host.file()), both);
+    assert!(out.contains("~/Projects/foo/"), "{out}");
+    assert!(!out.contains("~/Projects/bar/"), "{out}");
+}
+
+/// VERIFIES automatic-save:help-states-the-limits
+#[test]
+#[ignore = "proves that the help names each way past the automatic save; needs run, config, and setup of git-save"]
+fn automatic_save_help_states_the_limits() {
+    let host = Host::bare();
+    let dir = host.root();
+    for page in ["run", "config", "setup"] {
+        let help = stdout_of(&host.exits(0, &dir, &[page, "--help"]));
+        for part in ["Example:", "Exit codes:", "Limits:", "exobrain git-save"] {
+            assert!(help.contains(part), "{page}: {part}: {help}");
+        }
+    }
+    let help = stdout_of(&host.exits(0, &dir, &["run", "--help"]));
+    for word in [
+        "library",
+        "full path",
+        "git itself starts",
+        "PATH",
+        "alias",
+        "`commands`",
+        "rm -rf",
+    ] {
+        assert!(help.contains(word), "{word}: {help}");
+    }
+}

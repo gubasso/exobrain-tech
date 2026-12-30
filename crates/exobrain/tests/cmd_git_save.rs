@@ -9,238 +9,16 @@
 mod support;
 
 use std::collections::BTreeSet;
-use std::fmt::Write as _;
 use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _, symlink};
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::path::Path;
+use std::process::{Command, Stdio};
 
 use serde_json::Value;
-use sha2::{Digest as _, Sha256};
 
-/// A home, a state root, and a `PATH` for `exobrain` that holds only `git`,
-/// all below one scratch folder.
-struct Scratch {
-    dir: tempfile::TempDir,
-}
-
-impl Scratch {
-    fn new() -> Self {
-        let scratch = Self {
-            dir: tempfile::tempdir().unwrap(),
-        };
-        for folder in ["home", "path"] {
-            std::fs::create_dir(scratch.root().join(folder)).unwrap();
-        }
-        let git = support::which("git").unwrap();
-        symlink(git, scratch.root().join("path/git")).unwrap();
-        scratch
-    }
-
-    fn root(&self) -> PathBuf {
-        std::fs::canonicalize(self.dir.path()).unwrap()
-    }
-
-    fn state(&self) -> PathBuf {
-        self.root().join("state")
-    }
-
-    /// `program` in `dir`, with the environment of this scratch folder and
-    /// the git identity in it.
-    fn command(&self, program: &Path, dir: &Path) -> Command {
-        let mut command = Command::new(program);
-        for (name, _) in std::env::vars_os() {
-            if name.to_string_lossy().starts_with("GIT_") {
-                command.env_remove(name);
-            }
-        }
-        for role in ["AUTHOR", "COMMITTER"] {
-            command
-                .env(format!("GIT_{role}_NAME"), "t")
-                .env(format!("GIT_{role}_EMAIL"), "t@t");
-        }
-        command
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/dev/null")
-            .env("PATH", self.root().join("path"))
-            .env("HOME", self.root().join("home"))
-            .env("XDG_STATE_HOME", self.state())
-            .current_dir(dir);
-        command
-    }
-
-    /// Run `git` in `dir`, with success or without it. It has the `PATH` of
-    /// the test run, because a git command can be a shell script that calls
-    /// other tools.
-    fn try_git(&self, dir: &Path, args: &[&str]) -> Output {
-        let git = self.root().join("path/git");
-        let mut command = self.command(&git, dir);
-        command.env("PATH", std::env::var_os("PATH").unwrap());
-        command.args(args).output().unwrap()
-    }
-
-    /// Run `git` in `dir`, require success, and return its stdout.
-    #[track_caller]
-    fn git(&self, dir: &Path, args: &[&str]) -> String {
-        let out = self.try_git(dir, args);
-        assert!(out.status.success(), "git {args:?}: {}", stderr_of(&out));
-        stdout_of(&out)
-    }
-
-    /// A git repository whose first commit holds `README.md` and `src/a.rs`.
-    fn repo(&self, path: &str) -> PathBuf {
-        let dir = self.root().join(path);
-        write(&dir.join("README.md"), "first\n");
-        write(&dir.join("src/a.rs"), "first\n");
-        self.git(&dir, &["init", "-q", "-b", "main"]);
-        self.git(&dir, &["add", "."]);
-        self.git(&dir, &["commit", "-q", "-m", "start here"]);
-        dir
-    }
-
-    /// A repository with each kind of work: a stash entry, a branch that is
-    /// not merged, a tag, a changed file, and a new file.
-    fn full_repo(&self, path: &str) -> PathBuf {
-        let dir = self.repo(path);
-        self.git(&dir, &["switch", "-q", "-c", "other"]);
-        self.git(&dir, &["commit", "-q", "--allow-empty", "-m", "other"]);
-        self.git(&dir, &["tag", "-a", "v1", "-m", "v1"]);
-        self.git(&dir, &["switch", "-q", "main"]);
-        write(&dir.join("README.md"), "in the stash\n");
-        self.git(&dir, &["stash", "push", "-q", "-m", "kept aside"]);
-        write(&dir.join("README.md"), "changed\n");
-        write(&dir.join("new.txt"), "new\n");
-        dir
-    }
-
-    /// An `exobrain git-save` invocation in `dir`.
-    fn git_save(&self, dir: &Path, args: &[&str]) -> Command {
-        let mut command = self.command(assert_cmd::cargo::cargo_bin!("exobrain"), dir);
-        command.arg("git-save").args(args);
-        command
-    }
-
-    /// Run `exobrain git-save`, require the exit code, and return the output.
-    #[track_caller]
-    fn exits(&self, code: i32, dir: &Path, args: &[&str]) -> Output {
-        let out = self.git_save(dir, args).output().unwrap();
-        assert_eq!(out.status.code(), Some(code), "{args:?}: {out:?}");
-        out
-    }
-
-    /// The object that a successful call prints with `--json`.
-    #[track_caller]
-    fn json(&self, dir: &Path, args: &[&str]) -> Value {
-        let out = self.exits(0, dir, &[args, &["--json"]].concat());
-        serde_json::from_slice(&out.stdout).unwrap()
-    }
-
-    /// Make a save and return its id.
-    #[track_caller]
-    fn create(&self, dir: &Path) -> String {
-        text(&self.json(dir, &["create"])["id"])
-    }
-
-    /// The id of each save, in the order of `list`.
-    #[track_caller]
-    fn ids(&self, dir: &Path) -> Vec<String> {
-        let list = self.json(dir, &["list"]);
-        items(&list["saves"])
-            .iter()
-            .map(|s| text(&s["id"]))
-            .collect()
-    }
-
-    /// The parallel repository of the project in `dir`.
-    #[track_caller]
-    fn parallel(&self, dir: &Path) -> PathBuf {
-        PathBuf::from(text(&self.json(dir, &["path"])["path"]))
-    }
-
-    /// The content of `file` in the save `id`, for the worktree at `dir`.
-    #[track_caller]
-    fn saved_file(&self, dir: &Path, id: &str, file: &str) -> String {
-        let view = self.json(dir, &["view", id]);
-        let commit = text(&worktree(&view, dir)["commit"]);
-        let object = format!("{commit}:{file}");
-        self.git(&self.parallel(dir), &["cat-file", "blob", &object])
-    }
-
-    /// What git reports about the project in `dir`, its saves left out.
-    fn project_state(&self, dir: &Path) -> [String; 4] {
-        [
-            &["status", "--porcelain"][..],
-            &["diff", "--cached"],
-            &["for-each-ref"],
-            &["stash", "list", "--format=%H %gs"],
-        ]
-        .map(|args| self.git(dir, args))
-    }
-}
-
-fn stdout_of(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn stderr_of(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
-}
-
-fn write(path: &Path, text: &str) {
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, text).unwrap();
-}
-
-/// The text of a file, or nothing where the file is absent.
-fn read(path: impl AsRef<Path>) -> String {
-    std::fs::read_to_string(path).unwrap_or_default()
-}
-
-fn text(value: &Value) -> String {
-    value.as_str().unwrap().to_owned()
-}
-
-fn items(value: &Value) -> &[Value] {
-    value.as_array().unwrap()
-}
-
-/// The value of `key` in each entry of a list.
-fn each(list: &Value, key: &str) -> BTreeSet<String> {
-    items(list).iter().map(|entry| text(&entry[key])).collect()
-}
-
-/// The keys of an object.
-fn keys(value: &Value) -> BTreeSet<&str> {
-    let object = value.as_object().unwrap();
-    object.keys().map(String::as_str).collect()
-}
-
-/// The part of a save that belongs to the worktree at `dir`.
-fn worktree<'a>(view: &'a Value, dir: &Path) -> &'a Value {
-    let path = dir.to_str().unwrap();
-    let mut trees = items(&view["worktrees"]).iter();
-    trees.find(|tree| tree["path"] == path).unwrap()
-}
-
-/// Each file of a list as `<state> <path>`.
-fn states(files: &Value) -> BTreeSet<String> {
-    items(files)
-        .iter()
-        .map(|f| format!("{} {}", text(&f["state"]), text(&f["path"])))
-        .collect()
-}
-
-/// The first twelve digits of the SHA-256 of a path.
-fn twelve_digits(path: &Path) -> String {
-    let digest = Sha256::digest(path.to_str().unwrap());
-    digest[..6].iter().fold(String::new(), |mut text, byte| {
-        write!(text, "{byte:02x}").unwrap();
-        text
-    })
-}
-
-fn set<const N: usize>(entries: [&str; N]) -> BTreeSet<String> {
-    entries.map(str::to_owned).into()
-}
+use support::scratch::{
+    Scratch, each, items, keys, read, set, states, stderr_of, stdout_of, text, twelve_digits,
+    worktree, write,
+};
 
 /// VERIFIES git-save:create-saves-all-work
 #[test]
@@ -1117,4 +895,87 @@ fn git_save_help_states_the_limits() {
     for absent in [".env", "nested/README.md"] {
         assert!(!names.lines().any(|name| name == absent), "{names}");
     }
+}
+
+/// VERIFIES git-save:output-serves-a-person-and-a-program
+#[test]
+#[ignore = "proves that an error has four parts, as text and as an object; needs the keys `where` and `why` of an error"]
+fn git_save_output_serves_a_person_and_a_program_with_four_parts_of_an_error() {
+    let scratch = Scratch::new();
+    let repo = scratch.repo("foo");
+    let blocked = scratch.root().join("blocked");
+    write(&blocked, "");
+    let create = |args: &[&str]| {
+        let mut create = scratch.git_save(&repo, args);
+        create.env("XDG_STATE_HOME", &blocked).output().unwrap()
+    };
+    let out = create(&["create", "--json"]);
+    let object: Value = serde_json::from_slice(&out.stderr).unwrap();
+    let documented = [
+        "schema_version",
+        "kind",
+        "message",
+        "where",
+        "why",
+        "next_step",
+    ];
+    assert_eq!(keys(&object), documented.into());
+    assert_eq!(object["schema_version"], 1);
+    assert!(text(&object["where"]).starts_with(blocked.to_str().unwrap()));
+
+    let error = stderr_of(&create(&["create"]));
+    let mut lines = error.lines();
+    let first = format!("exobrain git-save: {}", text(&object["message"]));
+    assert_eq!(lines.next(), Some(first.as_str()));
+    for (part, key) in [
+        ("where: ", "where"),
+        ("why:   ", "why"),
+        ("hint:  ", "next_step"),
+    ] {
+        let line = format!("  {part}{}", text(&object[key]));
+        assert_eq!(lines.next(), Some(line.as_str()));
+    }
+
+    // A part that is not known is null, and the text leaves it out.
+    let out = scratch.exits(2, &repo, &["list", "--no-such-option", "--json"]);
+    let object: Value = serde_json::from_slice(&out.stderr).unwrap();
+    assert_eq!(keys(&object), documented.into());
+    assert!(object["where"].is_null(), "{object}");
+}
+
+/// VERIFIES git-save:output-serves-a-person-and-a-program
+#[test]
+#[ignore = "proves that view names the restore command of each kind of part; needs that text in view"]
+fn git_save_output_serves_a_person_and_a_program_with_each_restore_command() {
+    let scratch = Scratch::new();
+    let full = scratch.full_repo("full");
+    let plain = scratch.repo("plain");
+    for (repo, has_stash) in [(full, true), (plain, false)] {
+        let id = scratch.create(&repo);
+        let view = stdout_of(&scratch.exits(0, &repo, &["view", &id]));
+        let restore = format!("exobrain git-save restore {}", &id[..12]);
+        assert!(view.contains(&restore), "{view}");
+        assert!(view.contains(&format!("{restore} --branch")), "{view}");
+        for option in ["--stash", "--tag"] {
+            let named = view.contains(&format!("{restore} {option}"));
+            assert_eq!(named, has_stash, "{option}: {view}");
+        }
+    }
+}
+
+/// VERIFIES git-save:a-moved-repository-keeps-its-saves
+#[test]
+#[ignore = "proves that a save can be read from a folder in no repository; needs `--of` with no current repository"]
+fn git_save_a_moved_repository_keeps_its_saves_for_a_reader_outside() {
+    let scratch = Scratch::new();
+    let repo = scratch.full_repo("foo");
+    let id = scratch.create(&repo);
+    let root = scratch.root();
+    for command in [&["list"][..], &["view", &id], &["path"]] {
+        let inside = scratch.exits(0, &repo, command);
+        let args = [command, &["--of", "foo"]].concat();
+        let outside = scratch.exits(0, &root, &args);
+        assert_eq!(stdout_of(&outside), stdout_of(&inside), "{command:?}");
+    }
+    scratch.exits(2, &root, &["restore", &id, "--of", "foo"]);
 }
