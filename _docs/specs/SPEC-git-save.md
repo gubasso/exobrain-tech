@@ -21,7 +21,8 @@
     - [Scenario: The state folder takes no save](#scenario-the-state-folder-takes-no-save)
   - [`git-save:same-state-is-saved-once` — The same state is saved once](#git-savesame-state-is-saved-once--the-same-state-is-saved-once)
     - [Scenario: Nothing changed between two calls](#scenario-nothing-changed-between-two-calls)
-  - [`git-save:no-save-is-deleted` — The program deletes no save](#git-saveno-save-is-deleted--the-program-deletes-no-save)
+    - [Scenario: Nothing changed for two days](#scenario-nothing-changed-for-two-days)
+  - [`git-save:no-save-is-deleted` — Only prune deletes a save](#git-saveno-save-is-deleted--only-prune-deletes-a-save)
     - [Scenario: Many saves came after it](#scenario-many-saves-came-after-it)
   - [`git-save:a-save-can-be-read` — A save can be found and read](#git-savea-save-can-be-read--a-save-can-be-found-and-read)
     - [Scenario: A user looks before a restore](#scenario-a-user-looks-before-a-restore)
@@ -39,7 +40,7 @@
 
 ## Purpose
 
-These rules govern `exobrain git-save`, the verb of the `exobrain` binary that saves the whole work of a git repository outside the repository and gives it back. It is a command for anyone who works in a git repository, and the caller decides when to save. The usual form is one line: `exobrain git-save create && git reset --hard`. [`SPEC-automatic-save.md`](./SPEC-automatic-save.md) owns `run`, `config`, and `setup`, which make a save run by itself before a git command. This spec owns what a save holds, where it lives, how it comes back, and the output and the exit codes of the six commands `create`, `list`, `view`, `diff`, `restore`, and `path`. `SPEC-cli.md` owns the output streams of the binary. `tools/git/what-git-can-give-back.md` states what each git command loses.
+These rules govern `exobrain git-save`, the verb of the `exobrain` binary that saves the whole work of a git repository outside the repository and gives it back. It is a command for anyone who works in a git repository, and the caller decides when to save. The usual form is one line: `exobrain git-save create && git reset --hard`. [`SPEC-automatic-save.md`](./SPEC-automatic-save.md) owns `run`, `config`, and `setup`, which make a save run by itself before a git command, and [`SPEC-save-prune.md`](./SPEC-save-prune.md) owns `prune`, which deletes old saves. This spec owns what a save holds, where it lives, how it comes back, and the output and the exit codes of the six commands `create`, `list`, `view`, `diff`, `restore`, and `path`. `SPEC-cli.md` owns the output streams of the binary. `tools/git/what-git-can-give-back.md` states what each git command loses.
 
 ## Requirements
 
@@ -179,9 +180,9 @@ Verify: `cargo nextest run -E 'test(git_save_exit_codes)'`
 
 ### `git-save:same-state-is-saved-once` — The same state is saved once
 
-Where the newest save of the repository holds the present state, `create` MUST make no new save and print the id of that save.
+Where the newest save of the repository holds the present state and is less than one day old, `create` MUST make no new save and print the id of that save.
 
-A caller can therefore run `create` at any time.
+A caller can therefore run `create` at any time. Where that save is older, `create` makes a new one with the same worktree commits. A `prune` goes by the date of a save, so without a new one, it can delete work that stood in the project until today. This costs one small commit for each project and day at most. A save with a date in the future counts as less than one day old.
 
 #### Scenario: Nothing changed between two calls
 
@@ -189,13 +190,19 @@ A caller can therefore run `create` at any time.
 - WHEN a user runs `exobrain git-save create` again
 - THEN the command prints the same id, and `exobrain git-save list` shows one save
 
+#### Scenario: Nothing changed for two days
+
+- GIVEN a repository with a save of its present state, two days old
+- WHEN a user runs `exobrain git-save create`
+- THEN the command makes a new save, and both saves name the same worktree commits
+
 Verify: `cargo nextest run -E 'test(git_save_same_state_is_saved_once)'`
 
-### `git-save:no-save-is-deleted` — The program deletes no save
+### `git-save:no-save-is-deleted` — Only prune deletes a save
 
-The program MUST keep each save, with no limit of age, number, or size.
+The program MUST keep each save, with no limit of age, number, or size, until `exobrain git-save prune` deletes it by the rules of `SPEC-save-prune.md`.
 
-The help of `git-save` says that the saves only grow, and that a user frees the space by deleting the folder that `path` prints.
+The help of `git-save` says that the saves only grow, that `prune` deletes old ones, and that a user frees all the space by deleting the folder that `path` prints.
 
 #### Scenario: Many saves came after it
 

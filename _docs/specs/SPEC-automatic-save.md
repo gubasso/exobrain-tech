@@ -92,7 +92,7 @@ Where `run` saved, it MUST print exactly one line on stderr before git starts, a
 exobrain git-save: saved 3 changed, 1 new before git reset, as 4f2a91c07b3e in ~/.local/state/exobrain/git-save/foo-1a2b3c4d5e6f.git. See it: exobrain git-save view 4f2a91c07b3e
 ```
 
-The counts cover all worktrees, and a count of zero stays out. Where a save already holds the state, the line says `already saved` with the id of that save. Where no file differs from `HEAD`, it says `saved the branches, tags, and stashes`. It names the git subcommand and no other argument, because an argument can hold a token. Where the saved project is not the one of the current folder, the command in the line ends with `--of <path>`.
+The counts cover all worktrees, and a count of zero stays out. Where `create` makes no new save, because one of the last day holds the state, the line says `already saved` with the id of that save. Where no file differs from `HEAD`, it says `saved the branches, tags, and stashes`. It names the git subcommand and no other argument, because an argument can hold a token. Where the saved project is not the one of the current folder, the command in the line ends with `--of <path>`.
 
 #### Scenario: An argument holds a token
 
@@ -155,7 +155,7 @@ Verify: `cargo nextest run -E 'test(automatic_save_folders_name_the_projects)'`
 
 The program MUST read the configuration of the automatic save only from `${XDG_CONFIG_HOME:-$HOME/.config}/exobrain/git-save.toml`.
 
-The file holds `folders`, `commands`, and one table `[projects."<path>"]` with `commands` for each project that needs its own. That path is the real path of the project, starts with `~/` or `/`, and is no pattern. No file inside a repository and no git setting changes a rule, so a clone never switches a save off.
+The file holds `folders`, `commands`, one table `[prune]` that `SPEC-save-prune.md` owns, and one table `[projects."<path>"]` with `commands` and `prune` for each project that needs its own. That path is the real path of the project, starts with `~/` or `/`, and is no pattern. No file inside a repository and no git setting changes a rule, so a clone never switches a save off.
 
 An unknown key, a wrong type, a pattern of another form, and an empty rule are errors with the file and the line. If the file has an error, `run` stops each command that a built-in rule names, with exit code 2, and starts git for every other command. The binary carries one example file, made from the types that read the configuration.
 
@@ -169,9 +169,9 @@ Verify: `cargo nextest run -E 'test(automatic_save_one_user_file_holds_the_confi
 
 ### `automatic-save:config-shows-what-is-in-use` — config shows what is in use
 
-`exobrain git-save config` MUST print each value that `run` uses in the current project, with its level and its origin, from the loader of `run`.
+`exobrain git-save config` MUST print each value that `run` and `prune` use in the current project, with its level and its origin, from the loader of `run`.
 
-Each value is one line with tabs between the level, the origin, and `key=value`, by [Configuration inspection](../../programming/cli-design/14-config-inspection.md). The level is `default`, `user`, or `project`. The order is the order in which the values apply. Two lines follow:
+Each value is one line with tabs between the level, the origin, and `key=value`, by [Configuration inspection](../../programming/cli-design/14-config-inspection.md). The level is `default`, `user`, or `project`. The order is the order in which the values apply. Of a value of `prune`, such as `prune.keep=10`, it prints only the one that counts. Two lines follow:
 
 - `automatic-save`, then `on` or `off`, then the line of `folders` that decides, or `-`
 - `git`, then `script` or `direct`, then the path of the `git` that the `PATH` finds first
