@@ -24,6 +24,10 @@ This index is the one page that states what belongs in each top-level knowledge 
 
 The devshell of `flake.nix` supplies every other tool. [`host-requirements.toml`](./host-requirements.toml) lists each host tool that a recipe, a hook, or a script calls. The host also supplies the coreutils and the standard ELF loader, `/lib64/ld-linux-x86-64.so.2`. On NixOS, nix-ld supplies the loader.
 
+## Contributing
+
+[`CONTRIBUTING.md`](./CONTRIBUTING.md) holds the setup, the checks, and the workflow of a change.
+
 ## License
 
 The [Creative Commons Attribution 4.0 International](LICENSE) license (CC BY 4.0) covers the knowledge content. The [MIT License](LICENSE-MIT) covers the software under `crates/`. Copyright 2026 Gustavo Basso.
