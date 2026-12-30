@@ -240,6 +240,12 @@ impl Store {
             let root = line(self.git().args(["commit-tree", &tree, "-m", &about]), b"")?;
             run(self.git().args(["update-ref", SAVES, &root]))?;
         }
+        // git reserves this file for a text that says what a repository is.
+        let file = self.path.join("description");
+        let text = [self.project.as_os_str().as_bytes(), b"\n"].concat();
+        if std::fs::read(&file).ok().as_ref() != Some(&text) {
+            std::fs::write(&file, text).map_err(|e| Failure::folder(&file, &e))?;
+        }
         Ok(lock)
     }
 

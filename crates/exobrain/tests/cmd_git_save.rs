@@ -256,6 +256,17 @@ fn git_save_saves_live_outside_the_repository() {
     let linked = scratch.root().join("a/foo@fix");
     assert_eq!(scratch.parallel(&linked), parallel);
 
+    // An older repository has no description, or another one.
+    let description = parallel.join("description");
+    let names_the_project = format!("{}\n", repo.display());
+    assert_eq!(read(&description), names_the_project);
+    std::fs::remove_file(&description).unwrap();
+    scratch.create(&linked);
+    assert_eq!(read(&description), names_the_project);
+    write(&description, "another text\n");
+    scratch.create(&repo);
+    assert_eq!(read(&description), names_the_project);
+
     // The repository loses the commit, and then it is gone.
     scratch.git(&repo, &["commit", "-q", "--amend", "-m", "again"]);
     scratch.git(&repo, &["reflog", "expire", "--expire=now", "--all"]);

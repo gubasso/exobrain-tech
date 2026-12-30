@@ -78,7 +78,7 @@ The program MUST keep the saves of a repository in one bare git repository at `$
 
 `<name>` is the name of the project folder, which is the folder of the main checkout. Where a bare folder has a name with a dot first, such as `project/.bare`, `<name>` is the name of the folder above it. `<id>` is the first twelve hexadecimal digits of the SHA-256 of its real path. All worktrees of a project therefore share one parallel repository, and two projects with one name do not. Whoever runs the command needs write access to that folder. Only the user can read the folder `git-save/`: the program makes it with the mode 0700, and leaves a folder that exists as it is.
 
-The first `create` makes the parallel repository and copies the history of the project into it. Each later one copies only what is new. It is a plain git repository, so each git command can read it. A save survives `git gc` in the project and the loss of its `.git`.
+The first `create` makes the parallel repository and copies the history of the project into it. Each later one copies only what is new. Each `create` makes sure that the file `description` there holds the path of the project folder, or of the bare folder. It is a plain git repository, so each git command can read it. A save survives `git gc` in the project and the loss of its `.git`.
 
 A save changes no file, no ref, and no staged version of the project. It runs no hook and no filter of the project, and it uses no network.
 
