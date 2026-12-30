@@ -224,6 +224,8 @@ impl Store {
     pub(super) fn git_from(&self, dir: &Path) -> Command {
         let mut git = git_in(dir);
         git.envs(self.objects.iter().cloned())
+            // A reflog keeps the saves that a prune deletes.
+            .args(["-c", "core.logAllRefUpdates=false"])
             .args(["-c", "core.splitIndex=false", "--git-dir"])
             .arg(&self.path);
         git
@@ -386,7 +388,15 @@ impl Store {
             let _ = writeln!(old, "delete refs/keep/{object}");
         }
         feed(self.git().args(["update-ref", "--stdin"]), old.as_bytes())?;
-        run(self.git().args(["gc", "-q", "--prune=now"]))?;
+        // A setting of the user, such as `gc.bigPackThreshold`, can keep an
+        // object, and so can a reflog.
+        let mut gc = self.git();
+        gc.env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .args(["-c", "gc.reflogExpire=now"])
+            .args(["-c", "gc.reflogExpireUnreachable=now"])
+            .args(["gc", "-q", "--prune=now"]);
+        run(&mut gc)?;
         let mark = self.path.join(UNFINISHED);
         std::fs::remove_file(&mark).map_err(|e| Failure::folder(&mark, &e))
     }

@@ -286,6 +286,64 @@ fn save_prune_the_disk_space_is_free() {
     assert_eq!(scratch.project_state(&repo), project);
 }
 
+/// A project whose oldest save alone holds a file of 2 MB, and the git
+/// configuration of its user.
+fn project_with_settings(scratch: &Scratch, settings: &str) -> (PathBuf, PathBuf) {
+    write(&scratch.root().join("home/.gitconfig"), settings);
+    let repo = scratch.repo("foo");
+    std::fs::write(repo.join("large"), noise(2_000_000)).unwrap();
+    scratch.create(&repo);
+    std::fs::remove_file(repo.join("large")).unwrap();
+    write(&repo.join("README.md"), "now\n");
+    scratch.create(&repo);
+    let store = scratch.parallel(&repo);
+    (repo, store)
+}
+
+/// VERIFIES save-prune:the-disk-space-is-free
+#[test]
+fn save_prune_the_disk_space_is_free_with_a_reflog() {
+    let scratch = Scratch::new();
+    let settings = "[core]\nlogAllRefUpdates = always\n";
+    let (repo, store) = project_with_settings(&scratch, settings);
+    assert!(!store.join("logs").exists());
+    // A parallel repository can have a reflog from another program.
+    let old = scratch.dated(&repo, &[40, 0]).remove(1);
+    let tip = scratch.ids(&repo).remove(0);
+    for id in [&old, &tip] {
+        let set = ["update-ref", "--create-reflog", "refs/heads/saves", id];
+        scratch.git(&store, &set);
+    }
+    assert!(read(store.join("logs/refs/heads/saves")).contains(&old));
+    prune(&scratch, 0, &repo, &["--yes", "--keep", "1"]);
+    assert!(size(&store) < 1_000_000);
+    assert_eq!(scratch.ids(&repo), [tip]);
+}
+
+/// VERIFIES save-prune:the-disk-space-is-free
+#[test]
+fn save_prune_the_disk_space_is_free_with_a_large_pack() {
+    for in_a_file in [true, false] {
+        let scratch = Scratch::new();
+        let settings = "[gc]\nbigPackThreshold = 1m\n";
+        let settings = if in_a_file { settings } else { "" };
+        let (repo, store) = project_with_settings(&scratch, settings);
+        scratch.dated(&repo, &[40, 0]);
+        scratch.git(&store, &["gc", "-q"]);
+        let mut command = scratch.git_save(&repo, &["prune", "--yes", "--keep", "1"]);
+        if !in_a_file {
+            let name = "gc.bigPackThreshold";
+            command.env("GIT_CONFIG_PARAMETERS", format!("'{name}'='1m'"));
+            command.env("GIT_CONFIG_COUNT", "1");
+            command.env("GIT_CONFIG_KEY_0", name);
+            command.env("GIT_CONFIG_VALUE_0", "1m");
+        }
+        let out = command.output().unwrap();
+        assert_eq!(out.status.code(), Some(0), "{out:?}");
+        assert!(size(&store) < 1_000_000, "in a file: {in_a_file}");
+    }
+}
+
 /// VERIFIES save-prune:the-disk-space-is-free
 #[test]
 fn save_prune_the_disk_space_is_free_in_a_shallow_clone() {
