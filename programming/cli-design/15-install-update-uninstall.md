@@ -140,4 +140,4 @@ The path unit does not see a link that gets a new target. A Nix profile updates 
 
 The new service then updates the skills once, at its start. The service never writes its own program file, because each such change restarts it again.
 
-Install no such trigger for a program file that an agent can write, such as `target/debug/demo` in a project. The service runs that file again after each change, so the agent chooses what runs outside its sandbox.
+If an agent can write the program file, such as `target/debug/demo` in a project, the agent chooses what the service runs outside its sandbox: at the next start, and with this trigger after each change. The guide of the program names this, and tells the user to install a copy that no agent can write.
