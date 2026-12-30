@@ -9,13 +9,12 @@ Some git commands destroy work that git cannot give back, such as `git restore .
 - `a verb of the exobrain CLI that the caller runs` — chosen.
 - `a program of its own` — rejected: it needs its own release and installation for one feature.
 - `a ready tool` — rejected: each one that ran in the trial loses a stash entry, a branch, or the work of another worktree.
-- `a program that reads each git command and decides when to save` — rejected: it must understand the text of every command, and a script or an alias passes it unseen.
 
 ## Decision Outcome
 
 Chosen option: `a verb of the exobrain CLI that the caller runs` — the repository holds the conventions for safe git work, and `exobrain` is its public program with a release.
 
-- The caller decides when to save. In a trial, a repeated save of 20,000 files took 34 to 49 ms, so a caller can save before each command that can lose work.
+- The caller decides when to save. In a trial with 8,459 files, two worktrees, and two stash entries, a repeated save took 120 ms, and one after a new commit and a changed file took 155 ms. So a caller can save before each command that can lose work.
 - A failed save is an error, so `exobrain git-save create && <command>` protects the work with no knowledge of the command.
 - The code stands in a module of its own, so it can move to another program later.
 
