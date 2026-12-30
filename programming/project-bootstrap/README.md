@@ -1,6 +1,6 @@
 # Project Bootstrap — General Recipe
 
-Language-agnostic principles and the ordered, once-per-project setup that every new repository needs _before_ feature work begins: create the repo, lay the foundations (ignore/license/readme), seed governance docs, wire the local dev environment and quality gates, stand up CI, and set a security baseline. Use this tree as the source of truth for _what_ a new project must have, and the language-specific `project-bootstrap-spec/` bindings for the concrete tooling.
+Language-agnostic principles and the ordered, once-per-project setup that every new repository needs _before_ feature work begins: create the repo, lay the foundations (the root files), seed governance docs, wire the local dev environment and quality gates, stand up CI, and set a security baseline. Use this tree as the source of truth for _what_ a new project must have, and the language-specific `project-bootstrap-spec/` bindings for the concrete tooling.
 
 Bootstrap is deliberately the **earliest** phase — repo → foundations → gates. The durable value here is the ordered checklist and the one-owner-per-fact discipline, not any single command.
 
@@ -41,15 +41,15 @@ root README  →  this hub  →  runbook.md  →  language project-bootstrap-spe
 
 ## Index
 
-| # | Chapter                                                | One-line hook                                                                        |
-| - | ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| 0 | [Bootstrap model](./00-bootstrap-model.md)             | What "bootstrap" is: the once-per-project phase, the three-layer ownership model.    |
-| 1 | [Repository foundation](./01-repository-foundation.md) | `.gitignore`, `LICENSE` (SPDX), `README` skeleton — the root files every repo needs. |
-| 2 | [Governance & docs](./02-governance-and-docs.md)       | `CLAUDE.md`, the `AGENTS.md` convention, ADR scaffold, README-as-index.              |
-| 3 | [Local dev environment](./03-local-dev-environment.md) | Nix devShell + `.envrc`, one owner per dependency, `.editorconfig`.                  |
-| 4 | [Quality gates](./04-quality-gates.md)                 | Formatter, linter, pre-commit, task runner — fail fast, one command.                 |
-| 5 | [CI](./05-ci.md)                                       | First CI workflow: build, test, format-check, lint on every push.                    |
-| 6 | [Security baseline](./06-security-baseline.md)         | Secrets hygiene, dependency audit, OpenSSF Scorecard.                                |
+| # | Chapter                                                | One-line hook                                                                     |
+| - | ------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| 0 | [Bootstrap model](./00-bootstrap-model.md)             | What "bootstrap" is: the once-per-project phase, the three-layer ownership model. |
+| 1 | [Repository foundation](./01-repository-foundation.md) | The root files: ignore, license, and readme, plus two for a public project.       |
+| 2 | [Governance & docs](./02-governance-and-docs.md)       | `AGENTS.md`, `CLAUDE.md`, the documentation setup of `sdd`, README-as-index.      |
+| 3 | [Local dev environment](./03-local-dev-environment.md) | Nix devShell + `.envrc`, one owner per dependency, `.editorconfig`.               |
+| 4 | [Quality gates](./04-quality-gates.md)                 | Formatter, linter, pre-commit, task runner — fail fast, one command.              |
+| 5 | [CI](./05-ci.md)                                       | First CI workflow: build, test, format-check, lint on every push.                 |
+| 6 | [Security baseline](./06-security-baseline.md)         | Secrets hygiene, dependency audit, OpenSSF Scorecard.                             |
 
 [Dev environment features](./COMPARISON-dev-tool-features.md) compares mise, asdf, devbox, a Nix flake, and prek for each feature of a dev environment. It names the native command of each tool and each gap that no tool covers.
 

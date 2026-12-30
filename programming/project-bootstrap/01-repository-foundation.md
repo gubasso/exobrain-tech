@@ -6,6 +6,11 @@ Every repository needs three root files before anything else:
 - a license
 - a readme
 
+A public project adds two more:
+
+- a contributor guide
+- a security policy
+
 These files are the same in every language. The language binding adds the ignore patterns and the metadata of its ecosystem.
 
 ## `.gitignore`
@@ -44,3 +49,17 @@ The dev environment section links `host-requirements.toml`, which lists each too
 The devshell supplies every other tool. [`host-requirements.toml`](./host-requirements.toml) lists
 each host tool that a recipe, a hook, or a script calls.
 ```
+
+## `CONTRIBUTING.md`
+
+A public project tells a contributor in one place how to work on it. `CONTRIBUTING.md` holds these parts, and links each fact that another file owns:
+
+- the setup of the dev environment
+- the checks and how to run them
+- the exceptions of the [hook scopes](./04-quality-gates.md#hook-scopes), each with its reason in one line
+- the workflow of a change, from the branch to the trunk
+- the generated files, which nobody edits by hand
+
+## `SECURITY.md`
+
+A public project says how to report a vulnerability in private. `rk` writes `SECURITY.md` when the project turns on `reporting_policy` in `.release-kit/config.toml`. The file is generated, so change the configuration and never the file ([04 — Generated files](./04-quality-gates.md#generated-files)).

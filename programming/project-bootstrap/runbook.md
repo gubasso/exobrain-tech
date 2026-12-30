@@ -19,14 +19,15 @@ Overlays add the specifics of a language and of an implementation kind. After th
    - a `.gitignore`
    - a `LICENSE` with its SPDX identifier
    - a `README` skeleton
+   - for a public project, a `CONTRIBUTING.md` and the `SECURITY.md` that `rk` writes
 
    See [01 — Repository foundation](./01-repository-foundation.md).
 
 3. Seed the governance docs. Add these parts:
 
-   - a `CLAUDE.md` with the agent instructions
-   - the `AGENTS.md` convention
-   - an ADR scaffold for decisions
+   - an `AGENTS.md` with the rules for agents
+   - a `CLAUDE.md` with the one line `@AGENTS.md`
+   - the documentation setup of `sdd`
 
    See [02 — Governance & docs](./02-governance-and-docs.md) and [agent-integration — Instruction files](../agent-integration/instruction-files.md).
 

@@ -24,7 +24,7 @@ Conflating the two is the common mistake. A project that treats its root file as
 
 ## What a directory of documents needs anyway
 
-An instruction file routes, and routing needs destinations that explain themselves. Every directory carries a `README.md` that says what the area is for and what belongs in it, routing by meaning rather than listing what the filesystem already holds. See [project-bootstrap/02 — Governance and docs](../project-bootstrap/02-governance-and-docs.md) for that convention and the decision scaffold beside it.
+An instruction file routes, and routing needs destinations that explain themselves. A directory needs a `README.md` where its file names do not explain themselves. The `README.md` says what the area is for and what belongs in it, and routes by meaning. A directory whose files carry a kind prefix, such as `SPEC-` or `ADR-`, needs none, because a `README.md` there only lists files. [project-bootstrap/02 — Governance and docs](../project-bootstrap/02-governance-and-docs.md#readme-as-index-discipline) names the owner of this rule.
 
 ## Where a rule goes under eager and lazy loading
 
