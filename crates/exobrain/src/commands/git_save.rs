@@ -214,11 +214,13 @@ fn list(args: &ListArgs) -> Result<u8, Failure> {
         saves: Vec<SaveObject<'a>>,
     }
     let store = source(&args.source)?;
+    let lock = store.share()?;
     let mut saves = store.saves()?;
     let total = saves.len();
     saves.truncate(args.limit);
     let commits: Vec<String> = saves.iter().flat_map(|s| s.worktrees.clone()).collect();
     let worktrees = store.saved(&commits)?;
+    drop(lock);
     let mut rest = worktrees.as_slice();
     let mut each = Vec::new();
     for save in &saves {
@@ -265,6 +267,7 @@ fn list(args: &ListArgs) -> Result<u8, Failure> {
 
 fn view(args: &ViewArgs) -> Result<u8, Failure> {
     let store = source(&args.source)?;
+    let lock = store.share()?;
     let save = store.find(&args.id)?;
     let trees = store.saved(&save.worktrees)?;
     let mut worktrees = Vec::new();
@@ -277,6 +280,7 @@ fn view(args: &ViewArgs) -> Result<u8, Failure> {
     }
     let stashes = store.named(&save, "stashes")?.into_iter().enumerate();
     let refs = store.named(&save, "refs")?;
+    drop(lock);
     let below = |kind: &str| {
         let own = refs.iter().filter_map(|entry| {
             Some(RefObject {
@@ -366,6 +370,7 @@ fn diff(args: &DiffArgs) -> Result<u8, Failure> {
     }
     let project = Project::find()?;
     let store = source(&args.source)?;
+    let lock = store.share()?;
     let save = store.find(&args.id)?;
     let paths = from_top(&project, &args.paths)?;
     let target = of_current(&project, &store, &save)?;
@@ -374,6 +379,7 @@ fn diff(args: &DiffArgs) -> Result<u8, Failure> {
     require(&reader, &[&target.commit, &now], &paths)?;
     if args.source.json {
         let changes = reader.changes(&target.commit, &now)?;
+        drop(lock);
         let files = changes.iter().filter(|change| named(&paths, &change.path));
         output::result(&json(Object {
             id: &save.id,
@@ -386,7 +392,9 @@ fn diff(args: &DiffArgs) -> Result<u8, Failure> {
     patch.args([&target.commit, &now]).arg("--");
     // An empty path is the top folder, which needs no limit.
     patch.args(paths.iter().filter(|path| !path.as_os_str().is_empty()));
-    output::bytes(&run_git(&mut patch)?);
+    let patch = run_git(&mut patch)?;
+    drop(lock);
+    output::bytes(&patch);
     Ok(0)
 }
 
@@ -394,6 +402,7 @@ fn restore(args: &RestoreArgs) -> Result<u8, Failure> {
     let project = Project::find()?;
     let own = Store::of(&project.folder, project.bare)?;
     let source = source(&args.source)?;
+    let lock = source.share()?;
     let save = source.find(&args.id)?;
     let part = match (args.stash, &args.branch, &args.tag) {
         (Some(number), _, _) => Part::Stash(number),
@@ -401,7 +410,7 @@ fn restore(args: &RestoreArgs) -> Result<u8, Failure> {
         (_, _, Some(name)) => Part::Ref("refs/tags/", name.clone()),
         _ => Part::Files(from_top(&project, &args.paths)?),
     };
-    let done = restore::restore(&project, &source, &own, &save, &part, args.dry_run)?;
+    let done = restore::restore(&project, &source, &own, &save, lock, &part, args.dry_run)?;
     for note in &done.notes {
         output::note(&format!("exobrain git-save: {note}"));
     }

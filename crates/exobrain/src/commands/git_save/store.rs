@@ -221,6 +221,21 @@ impl Store {
         self.git_from(&self.path)
     }
 
+    /// Share the lock with other readers until the file drops, so no save
+    /// goes in between. Where no parallel repository exists, there is none.
+    pub(super) fn share(&self) -> Result<Option<File>, Failure> {
+        self.lock(File::lock_shared)
+    }
+
+    fn lock(&self, hold: impl Fn(&File) -> std::io::Result<()>) -> Result<Option<File>, Failure> {
+        let error = |e| Failure::folder(&self.path, &e);
+        match File::open(&self.path) {
+            Ok(lock) => hold(&lock).map_err(error).map(|()| Some(lock)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(error(e)),
+        }
+    }
+
     /// Make the parallel repository where it is absent, and hold its lock
     /// until the file drops.
     pub(super) fn open(&self, format: &str) -> Result<File, Failure> {

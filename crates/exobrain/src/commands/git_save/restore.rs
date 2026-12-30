@@ -2,6 +2,7 @@
 //! is in a save.
 
 use std::collections::BTreeSet;
+use std::fs::File;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Component, Path, PathBuf};
 
@@ -121,21 +122,23 @@ pub(super) fn of_current(project: &Project, store: &Store, save: &Save) -> Resul
 }
 
 /// Restore `part` of `save`, which is in `source`. The save before it goes
-/// into `own`.
+/// into `own`. `lock` is the one of `source`, held since `save` was found.
 pub(super) fn restore(
     project: &Project,
     source: &Store,
     own: &Store,
     save: &Save,
+    lock: Option<File>,
     part: &Part,
     dry_run: bool,
 ) -> Result<Restored, Failure> {
+    let first = || save_first(project, source, own, save, lock, dry_run);
     match part {
-        Part::Files(paths) => files(project, source, own, save, paths, dry_run),
+        Part::Files(paths) => files(project, source, own, save, first, paths, dry_run),
         Part::Stash(number) => {
             let entry = source.named(save, "stashes")?.into_iter().nth(*number);
             let entry = entry.ok_or_else(|| absent(save, &format!("stash entry {number}")))?;
-            let mut done = save_first(project, own, dry_run)?;
+            let (mut done, _lock) = first()?;
             let list = ["stash", "list", "--no-show-signature", "--format=%H"];
             let present = line(git_in(&project.current.top).args(list), b"")?;
             if !present.lines().any(|object| object == entry.object) {
@@ -153,7 +156,7 @@ pub(super) fn restore(
             let refs = source.named(save, "refs")?;
             let found = refs.into_iter().find(|entry| entry.name == whole);
             let found = found.ok_or_else(|| absent(save, &whole))?;
-            let mut done = save_first(project, own, dry_run)?;
+            let (mut done, _lock) = first()?;
             let show = ["for-each-ref", "--format=%(objectname)", &whole];
             let present = line(git_in(&project.current.top).args(show), b"")?;
             if present.is_empty() {
@@ -182,16 +185,30 @@ fn absent(save: &Save, part: &str) -> Failure {
 }
 
 /// Save the present work, and start the report with that save.
-fn save_first(project: &Project, own: &Store, dry_run: bool) -> Result<Restored, Failure> {
+///
+/// A call holds one lock at a time, or two calls can wait for each other. So
+/// `lock` goes before `create` takes its own, and `save` can be gone after it.
+fn save_first(
+    project: &Project,
+    source: &Store,
+    own: &Store,
+    save: &Save,
+    lock: Option<File>,
+    dry_run: bool,
+) -> Result<(Restored, Option<File>), Failure> {
     if dry_run {
-        return Ok(Restored::default());
+        return Ok((Restored::default(), lock));
     }
+    drop(lock);
     let created = create(project, own)?;
-    Ok(Restored {
+    let lock = source.share()?;
+    source.find(&save.id)?;
+    let done = Restored {
         saved: Some(created.id),
         notes: created.notes,
         ..Restored::default()
-    })
+    };
+    Ok((done, lock))
 }
 
 /// Copy an object with its history from the store into the project.
@@ -204,12 +221,13 @@ fn files(
     source: &Store,
     own: &Store,
     save: &Save,
+    first: impl FnOnce() -> Result<(Restored, Option<File>), Failure>,
     paths: &[PathBuf],
     dry_run: bool,
 ) -> Result<Restored, Failure> {
     let target = of_current(project, source, save)?;
     require(source, &[&target.commit], paths)?;
-    let mut done = save_first(project, own, dry_run)?;
+    let (mut done, _lock) = first()?;
     let temporary = Temporary::new()?;
     let (reader, now) = if let Some(id) = &done.saved {
         let saved = of_current(project, own, &own.find(id)?)?;
