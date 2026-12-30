@@ -98,7 +98,7 @@ Language-agnostic CLI design canon: architecture, logging, errors, config, codin
 
 - A program that creates files outside its package writes one list of them, skills and uninstall script included, in `$XDG_STATE_HOME/<name>/created-files` in the form of `sha256sum`. The list names no file that the user is meant to write in.
 - `<name> uninstall --yes` stops the services and deletes the created files, asks nothing, and leaves the program. `templates/uninstall/uninstall.sh`, landed in `$XDG_DATA_HOME/<name>/`, calls it, then works from the list, then removes the program with the tool that installed it. `just uninstall` calls the landed script.
-- The list is input, not truth: only a plain file below the home, with no link on its way and the right checksum, is deleted. An unreadable list deletes nothing.
+- The list is input, not truth: only a plain file with the right checksum and a real folder below the home is deleted. A link stops the delete in place of the file or of a folder named after the program. An unreadable list deletes nothing.
 - A path unit of systemd starts a oneshot unit that restarts the service after an update. No polling, and no such trigger on a file that an agent can write.
 
 ### Checklist (99)

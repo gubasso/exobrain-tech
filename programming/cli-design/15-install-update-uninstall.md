@@ -30,7 +30,7 @@ A program that lands only skills can carry a record of its own format, as [Skill
 
 ## The removal command
 
-The program has the command `<name> uninstall --yes`. It stops the services of the program and deletes the files that the list proves. It asks nothing, and it does not remove the program. The script calls it, because the program knows best how to stop itself.
+The program has the command `<name> uninstall`. It stops the services of the program and deletes the files that the list proves. It does not remove the program, the list, or the script. Without `--yes`, it names what it stops and deletes, and it asks. With `--yes`, it asks nothing. The script always calls it with `--yes`, because the program knows best how to stop itself.
 
 The script expects the exit code 0. With another one, it prints one line and goes on with the list. If the program is already gone, it works from the list alone.
 
@@ -44,33 +44,46 @@ The script shows the whole plan, asks once, and then works in this order:
 
 1. It runs the removal command of the program.
 2. It disables each systemd unit of the list, the services last. A path unit that still watches can see the removal and start its service again.
-3. It deletes the files of the list. If a unit file was among them, it runs `systemctl --user daemon-reload`.
+3. It deletes the files of the list. If it deleted a unit file, it runs `systemctl --user daemon-reload`.
 4. It removes the program with the tool that installed it.
 5. It deletes the list and itself.
 
-The list is input, not truth. The script deletes a path only if it is a plain file below the home folder, no link stands on its way there, and the checksum is right. It looks again directly before each delete. It names each other file, and that file stays. It deletes a folder only if the folder is empty and carries the name of the program.
+The list is input, not truth. The script deletes a path only if all of this is true:
 
-A unit file that the user changed stays, and so does its service, although the program goes. To stop it, run `systemctl --user disable --now <unit>`.
+- The path is a plain file, and its checksum is right.
+- The real folder of the file is below the home folder.
+- No link stands in place of the file, or of a folder with the name `<name>` or `<name>-...`.
+
+The script looks again directly before each delete, and the real path must be the one that the plan showed. It deletes a folder only if the folder is empty and carries the name of the program.
+
+The other folders on the way can be links, because many users link `~/.config` or the skills folder of an agent into a dotfiles folder. A developer who links `~/.claude/skills/<name>-setup` to its source keeps the source.
+
+Each other file of the list stays, and the script names it. Before the question, the plan calls such a file `open` where the command of the program runs first. That command has its own rules and can delete the file. Where the script works alone, the plan calls it `keep`.
+
+A unit file that the user changed stays too, but the script stops and disables its unit. Without the program, that service has no use.
 
 If the list is missing, empty, broken, or not readable, the script deletes nothing. It names the list, the script, and the program.
 
 ### How it finds the source of the program
 
-| What the script finds                                                          | What it does                                                |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `cargo install --list` names the program                                       | Runs `cargo uninstall`                                      |
-| The receipt of the shell installer names the folder of the program             | Deletes the program and the receipt                         |
-| A Nix profile holds the store path of the program                              | Runs `nix profile remove`                                   |
-| The program is in the Nix store, and no entry of the profile is its store path | Keeps the program, and names the entry of the configuration |
-| Nothing of these                                                               | Keeps the program, and prints its path                      |
+| What the script finds                                                          | What it does                                                   |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| `cargo install --list` names the program                                       | Runs `cargo uninstall`                                         |
+| The receipt of the shell installer names the folder of the program             | Deletes the program and the receipt                            |
+| A Nix profile holds the store path of the program                              | Runs `nix profile remove`                                      |
+| The program is in a profile of `nix-env`                                       | Keeps the program, and names the command `nix-env --uninstall` |
+| The program is in the Nix store, and no entry of the profile is its store path | Keeps the program, and names the entry of the configuration    |
+| Nothing of these                                                               | Keeps the program, and prints its path                         |
 
-The receipt of the shell installer holds no checksum, so the script deletes that program without one. This is safe enough: the receipt names exactly this program, its folder agrees, the path is a plain file below the home folder, and the plan shows it before the question. The installer can also leave an `env` file and a line in the shell profile. Other programs can use them, so both stay, and the script names them.
+The receipt of the shell installer holds no checksum, so the script deletes that program without one. This is safe enough: the receipt names exactly this program, its folder agrees, the path is a plain file below the home folder, and the plan shows it before the question. The installer can also write a line in the shell profile that reads a file of the installer. That file therefore stays, and the script names it. The layout `flat` puts `env.sh` and `env.fish` beside the receipt. The other layouts, and older installers, put `env` and `env.fish` in the folder of the installation.
+
+A profile of `nix-env` is a limit. `nix profile remove` converts such a profile, and `nix-env` then refuses it, so the script leaves the removal to the user.
 
 `rk method setup` names the publishers of a release, and so the sources that a project needs. A new publisher needs a new row here and a new case in the test of the template.
 
 The script starts every other program in the folder `/`. A project can hold a file that chooses what `cargo` runs, and `cargo` looks for it from the current folder upward. The script finds each package manager on the `PATH` of the user and prints its full path before the question. It has no other protection from a `PATH` that a project changed, so read that path before you answer.
 
-The configuration and the other state of the user stay, such as stored login tokens. The script names both folders at the end, because no list names what the user or the program stored there.
+The configuration and the other state of the user stay, such as stored login tokens. The script names the configuration, state, and data folders at the end, because no list names what the user or the program stored there.
 
 ## A service after an update
 
