@@ -1,8 +1,8 @@
 ---
 name: exobrain-git-save-setup
-description: Guides a user through the setup of the automatic git save, where exobrain git-save makes a save before each git command that can lose work. Asks for the folder of all projects or for one project, asks about exceptions, makes each change after a yes, and proves the result. Also changes the rules later and takes the setup back. Use when asked to set up, switch on, check, change, or remove the automatic git save, to exclude a folder or a git command from it, or to find out why a git command made no save or did not run. Triggers include git-save, git-save setup, git-save.toml, automatic save, save before git reset, and lost uncommitted work.
+description: Guides a user through the setup of the automatic git save, where exobrain git-save makes a save before each git command that can lose work. Asks for the folder of all projects or for one project, asks about exceptions, makes each change after a yes, and proves the result. Also changes the rules later, plans how exobrain git-save prune deletes old saves on a schedule, and takes the setup back. Use when asked to set up, switch on, check, change, or remove the automatic git save, to delete old saves or free their space, to exclude a folder or a git command from it, or to find out why a git command made no save or did not run. Triggers include git-save, git-save setup, git-save prune, git-save.toml, automatic save, save before git reset, and lost uncommitted work.
 license: MIT
-compatibility: Needs the exobrain CLI and git. Writes a script named git and one user file, and changes the PATH in the profile of the shell, each one after a yes.
+compatibility: Needs the exobrain CLI and git. Writes a script named git and one user file, and changes the PATH in the profile of the shell. A schedule adds two files of systemd. Each change needs a yes.
 ---
 
 # exobrain-git-save-setup
@@ -44,10 +44,52 @@ Run these commands in a new shell, in a project that must get a save:
 2. `exobrain git-save run --dry-run -- reset --hard`: it says that the command saves, and names the rule.
 3. The same command for each exception: it says that the command does not save.
 
+## Delete old saves
+
+The saves only grow. When the automatic save works, offer to delete the old ones on a schedule. A deleted save does not come back.
+
+1. Run `exobrain git-save prune --all --dry-run`, and show the output. It names each project, how many saves go, and about how much space gets free. It deletes nothing.
+2. Ask if the policy is right. Without a table `[prune]`, a save goes if it is at least 30 days old and none of the 10 newest ones of its project. Write another policy to the user file, after a yes:
+
+   ```toml
+   [prune]
+   older_than = "8w"
+   keep = 20
+
+   [projects."~/Projects/foo".prune]
+   keep = 50
+   ```
+
+3. Ask about each project that the output calls gone. It can have moved, or its disk is not connected. `gone = true` in `[prune]` deletes the saves of each gone project once they are old, and `gone = false` in the table of one project protects it.
+4. After a change, run step 1 again. Propose a schedule only when the user agrees with that plan.
+5. Propose a weekly call of `exobrain git-save prune --all --yes`. With systemd, it needs two files in `~/.config/systemd/user/`. Show both, and write them after a yes. `command -v exobrain` prints the path:
+
+   ```ini
+   # exobrain-git-save-prune.service
+   [Service]
+   Type=oneshot
+   ExecStart=<path of exobrain> git-save prune --all --yes
+   ```
+
+   ```ini
+   # exobrain-git-save-prune.timer
+   [Timer]
+   OnCalendar=weekly
+   Persistent=true
+
+   [Install]
+   WantedBy=timers.target
+   ```
+
+   The service does not read the profile of the shell. If git is in a folder that only the profile adds to the `PATH`, or if the profile sets `XDG_CONFIG_HOME` or `XDG_STATE_HOME`, add a line `Environment=` with the same value for each. Another scheduler, such as cron, takes the same call.
+6. Run `systemctl --user daemon-reload` and `systemctl --user enable --now exobrain-git-save-prune.timer`, after a yes.
+7. Show the user how to look at it: `systemctl --user list-timers exobrain-git-save-prune.timer` prints the next start, and `journalctl --user -u exobrain-git-save-prune.service` prints the result of each run.
+
 ## Take it back
 
 1. Run `exobrain git-save setup --remove --dry-run`, and show the output. After the yes, run it with `--yes` in place of `--dry-run`. With `--local`, only the current project goes.
 2. Make the edits that the command names, after a yes: in the user file, and in the profile of the shell. With `--local`, it can name a line to add, because a line for a folder above the project keeps the save on there.
+3. If a schedule exists, stop it after a yes: `systemctl --user disable --now exobrain-git-save-prune.timer`. Then delete its two files.
 
 No save is deleted. `exobrain git-save list` still shows them.
 
@@ -57,6 +99,7 @@ No save is deleted. `exobrain git-save list` still shows them.
 On in: <each folder>
 Exceptions: <each line, or none>
 Changed: <each file, and what changed>
+Schedule: <the policy and the next start, or none>
 Declined: <each change that the user refused, or none>
 Proved: <what config and run --dry-run said>
 Still the user's: <each command or step, or none>
