@@ -917,4 +917,23 @@ ss_tree none
 printf 'Read the chapters.\n' > "$t/crates/exobrain/skills/demo/SKILL.md"
 reject "skill-sources (no skill names a source)" "$root/.hooks/skill-sources.sh" "$t"
 
+# --- shipped-skill-names ----------------------------------------------------
+#
+# The case runs the hook of this configuration on a throwaway repository, once
+# with a skill of the right name and once with a skill named `setup`.
+t="$work/shipped-skill-names"
+rm -rf "$t"
+mkdir -p "$t/crates/exobrain/skills/demo"
+git -C "$t" init -q
+yq '{"repos": [{"repo": "local", "hooks": [.repos[].hooks[] | select(.id == "shipped-skill-names")]}]}' \
+  "$root/.pre-commit-config.yaml" > "$t/.pre-commit-config.yaml"
+cd "$t"
+printf -- '---\nname: exobrain-setup\n---\n' > crates/exobrain/skills/demo/SKILL.md
+git add -A
+accept "shipped-skill-names" prek run shipped-skill-names --all-files --stage pre-push
+printf -- '---\nname: setup\n---\n' > crates/exobrain/skills/demo/SKILL.md
+git add -A
+reject "shipped-skill-names (a skill without the name of its tool)" \
+  prek run shipped-skill-names --all-files --stage pre-push
+
 echo "test-gates: every gate failed when it should"

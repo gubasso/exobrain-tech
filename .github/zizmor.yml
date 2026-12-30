@@ -1,0 +1,6 @@
+# dist writes release.yml, so its accepted findings stand here.
+rules:
+  excessive-permissions:
+    ignore: [release.yml]
+  template-injection:
+    ignore: [release.yml]

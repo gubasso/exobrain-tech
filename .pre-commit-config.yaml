@@ -66,6 +66,8 @@
 #                        lives in the managed block; the rules are this repo's.
 #   - typos            : conservative spell check (report-only; SoT: _typos.toml).
 #   - ripsecrets       : secret scanner (fast).
+#   - actionlint       : syntax and expressions of the workflow files.
+#   - zizmor           : security of the workflow files (SoT: .github/zizmor.yml).
 #   - lychee           : link checker (pre-push only; network).
 #   - no-bare-relative-links : forbid bare-filename relative links (explicit ./ or path).
 #   - shipped-scripts  : shellcheck + shfmt over the shell scripts the buckets
@@ -395,6 +397,22 @@ repos:
     hooks:
       - id: ripsecrets
 
+  # --- Workflow files (fast, local) ---
+  #
+  # The hooks and arguments follow the common reference set, whose comment
+  # states the balance. Both read the generated workflows too.
+  # .github/zizmor.yml holds the accepted findings.
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        args: [-shellcheck=, -pyflakes=]
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.29.0
+    hooks:
+      - id: zizmor
+        args: [--no-progress, --offline, --min-severity, high, --min-confidence, high]
+
   # --- Link checker (pre-push only; network) ---
   #
   # Runs only on `git push` so commits stay snappy. The cache file
@@ -540,6 +558,21 @@ repos:
         language: system
         files: '^(crates/exobrain/skills/|programming/|\.hooks/skill-sources\.sh$)'
         pass_filenames: false
+
+  # --- The names of the shipped skills (pre-push, pygrep) ---
+  #
+  # Each skill of the CLI starts with `exobrain-`, so it does not collide with
+  # the skill of another tool in the folder of an agent
+  # (programming/agent-integration/skill-distribution.md). It follows the
+  # example of the common reference set.
+  - repo: local
+    hooks:
+      - id: shipped-skill-names
+        name: each shipped skill starts with the name of its tool
+        language: pygrep
+        entry: '^name:(?!\s*exobrain-)'
+        files: '^crates/exobrain/skills/[^/]+/SKILL\.md$'
+        stages: [pre-push]
 
   # --- The spec templates of the clean-room handbook (pre-commit, local) ---
   #
