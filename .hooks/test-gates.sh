@@ -304,6 +304,24 @@ else
   echo "test-gates: no direnv here, so the direnvrc-template controls did not run"
 fi
 
+# --- uninstall-template -------------------------------------------------------
+#
+# A script that takes the list for truth fails, and so does one that looks at a
+# file only when it shows the plan.
+uninstall=$root/.hooks/uninstall-template.sh
+d="$work/uninstall"
+template=programming/cli-design/templates/uninstall/uninstall.sh
+mkdir -p "$d/${template%/*}"
+cp "$root/$template" "$d/$template"
+accept "uninstall-template" "$uninstall" "$d"
+# The dollar signs belong to the text of the script.
+# shellcheck disable=SC2016
+sed 's/ == "$2" ]] ||/ ]] ||/' "$root/$template" > "$d/$template"
+reject "uninstall-template (no checksum)" "$uninstall" "$d"
+# shellcheck disable=SC2016
+sed 's/why=$(why_it_stays "$@")/why=/' "$root/$template" > "$d/$template"
+reject "uninstall-template (no look before the delete)" "$uninstall" "$d"
+
 # --- spec-templates -----------------------------------------------------------
 #
 # The gate judges the template folder that its argument names. Two hooks hold

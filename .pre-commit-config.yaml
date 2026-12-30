@@ -505,6 +505,22 @@ repos:
         files: '^(programming/project-bootstrap/(03-local-dev-environment\.md|examples/)|\.hooks/rust-envrc-example\.sh$)'
         pass_filenames: false
 
+  # --- The uninstall template (pre-commit, local) ---
+  #
+  # programming/cli-design/templates/uninstall/ ships a script that a program
+  # carries (ADR-executable-artifacts-in-the-library). The shipped-scripts gate
+  # lints and formats it. This gate runs it in throwaway homes, with stubs of
+  # the package managers.
+  - repo: local
+    hooks:
+      # owner: devshell (no-hook-language) a script of this repository that calls the bash and the shfmt of the devshell.
+      - id: uninstall-template
+        name: the uninstall template deletes only what it proves
+        entry: .hooks/uninstall-template.sh
+        language: system
+        files: '^(programming/cli-design/templates/uninstall/|\.hooks/uninstall-template\.sh$)'
+        pass_filenames: false
+
   # --- The direnvrc template (pre-commit, local) ---
   #
   # infra/secrets-management/templates/direnv-sops/ ships a loader that a user

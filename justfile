@@ -23,7 +23,7 @@ lint:
 #
 # The library ships documents and, in a few buckets, a shell script a reader is
 # expected to copy and run. Every one of those is linted and formatted here.
-test: test-gates test-shipped-scripts test-rust-envrc test-direnvrc-template test-one-system test-hook-sets test-spec-templates test-skill-sources verify-instance test-crates
+test: test-gates test-shipped-scripts test-rust-envrc test-direnvrc-template test-uninstall-template test-one-system test-hook-sets test-spec-templates test-skill-sources verify-instance test-crates
 
 # Hold the reference hook sets to their rules, offline
 # (`hook-sets:reference-hook-sets-hold-their-evidence`). The hook-sets
@@ -68,6 +68,13 @@ test-rust-envrc:
 # the same script.
 test-direnvrc-template:
     nix develop --command .hooks/direnvrc-template.sh
+
+# Run the uninstall script of programming/cli-design/templates/uninstall/ on a
+# made-up program, in throwaway homes and with stubs of the package managers
+# (ADR-executable-artifacts-in-the-library). The uninstall-template hook runs
+# the same script.
+test-uninstall-template:
+    nix develop --command .hooks/uninstall-template.sh
 
 # Hold the flake's evaluated output set to the one supported system
 # (ADR-linux-is-the-only-supported-project-target).
