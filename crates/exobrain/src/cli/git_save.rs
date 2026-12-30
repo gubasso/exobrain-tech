@@ -142,7 +142,8 @@ Example:
 Exit codes:
     0  The user file switches the automatic save on for the folder
     1  It does not, and the output names the line to add
-    2  An error, and nothing changed
+    2  An error
+    If a change failed, the ones before it stay. A second run makes the others.
 
 Limits:
     It changes no user file that exists, and no profile of a shell.

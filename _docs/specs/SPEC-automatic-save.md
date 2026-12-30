@@ -196,7 +196,7 @@ Verify: `cargo nextest run -E 'test(automatic_save_config_shows_what_is_in_use)'
 2. It writes the user file only where none exists.
 3. It prints the line that puts the folder of the script first on the `PATH`. It changes no profile of a shell.
 
-Where the user file exists, `setup` leaves it as it is. If it already switches the save on for the folder, `setup` exits 0. If not, `setup` prints the exact lines to add and exits 1. A second run with the same answer changes no file. `--json` prints `schema_version`, `dry_run`, `on`, `changed`, and `lines`. `on` says whether the user file switches the save on. An entry of `changed` holds `path` and `action`, which is `write` or `delete`, and `lines` holds the lines to add or to take out.
+Where the user file exists, `setup` leaves it as it is. If it already switches the save on for the folder, `setup` exits 0. If not, `setup` prints the exact lines to add and exits 1. A second run with the same answer changes no file. If a change fails, `setup` exits 2, the changes before it stay, and a second run makes the others. `--json` prints `schema_version`, `dry_run`, `on`, `changed`, and `lines`. `on` says whether the user file switches the save on. An entry of `changed` holds `path` and `action`, which is `write` or `delete`, and `lines` holds the lines to add or to take out.
 
 #### Scenario: Another program owns the user file
 

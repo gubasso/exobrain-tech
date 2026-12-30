@@ -329,9 +329,10 @@ fn apply(args: &SetupArgs, changes: &[Change]) -> Result<(), Failure> {
         }
     }
     for change in changes {
-        change
-            .make()
-            .map_err(|e| Failure::folder(&change.path, &e))?;
+        change.make().map_err(|e| {
+            Failure::folder(&change.path, &e)
+                .next("make sure that you can write there, and run the command again")
+        })?;
     }
     Ok(())
 }

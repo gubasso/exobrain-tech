@@ -1128,6 +1128,33 @@ fn automatic_save_setup_switches_it_on_beside_a_user_file() {
 
 /// VERIFIES automatic-save:setup-switches-it-on
 #[test]
+fn automatic_save_setup_switches_it_on_after_a_failure() {
+    for (locked, variable) in [
+        ("config/exobrain", "XDG_CONFIG_HOME"),
+        ("data/exobrain", "XDG_DATA_HOME"),
+    ] {
+        let host = Host::bare();
+        let folder = host.projects();
+        let args = ["--folder", folder.to_str().unwrap(), "--yes"];
+        let locked = host.root().join(locked);
+        std::fs::create_dir(&locked).unwrap();
+        let mode = |mode| std::fs::set_permissions(&locked, Permissions::from_mode(mode)).unwrap();
+        mode(0o555);
+        let error = stderr_of(&host.setup(2, &args));
+        mode(0o755);
+        assert!(error.contains(locked.to_str().unwrap()), "{error}");
+        assert!(!error.contains("XDG_STATE_HOME"), "{variable}: {error}");
+        host.setup(0, &args);
+        assert!(host.script().is_file() && host.file().is_file());
+    }
+    let host = Host::bare();
+    let help = stdout_of(&host.setup(0, &["--help"]));
+    assert!(!help.contains("nothing changed"), "{help}");
+    assert!(help.contains("second run"), "{help}");
+}
+
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
 fn automatic_save_setup_switches_it_on_behind_a_link() {
     let host = Host::bare();
     let repo = host.scratch.repo("elsewhere/foo");
