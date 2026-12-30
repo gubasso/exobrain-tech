@@ -408,6 +408,72 @@ case_configuration_and_state() {
     bad 'the end does not name both folders'
 }
 
+# --- The systemd units -------------------------------------------------------
+
+# with_units names a service and a path unit in the list. The stub of systemctl
+# logs if the file of the unit is still there, and ends with <exit code>.
+with_units() {
+  units=$home/.config/systemd/user
+  created "$units/demo.service"
+  created "$units/demo.path"
+  stub "$home/stubs/systemctl" << STUB
+[[ -f $units/\$5 ]] && echo "file of \$5 is there" >> '$home/log'
+exit $1
+STUB
+}
+
+case_units_of_a_program_that_is_gone() {
+  install "$case"
+  rm "$bin/demo"
+  with_units 0
+  run
+  exits 0
+  all_gone
+  gone "$units/demo.service" "$units/demo.path"
+  for unit in demo.service demo.path; do
+    asks_after "run    $home/stubs/systemctl --user disable --now -- $unit"
+    logged "/: systemctl --user disable --now -- $unit"
+    logged "file of $unit is there"
+  done
+}
+
+case_a_unit_that_is_not_proved() {
+  install "$case"
+  with_units 0
+  echo mine >> "$units/demo.service"
+  echo mine > "$units/other.service"
+  created "$home/.claude/skills/demo-setup/example.service"
+  run
+  exits 0
+  stays "$units/demo.service" "$units/other.service"
+  gone "$units/demo.path"
+  logged "/: systemctl --user disable --now -- demo.path"
+  [[ $(grep -c ': systemctl' "$home/log") == 1 ]] || bad 'systemctl got another unit'
+  [[ $out != *'-- demo.service'* && $out != *'-- example.service'* ]] ||
+    bad 'the plan names a unit that the script does not stop'
+}
+
+case_systemctl_fails() {
+  install "$case"
+  with_units 1
+  run
+  exits 0
+  all_gone
+  gone "$units/demo.service" "$units/demo.path"
+  says 'The script did not stop demo.service. It goes on.'
+}
+
+case_no_systemctl() {
+  install "$case"
+  with_units 0
+  rm "$home/stubs/systemctl"
+  run
+  exits 0
+  all_gone
+  gone "$units/demo.service"
+  says 'The script did not stop demo.service. It goes on.'
+}
+
 # --- The stops ---------------------------------------------------------------
 
 # refuses says that nothing changed, and that the output names what is known.

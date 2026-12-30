@@ -87,6 +87,17 @@ delete_file() {
   done
 }
 
+# unit_of <path> [<checksum>] prints the name of a systemd unit of the user, if
+# the script can delete its file.
+unit_of() {
+  case $1 in
+    "$config_home"/systemd/user/*/* | "$data_home"/systemd/user/*/*) return 1 ;;
+    "$config_home"/systemd/user/*.* | "$data_home"/systemd/user/*.*) ;;
+    *) return 1 ;;
+  esac
+  [[ -z $(why_it_stays "$@") ]] && say "${1##*/}"
+}
+
 # read_list fails if one line has another form, or if there is no line.
 read_list() {
   local line
@@ -176,7 +187,7 @@ main() {
   cd / || exit 1
 
   local config_home state_home data_home list script program copy i why answer
-  local script_sum='' source='' receipt='' env_file=''
+  local systemctl unit script_sum='' source='' receipt='' env_file=''
   local -a sums=() paths=() kept=() copies=() remove=() tool_call=()
   config_home=$(folder_of XDG_CONFIG_HOME .config)
   state_home=$(folder_of XDG_STATE_HOME .local/state)
@@ -193,6 +204,7 @@ main() {
     "  the script:  $script" \
     "  the program: ${program:-not on PATH}"
 
+  systemctl=$(on_path systemctl | head -n 1)
   [[ -z $program ]] || find_source
 
   say "" "Files that $name created:"
@@ -200,6 +212,8 @@ main() {
     why=$(why_it_stays "${paths[i]}" "${sums[i]}")
     [[ ${paths[i]} == "$script" ]] && script_sum=${sums[i]}
     if [[ -z $why ]]; then
+      unit=$(unit_of "${paths[i]}" "${sums[i]}") \
+        && say "  run    ${systemctl:-systemctl} --user disable --now -- $unit"
       say "  delete ${paths[i]}"
     elif [[ $why == 'it is not there' ]]; then
       say "  gone   ${paths[i]}"
@@ -234,6 +248,12 @@ main() {
   if [[ -n $program ]] && ! "$program" uninstall --yes </dev/null; then
     say "The command of $name failed. The script goes on with the list." >&2
   fi
+  # A service can run on after its program is gone, so stop the units first.
+  for i in "${!paths[@]}"; do
+    unit=$(unit_of "${paths[i]}" "${sums[i]}") || continue
+    "${systemctl:-systemctl}" --user disable --now -- "$unit" </dev/null \
+      || say "The script did not stop $unit. It goes on." >&2
+  done
   for i in "${!paths[@]}"; do
     [[ ${paths[i]} == "$script" ]] || delete_file "${paths[i]}" "${sums[i]}"
   done
