@@ -7,8 +7,12 @@ use std::path::Path;
 
 use super::git::{Place, Temporary, feed, fields, git_in, line, path, place, run};
 use super::project::{Checkout, Project, Worktree, checkout};
-use super::store::{Change, Saved, Store, empty_tree, parse_changes};
+use super::store::{Change, Save, Saved, Store, empty_tree, parse_changes};
 use crate::error::{Failure, Kind};
+
+/// How long a save stands for an unchanged state, in seconds. A prune goes by
+/// the date of a save, so an older one gets a new date.
+const DAY: i64 = 86_400;
 
 /// The changed, the new, and the deleted files.
 pub(super) type Counts = [usize; 3];
@@ -25,7 +29,7 @@ pub(super) struct Created {
     pub notes: Vec<String>,
 }
 
-/// Save the whole repository, or find that the newest save holds it.
+/// Save the whole repository, or find that a new save holds it already.
 pub(super) fn create(project: &Project, store: &Store) -> Result<Created, Failure> {
     let _lock = store.open(&project.current.format)?;
     let top = &project.current.top;
@@ -86,7 +90,10 @@ pub(super) fn create(project: &Project, store: &Store) -> Result<Created, Failur
             )
         })
         .collect();
-    if let Some(save) = newest.filter(|save| save.tree == tree && save.worktrees == commits) {
+    let now = jiff::Timestamp::now().as_second();
+    let holds =
+        |save: &Save| save.tree == tree && save.worktrees == commits && now - save.time < DAY;
+    if let Some(save) = newest.filter(holds) {
         return Ok(Created {
             id: save.id,
             is_new: false,

@@ -545,7 +545,6 @@ fn git_save_same_state_is_saved_once() {
 
 /// VERIFIES git-save:same-state-is-saved-once
 #[test]
-#[ignore = "proves that an old save of the present state does not stand for a new one; needs the limit of one day in create"]
 fn git_save_same_state_is_saved_once_a_day() {
     let scratch = Scratch::new();
     let repo = scratch.full_repo("foo");
