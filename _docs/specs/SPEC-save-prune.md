@@ -49,7 +49,7 @@ Verify: `cargo nextest run -E 'test(save_prune_only_old_saves_go)'`
 
 When `prune` ends with exit code 0, the parallel repository MUST hold no object that only a deleted save names.
 
-An object that a save shares with the first copy of the project stays while the project has a save. `prune` writes nothing into the project, and leaves the limit of a shallow clone as it is.
+The newest save that goes leaves its own commit as the start of the list, with a small tree that holds the names of its branches, tags, and stash entries, and no file of the project. An object that a save shares with the first copy of the project stays while the project has a save. `prune` writes nothing into the project, and leaves the limit of a shallow clone as it is.
 
 #### Scenario: An old save held a large file
 
