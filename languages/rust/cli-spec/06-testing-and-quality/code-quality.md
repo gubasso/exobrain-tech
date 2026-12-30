@@ -11,7 +11,7 @@
 | Complexity metrics            | `rust-code-analysis-cli` | Pre-push     | `pkgs.rust-code-analysis`     |
 | Clippy restriction lints      | `clippy` (built-in)      | Pre-commit   | The pinned Rust toolchain.    |
 | Clippy complexity thresholds  | `clippy.toml`            | Pre-commit   | Config file only.             |
-| Unused dependencies           | `cargo-machete`          | Pre-commit   | Upstream pre-commit hook.     |
+| Unused dependencies           | `cargo-machete`          | Pre-push     | Upstream pre-commit hook.     |
 | Unused dependencies (precise) | `cargo-udeps`            | Scheduled CI | `pkgs.cargo-udeps` (+nightly) |
 | Security / license audit      | `cargo-deny`             | Pre-push     | `pkgs.cargo-deny`             |
 | CVE scanning                  | `cargo-audit`            | Pre-push     | `pkgs.cargo-audit`            |
@@ -166,7 +166,7 @@ prek run cargo-machete --all-files   # the upstream hook, pinned in .pre-commit-
 ignored = ["tracing"]
 ```
 
-**Tier:** pre-commit (runs in < 1 second).
+**Tier:** pre-push, at each push.
 
 ### `cargo-udeps` (precise, nightly only)
 
@@ -185,7 +185,7 @@ cargo +nightly udeps --all-targets   # pkgs.cargo-udeps in the devshell
 | `cargo-machete` | < 1s   | Good      | No               | Macros, proc-macros |
 | `cargo-udeps`   | 10-30s | Excellent | Yes              | Rare                |
 
-Use both: machete in pre-commit for fast feedback, udeps in nightly for precision.
+Use both: machete at push for fast feedback, udeps in nightly for precision.
 
 ## Security and license auditing with `cargo-deny`
 
@@ -392,9 +392,11 @@ lint-boundaries:
 ```yaml
 # .pre-commit-config.yaml
 - repo: https://github.com/bnjbvr/cargo-machete
-  rev: v0.9.2
+  rev: v0.10.1
   hooks:
     - id: cargo-machete
+      always_run: true
+      stages: [pre-push]
 
 - repo: local
   hooks:
@@ -464,9 +466,9 @@ check: lint lint-complexity lint-boundaries test audit
 | ------------------------------- | ---------- | -------- | ------------ |
 | `cargo fmt --check`             | x          |          |              |
 | `clippy` (strict + restriction) | x          |          |              |
-| `cargo-machete`                 | x          |          |              |
 | `lint-boundaries`               | x          |          |              |
 | `cargo nextest` (unit)          | x          |          |              |
+| `cargo-machete`                 |            | x        |              |
 | `cargo nextest` (integration)   |            | x        |              |
 | `cargo-deny`                    |            | x        |              |
 | `rust-code-analysis`            |            | x        |              |

@@ -144,7 +144,7 @@ The skill, its distribution, and the evals over it are checked in [agent-integra
 - [ ] Mutation score (>= 60%) tracked on critical modules; nightly CI (`cargo-mutants` / `mutmut` / `stryker`).
 - [ ] Complexity thresholds enforced at pre-push: cognitive complexity <= 25, function length <= 100 LOC, NARGS <= 7.
 - [ ] Restriction lints enabled: `todo`, `dbg_macro`, `unwrap_used`, `panic`, `unimplemented`.
-- [ ] Unused dependency detection in pre-commit (`cargo-machete` / `deptry` / `depcheck`).
+- [ ] Unused dependency detection at each push (`cargo-machete`) or in pre-commit (`deptry` / `depcheck`).
 - [ ] Binary size baseline tracked; a pre-push check flags growth > 5%.
 - [ ] Snapshot updates require explicit review; never auto-updated in CI.
 - [ ] Architectural boundary rules enforced via grep-based lints (domain must not import adapters).

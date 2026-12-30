@@ -159,7 +159,7 @@ Unused dependencies are a common AI-agent artifact: the agent adds a crate to so
 | TS/JS    | [`depcheck`](https://github.com/depcheck/depcheck)         | Import analysis       | Fast   | Handles CJS + ESM.                                 |
 | Go       | `go mod tidy` (built-in)                                   | Compiler analysis     | Fast   | Part of the standard toolchain.                    |
 
-**Tier placement:** `cargo-machete` / `deptry` / `depcheck` in pre-commit (fast enough). `cargo-udeps` in nightly CI (requires nightly, slower).
+**Tier placement:** `cargo-machete` at each push. `deptry` / `depcheck` in pre-commit (fast enough). `cargo-udeps` in nightly CI (requires nightly, slower).
 
 **Configuration** (`Cargo.toml` for machete):
 
@@ -351,9 +351,11 @@ bench:
 ```yaml
 # Structural quality gates (add to existing config)
 - repo: https://github.com/bnjbvr/cargo-machete
-  rev: v0.9.2
+  rev: v0.10.1
   hooks:
     - id: cargo-machete
+      always_run: true
+      stages: [pre-push]
 
 - repo: local
   hooks:

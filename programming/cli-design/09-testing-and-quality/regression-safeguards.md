@@ -65,7 +65,7 @@ PRE-COMMIT  (<30 s)
 ├── Format check (rustfmt / black / shfmt)
 ├── Fast lints (clippy / ruff / shellcheck) including restriction lints
 ├── Stdout/stderr ownership lint
-├── Unused dependency detection (cargo-machete / similar)
+├── Unused dependency detection (deptry / depcheck)
 └── Unit tests (parallel, fail-fast)
 
 PRE-PUSH  (minutes)
@@ -75,6 +75,7 @@ PRE-PUSH  (minutes)
 ├── Property-based tests (standard iteration count)
 ├── Code coverage (as floor, not goal)
 ├── Security / license audit (cargo-deny / pip-audit)
+├── Unused dependency detection (cargo-machete)
 ├── Complexity metrics on modified files (fail on threshold breach)
 └── Binary size comparison vs baseline
 
@@ -165,7 +166,7 @@ Add to [99 — Checklist](../99-checklist.md):
 - [ ] Mutation score (>= 60%) tracked on critical modules; nightly CI.
 - [ ] Complexity thresholds enforced at pre-push (cognitive complexity, function length).
 - [ ] Restriction lints enabled (`todo`, `dbg_macro`, `unwrap_used`, `panic`).
-- [ ] Unused dependency detection runs in pre-commit.
+- [ ] Unused dependency detection runs at each push (`cargo-machete`) or in pre-commit (`deptry` / `depcheck`).
 - [ ] Binary size baseline tracked; a pre-push check flags growth > 5%.
 - [ ] Snapshot updates require explicit review (never auto-updated in CI).
 - [ ] TDD-for-agents workflow documented in CLAUDE.md / AGENTS.md.
