@@ -410,6 +410,42 @@ fn save_prune_a_gone_project_keeps_its_saves_behind_a_closed_folder() {
     assert_eq!(scratch.ids(&repo), ids);
 }
 
+/// VERIFIES save-prune:a-gone-project-keeps-its-saves
+#[test]
+fn save_prune_a_gone_project_keeps_its_saves_where_it_comes_back() {
+    let scratch = Scratch::new();
+    let (repo, ids) = project(&scratch, "foo", &[50]);
+    let root = scratch.root();
+    let away = root.join("away");
+    std::fs::rename(&repo, &away).unwrap();
+    let lock = File::open(scratch.parallel(&repo)).unwrap();
+    // The plan can read, and the delete waits.
+    lock.lock_shared().unwrap();
+    let mut pruning = start(&scratch, &root, &["prune", "--all", "--yes", "--gone"]);
+    waits(&mut pruning, "prune");
+    std::fs::rename(&away, &repo).unwrap();
+    lock.unlock().unwrap();
+    assert_eq!(ends(pruning).status.code(), Some(0));
+    assert_eq!(scratch.ids(&repo), ids);
+}
+
+/// VERIFIES save-prune:a-stopped-prune-loses-nothing
+#[test]
+fn save_prune_a_stopped_prune_loses_nothing_and_leaves_no_rest() {
+    let scratch = Scratch::new();
+    let root = scratch.root();
+    prune(&scratch, 0, &root, &["--all", "--yes"]);
+    let (repo, ids) = project(&scratch, "foo", &[50]);
+    // The name that a gone project gets before its deletion.
+    let rest = scratch.parallel(&repo).with_file_name("bar-0.deleted");
+    write(&rest.join("objects/a"), "a");
+    prune(&scratch, 0, &root, &["--all", "--dry-run"]);
+    assert!(rest.exists());
+    prune(&scratch, 0, &root, &["--all", "--yes"]);
+    assert!(!rest.exists());
+    assert_eq!(scratch.ids(&repo), ids);
+}
+
 /// VERIFIES save-prune:the-policy-has-four-levels
 #[test]
 fn save_prune_the_policy_has_four_levels() {
@@ -667,6 +703,14 @@ fn save_prune_the_output_names_each_project() {
         );
     }
     assert_eq!([&foo, &bar].map(|dir| scratch.ids(dir).len()), [1, 1]);
+    assert_eq!(scratch.ids(&broken), ids);
+
+    // The name of another project is no name of this one.
+    write(
+        &store.join("description"),
+        &format!("{}\n", root.join("no").display()),
+    );
+    prune(&scratch, 2, &root, &[&args[..], &["--gone"]].concat());
     assert_eq!(scratch.ids(&broken), ids);
 
     // The next save names the project again.
