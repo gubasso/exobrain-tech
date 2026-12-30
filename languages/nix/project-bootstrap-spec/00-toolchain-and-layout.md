@@ -18,6 +18,32 @@ A flake is one attribute set with three keys — `description`, `inputs`, and `o
 
 Always add `inputs.<x>.inputs.nixpkgs.follows = "nixpkgs"` to every input that carries its own `nixpkgs`, to avoid a second copy.
 
+Two tools can name each other as inputs, such as a release tool and a documentation tool. Each one then follows `nixpkgs`, `rust-overlay`, and the other tool, and has an empty `follows` on itself. `flake.lock` then holds one copy of each tool:
+
+```nix
+inputs = {
+  nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  rust-overlay = {
+    url = "github:oxalica/rust-overlay";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+  tool-a = {
+    url = "github:<owner>/tool-a/<tag>";
+    inputs.nixpkgs.follows = "nixpkgs";
+    inputs.rust-overlay.follows = "rust-overlay";
+    inputs.tool-b.follows = "tool-b";
+    inputs.tool-a.follows = "";
+  };
+  tool-b = {
+    url = "github:<owner>/tool-b/<tag>";
+    inputs.nixpkgs.follows = "nixpkgs";
+    inputs.rust-overlay.follows = "rust-overlay";
+    inputs.tool-a.follows = "tool-a";
+    inputs.tool-b.follows = "";
+  };
+};
+```
+
 ## Pin `nixpkgs` + `flake.lock`
 
 - Pin `inputs.nixpkgs.url` to a branch: `github:NixOS/nixpkgs/nixos-unstable` for a dev/tooling flake, or a release branch (`nixos-24.11`) when the flake targets machines.
