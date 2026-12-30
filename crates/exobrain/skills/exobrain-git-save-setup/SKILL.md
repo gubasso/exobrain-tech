@@ -1,8 +1,8 @@
 ---
 name: exobrain-git-save-setup
-description: Guides a user through the setup of the automatic git save, where exobrain git-save makes a save before each git command that can lose work. Asks for the folder of all projects or for one project, asks about exceptions, makes each change after a yes, and proves the result. Also changes the rules later, plans how exobrain git-save prune deletes old saves on a schedule, and takes the setup back. Use when asked to set up, switch on, check, change, or remove the automatic git save, to delete old saves or free their space, to exclude a folder or a git command from it, or to find out why a git command made no save or did not run. Triggers include git-save, git-save setup, git-save prune, git-save.toml, automatic save, save before git reset, and lost uncommitted work.
+description: Guides a user through the setup of the automatic git save, where exobrain git-save makes a save before each git command that can lose work. Asks for the folder of all projects or for one project, asks about exceptions, makes each change after a yes, and proves the result. Also changes the rules later, removes the git rules of a coding agent that the save makes unnecessary, plans how exobrain git-save prune deletes old saves on a schedule, and takes the setup back. Use when asked to set up, switch on, check, change, or remove the automatic git save, to loosen the git deny rules of a coding agent, to delete old saves or free their space, to exclude a folder or a git command from it, or to find out why a git command made no save or did not run. Triggers include git-save, git-save setup, git-save prune, git-save.toml, automatic save, save before git reset, and lost uncommitted work.
 license: MIT
-compatibility: Needs the exobrain CLI and git. Writes a script named git and one user file, and changes the PATH in the profile of the shell. A schedule adds two files of systemd. Each change needs a yes.
+compatibility: Needs the exobrain CLI and git. Writes a script named git and one user file, and changes the PATH in the profile of the shell. A schedule adds two files of systemd. It can change the rules of a coding agent. Each change needs a yes.
 ---
 
 # exobrain-git-save-setup
@@ -43,6 +43,19 @@ Run these commands in a new shell, in a project that must get a save:
 1. `exobrain git-save config`: the line `automatic-save` says `on`, and the line `git` says `script`. If it says `direct`, another folder stands in front on the `PATH`. Find out which file puts it there.
 2. `exobrain git-save run --dry-run -- reset --hard`: it says that the command saves, and names the rule.
 3. The same command for each exception: it says that the command does not save.
+
+## Loosen the git rules of a coding agent
+
+With the save in place, an agent needs fewer rules against git commands. Offer this only after the proof.
+
+1. Read `$EXOBRAIN_TECH/programming/agent-integration/git-safeguard.md`, the section "The recommendation". It says which rules go and which ones stay. Read it at the tag `v<version>`, where `<version>` comes from `exobrain --version`. With a checkout, run `git -C "$EXOBRAIN_TECH" show <tag>:<path>`. Otherwise run `gh api "repos/gubasso/exobrain-tech/contents/<path>?ref=<tag>" -H 'Accept: application/vnd.github.raw'`. If the tag does not hold that section, stop, and change no rule.
+2. Ask which agents the user runs. In a session of each one, in a project that must get a save, run the first two commands of "Prove it". If one of them fails there, change no rule of that agent.
+3. Find each rule against a git command, in the configuration of the user and of the project: a deny rule, an ask rule, a hook, and a line in an instruction file. The documentation of the agent names the files.
+4. Show one table with each rule, its file, and one of three results from the page:
+   - Remove: a built-in rule names the command, no `!` line switches it off, and the page keeps no form of it. `exobrain git-save config` prints the rules in use.
+   - Keep: the page keeps it. If the rule covers more than the page keeps, propose the smaller rule only where the agent can match it.
+   - Leave: neither list names the command.
+5. State the losses that stay, from point 3 of the recommendation and from the section "What a save holds" of the page. Then change each rule only after a yes for that rule. If the agent refuses a change of its own configuration, show the edit, and the user makes it.
 
 ## Delete old saves
 
@@ -99,6 +112,7 @@ No save is deleted. `exobrain git-save list` still shows them.
 On in: <each folder>
 Exceptions: <each line, or none>
 Changed: <each file, and what changed>
+Git rules of the agent: <removed, kept, and left, or not asked>
 Schedule: <the policy and the next start, or none>
 Declined: <each change that the user refused, or none>
 Proved: <what config and run --dry-run said>
