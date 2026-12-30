@@ -48,6 +48,7 @@ fn run(cli: Cli) -> Result<(), AppError> {
     }
 }
 
+#[expect(clippy::print_stderr, reason = "the process boundary prints the final error")]
 fn print_error(e: &AppError) {
     eprintln!("app: {e}");
     let mut source = std::error::Error::source(e);

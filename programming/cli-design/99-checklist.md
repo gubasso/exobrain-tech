@@ -9,7 +9,7 @@ One-page sanity check before declaring a CLI shippable. If a box is unchecked, f
 - [ ] Parse-shape (CLI structs) and runtime-shape (domain requests) are different types. Projection happens at the top of every handler.
 - [ ] One `AppContext`, built once, passed by reference. No globals, no thread-locals.
 - [ ] Every subcommand is its own file on both sides (`cli/<name>` + `commands/<name>`).
-- [ ] The human-UX `ui/` boundary or machine-output boundary is real: no print statements outside it. Verified by a grep-able lint.
+- [ ] The human-UX `ui/` boundary or machine-output boundary is real: no print statements outside it. A ready lint enforces it.
 - [ ] `domain/` has zero I/O imports. `adapters/` is the only place that talks to the outside world.
 - [ ] If a `lib.rs` (or public package surface) exists, it has a real second consumer. Otherwise, delete it.
 
@@ -148,7 +148,7 @@ The skill, its distribution, and the evals over it are checked in [agent-integra
 - [ ] Unused dependency detection in pre-commit (`cargo-machete` / `deptry` / `depcheck`).
 - [ ] Binary size baseline tracked; a pre-push check flags growth > 5%.
 - [ ] Snapshot updates require explicit review; never auto-updated in CI.
-- [ ] Architectural boundary rules enforced via grep-based lints (domain must not import adapters, no print outside ui/).
+- [ ] Architectural boundary rules enforced via grep-based lints (domain must not import adapters).
 - [ ] TDD-for-agents workflow documented in CLAUDE.md / AGENTS.md: write tests first, agent implements, human reviews.
 - [ ] Eval harness exists for agent-consumed CLI skills (10+ samples per prompt, tracked over time).
 

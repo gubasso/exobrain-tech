@@ -96,7 +96,7 @@ For each directory's _role_ and "does NOT belong here" rule, defer to the [gener
 
 - Human-facing CLIs use a single `Ui` struct with methods like `render_widget`, `confirm`, and `progress`.
 - Machine-facing CLIs omit `src/ui/` unless they have explicit opt-in human-UX; default output lives in `src/output/` or `src/protocol/`.
-- **No `println!` / `eprintln!` outside this module, the structured-output boundary, or `main.rs`** — enforce as a CI lint (see [`09-coding-style.md`](./09-coding-style.md)).
+- No `println!` or `eprintln!` outside this module, the structured-output boundary, or `main.rs`. [Two clippy lints](./09-coding-style.md#7-lints-for-the-no-println-rule) enforce it.
 
 ### `src/util/`
 

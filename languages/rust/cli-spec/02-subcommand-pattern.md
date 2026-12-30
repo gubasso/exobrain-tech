@@ -226,7 +226,7 @@ Default to `about` + `after_long_help = include_str!(...)`. Reach for the others
 
 ### Reconciling with the "no `println!` outside `ui/`" rule
 
-The rule in [09 — Coding Style §7](./09-coding-style.md#7-ci-lint-for-the-no-println-rule) governs **your** code's writes to stdout/stderr. clap's auto-generated help is the parser's output — it goes through `clap_builder::output::fmt` and is not subject to the lint. You don't need to route Tier 1 help through `Ui`.
+The rule in [09 — Coding Style §7](./09-coding-style.md#7-lints-for-the-no-println-rule) governs **your** code's writes to stdout/stderr. clap's auto-generated help is the parser's output — it goes through `clap_builder::output::fmt` and is not subject to the lint. You don't need to route Tier 1 help through `Ui`.
 
 For Tier 3 (custom `help` subcommand), the printing lives in `src/ui/help.rs` and calls `ctx.ui.print_help(...)`. That keeps the lint honest and centralizes formatting if you later add ANSI / pager support.
 

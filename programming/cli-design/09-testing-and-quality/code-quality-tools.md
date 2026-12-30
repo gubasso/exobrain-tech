@@ -252,11 +252,6 @@ Architectural boundaries prevent layer violations — `cli/` importing from `dom
 
 # cli/ must not import from ui/ internals
 ! rg -n 'use crate::ui::' src/cli/ 2>/dev/null
-
-# No print statements outside ui/ and error.rs
-! rg -n '(println!|print!|eprint(ln)?!)' \
-    --glob '!src/ui/**' --glob '!src/error.rs' --glob '!src/logging.rs' \
-    --glob '!tests/**' src/
 ```
 
 Add these as a `justfile` recipe (`just lint-boundaries`) and wire into pre-commit. They're fast, deterministic, and catch the most common layer violations.
@@ -324,9 +319,6 @@ lint-complexity:
 lint-boundaries:
     @! rg -n 'use crate::adapters' src/domain/ 2>/dev/null
     @! rg -n 'use crate::services' src/domain/ 2>/dev/null
-    @! rg -n '(println!|print!|eprint(ln)?!)' \
-        --glob '!src/ui/**' --glob '!src/error.rs' --glob '!src/logging.rs' \
-        --glob '!tests/**' src/
 
 lint-all: lint lint-complexity lint-boundaries
 

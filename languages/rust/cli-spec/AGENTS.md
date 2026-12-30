@@ -83,7 +83,8 @@ Rust-specific CLI implementation spec applying the general principles from `prog
 
 - No `.unwrap()` outside safe zones. Trait objects only when justified. Closures via `impl Fn`. No crate-root `#![allow(dead_code)]`.
 - Clippy pedantic + nursery as warn. `unwrap_used` and `expect_used` as warn.
-- CI lint: `rg 'println!|eprintln!' src/ --glob '!src/ui/**' --glob '!src/main.rs'`.
+- `exit`, `mod_module_files`, `print_stdout`, and `print_stderr` as deny. The output module and the final error in `main.rs` carry an `#[expect]`. `allow-print-in-tests = true` in `clippy.toml` lets a test print.
+- A rule of the code takes a ready lint or a ready hook before a script of the project.
 
 ## Maintenance Notes
 

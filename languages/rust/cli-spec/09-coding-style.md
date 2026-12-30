@@ -64,7 +64,14 @@ pedantic     = { level = "warn", priority = -1 }
 nursery      = { level = "warn", priority = -1 }
 unwrap_used  = "warn"
 expect_used  = "warn"
+
+exit             = "deny"
+mod_module_files = "deny"
+print_stdout     = "deny"
+print_stderr     = "deny"
 ```
+
+A rule of the code takes a ready lint or a ready hook before a script of the project. A lint reads the code, and a search script reads only text.
 
 Silence individual lints inline with a justifying comment, not globally.
 
@@ -77,15 +84,24 @@ For the default tokio feature set (`rt`, `macros`):
 
 Add `rt-multi-thread` only when measurement justifies it. The general "async only when justified" rule applies.
 
-## 7. CI lint for the no-`println!` rule
+## 7. Lints for the no-`println!` rule
 
-The general no-`print`-outside-`ui/` rule is enforced in Rust by:
+The clippy lints `print_stdout` and `print_stderr` enforce the general no-`print`-outside-`ui/` rule. The output module opens with an `#![expect]` for each lint that it needs:
 
-```bash
-! rg --type rust 'println!|eprintln!' src/ --glob '!src/ui/**' --glob '!src/main.rs'
+```rust
+// src/ui.rs
+#![expect(clippy::print_stdout, reason = "the output module writes to stdout")]
 ```
 
-(`main.rs` is allowed to print the final error.)
+In `main.rs`, the function that prints the final error has an `#[expect(clippy::print_stderr)]`. An `#[expect]` warns when its lint finds nothing, so an unused exception does not stay.
+
+A test can print. Allow it in `clippy.toml`:
+
+```toml
+allow-print-in-tests = true
+```
+
+The key covers test functions and `#[cfg(test)]` modules. A helper in `tests/support/` that prints needs its own `#[expect]`.
 
 **Scope.** The rule governs _your_ writes to stdout/stderr. It does not ban clap's auto-generated `--help` / `--version` output — that goes through `clap_builder` and is structured by the derive macros, not by hand-written `println!`. The Tier 1 help pattern (`#[command(after_long_help = include_str!("../ui/help_extras.txt"))]`) is fully compliant with this rule. See [02 — Subcommand Pattern · Help rendering with clap](./02-subcommand-pattern.md#help-rendering-with-clap) for the recipe and escalation tiers.
 

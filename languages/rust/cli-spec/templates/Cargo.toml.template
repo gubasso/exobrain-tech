@@ -34,3 +34,9 @@ unsafe_code     = "forbid"
 [lints.clippy]
 unwrap_used = "warn"
 expect_used = "warn"
+# `ui` and `main.rs` carry an #[expect] where they print. To let a test print,
+# add `allow-print-in-tests = true` to clippy.toml. See 09-coding-style.md.
+exit             = "deny"
+mod_module_files = "deny"
+print_stdout     = "deny"
+print_stderr     = "deny"

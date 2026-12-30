@@ -29,6 +29,7 @@ If neither is true, don't create `lib.rs`. A no-op `lib.rs` that only declares p
 
 ```rust
 // src/main.rs
+#[expect(clippy::print_stderr, reason = "the process boundary prints the final error")]
 fn main() -> std::process::ExitCode {
     let args = app_template::cli::Cli::parse();
     match app_template::run(args) {

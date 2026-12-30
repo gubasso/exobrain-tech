@@ -116,7 +116,7 @@ Machine-facing tools never prompt by default. They fail loudly when required inp
 
 ### Anti-patterns
 
-- `println!`/`echo` scattered across the codebase. Centralize in one `ui/` module for human-facing output, or one structured-output boundary for machine-facing output. It's grep-able and it's a CI lint.
+- `println!`/`echo` scattered across the codebase. Centralize in one `ui/` module for human-facing output, or one structured-output boundary for machine-facing output. Enforce it with a ready lint, as [04 — Coding Style, rule 12](./04-coding-style-rust-zig.md#12-no-print-outside-ui) says.
 - Mixing log records (`[INFO 12:34:56]`) into stdout. Use log-messages for that.
 - Multi-line errors with stack traces dumped on stdout. Stack traces → log-messages (verbose mode), short human message → stderr, structured machine error → stderr (as JSON) with a non-zero exit code. Never mix an error into the stdout result, regardless of facing category.
 - ANSI escapes in piped output. Detect the actual destination stream for human-UX; never color machine-output.

@@ -64,6 +64,7 @@ fn run(cli: Cli) -> Result<(), AppError> {
 // lands in the journal, and it is the more valuable half of the failure report — the manager itself
 // only distinguishes zero from non-zero. See 03-error-handling.md, "Binaries a service manager
 // supervises".
+#[expect(clippy::print_stderr, reason = "the process boundary prints the final error")]
 fn print_error(e: &AppError) {
     eprintln!(
         "{{\"schema_version\":1,\"ok\":false,\"error\":{{\"kind\":\"{}\",\"message\":{},\"exit_code\":{}}}}}",

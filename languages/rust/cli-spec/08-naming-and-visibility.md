@@ -73,7 +73,7 @@ Why:
 - Renaming `foo/` to `foo_bar/` doesn't require touching `mod.rs` inside it.
 - The `foo.rs` is _the_ file that owns the module's contract; submodules under `foo/` are implementation details. The file structure mirrors that hierarchy.
 
-`tests/support/mod.rs` keeps its name, because Cargo reads another file directly in `tests/` as a test of its own.
+The clippy lint `mod_module_files` refuses the second form. `tests/support/mod.rs` keeps its name, because Cargo reads another file directly in `tests/` as a test of its own. The lint accepts it.
 
 ## Subcommand / struct naming
 

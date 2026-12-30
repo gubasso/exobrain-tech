@@ -353,7 +353,7 @@ jobs:
 
 Rust's module visibility system (`pub(crate)`, `pub(super)`, private) is the primary boundary enforcement mechanism. The compiler catches visibility violations at compile time.
 
-The gap is at the **logical layer level**: the compiler doesn't know that `domain/` shouldn't import from `adapters/`. Fill this gap with grep-based lint rules.
+The gap is at the **logical layer level**: the compiler doesn't know that `domain/` shouldn't import from `adapters/`. Fill this gap with grep-based lint rules. The clippy lints of [09 — Coding Style](../09-coding-style.md#7-lints-for-the-no-println-rule) already cover the print macros.
 
 ### Standard boundary rules
 
@@ -367,11 +367,6 @@ The gap is at the **logical layer level**: the compiler doesn't know that `domai
 
 # cli/ should not reach into ui/ internals
 ! rg -n 'use crate::ui::' src/cli/
-
-# No print statements outside ui/, error.rs, logging.rs
-! rg -n '(println!|print!|eprint(ln)?!)' \
-    --glob '!src/ui/**' --glob '!src/error.rs' --glob '!src/logging.rs' \
-    --glob '!tests/**' src/
 
 # No stdout/stderr handle acquisition outside ui/, error.rs, logging.rs
 ! rg -n '(stdout|stderr)\(\)' \
@@ -387,9 +382,6 @@ lint-boundaries:
     @! rg -n 'use crate::services' src/domain/ 2>/dev/null
     @! rg -n 'use std::fs' src/domain/ 2>/dev/null
     @! rg -n 'use std::net' src/domain/ 2>/dev/null
-    @! rg -n '(println!|print!|eprint(ln)?!)' \
-        --glob '!src/ui/**' --glob '!src/error.rs' --glob '!src/logging.rs' \
-        --glob '!tests/**' src/ 2>/dev/null
     @! rg -n '(stdout|stderr)\(\)' \
         --glob '!src/ui/**' --glob '!src/error.rs' --glob '!src/logging.rs' \
         --glob '!tests/**' src/ 2>/dev/null
@@ -434,9 +426,6 @@ lint-complexity:
 lint-boundaries:
     @! rg -n 'use crate::adapters' src/domain/ 2>/dev/null
     @! rg -n 'use crate::services' src/domain/ 2>/dev/null
-    @! rg -n '(println!|print!|eprint(ln)?!)' \
-        --glob '!src/ui/**' --glob '!src/error.rs' --glob '!src/logging.rs' \
-        --glob '!tests/**' src/ 2>/dev/null
 
 # --- Dependency hygiene ---
 

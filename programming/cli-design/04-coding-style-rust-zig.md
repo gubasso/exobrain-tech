@@ -247,13 +247,7 @@ When you write a comment, ask: "would removing this confuse a future reader?" If
 
 All human-facing output goes through one module (`ui/` in the canonical tree). All diagnostic output goes through the structured-logging API. A bare `print`/`println!`/`echo` anywhere else is a bug.
 
-This rule has teeth: it's grep-able. Add it as a CI lint:
-
-```bash
-! rg --type rust 'println!|eprintln!' src/ --glob '!src/ui/**' --glob '!src/main.rs'
-```
-
-(Allow `main.rs` to print at most the final error.)
+Enforce the rule with a ready lint. In Rust, the clippy lints `print_stdout` and `print_stderr` do it, and [Rust coding style, section 7](../../languages/rust/cli-spec/09-coding-style.md#7-lints-for-the-no-println-rule) gives the setup. `main` prints at most the final error.
 
 ## 13. Prefer iterators / pipelines
 

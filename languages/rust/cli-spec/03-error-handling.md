@@ -236,6 +236,7 @@ fn run() -> Result<(), AppError> {
     app_template::dispatch(&ctx, cli)
 }
 
+#[expect(clippy::print_stderr, reason = "the process boundary prints the final error")]
 fn eprint_error(e: &app_template::error::AppError) {
     eprintln!("app: {e}");
     let mut source = std::error::Error::source(e);
