@@ -20,4 +20,4 @@ For testing, dependencies, naming, and style, continue through the rest of [`../
 
 ## Binary distribution (later phase)
 
-Shipping prebuilt CLI binaries (installers, `cargo-binstall`) is later-phase work. Bootstrap stops at a working, gated CLI crate.
+`release-kit` owns the release process: `rk method --list` names the chapters of its method, and `rk binding rust` prints the part for Rust.
