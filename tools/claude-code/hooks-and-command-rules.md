@@ -83,8 +83,6 @@ A failed hook lets the command continue to the normal permission flow. These cas
 
 Set [`"onFailure": "block"`](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails) to make each failure block the call. The field needs 2.1.295 or later. With it, every exit code other than 0 or 2 is a failure, even with valid JSON. It has no effect on a hook with `async` or `asyncRewake`, and an `async` hook cannot block.
 
-A hook that saves work before a git command needs its own answer to a failure, as [a git safeguard](../../programming/agent-integration/git-safeguard.md#a-failed-save-is-a-refusal) states.
-
 ## What a deny rule matches
 
 The documentation states that a [Bash rule](https://code.claude.com/docs/en/permissions#bash) matches the command text. A `*` matches any text, spaces included. The order is deny, ask, allow, so an allow rule makes no exception to a deny rule.
@@ -107,6 +105,8 @@ Before the match, Claude Code splits a compound command and removes known wrappe
 A form that passes the rule still meets the other rules and the permission mode.
 
 The test showed that a second rule with `git -*` before the verb refuses the forms with `-C` and `-c`. The pattern reads the whole command, so it can also refuse a commit message that holds the verb after `git -C <path>`. A pattern with the flag, such as `Bash(git -* clean -*)`, lets the message "clean the old files" pass.
+
+[A git safeguard](../../programming/agent-integration/git-safeguard.md#the-recommendation) states which rules against git commands an agent needs when a save runs before them.
 
 ## The limits that the vendor states
 

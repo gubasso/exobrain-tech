@@ -37,7 +37,7 @@ Overlays add the specifics of a language and of an implementation kind. After th
    - Declare each dependency in its one owner, the most specific file that declares it natively.
    - List in `host-requirements.toml` the tools that the host supplies. The host supplies only what the project does not own.
 
-   See [03 — Local dev environment](./03-local-dev-environment.md).
+   See [03 — Local dev environment](./03-local-dev-environment.md). If a coding agent works in the project, follow [A git safeguard](../agent-integration/git-safeguard.md#the-recommendation), so that a save stands behind its git commands.
 
 5. Wire the quality gates. Add these tools:
 

@@ -122,4 +122,4 @@ In the test, a store held a ref to a commit of a project and borrowed its object
 
 - [rebase-workflow.md](./rebase-workflow.md#recovering-with-reflog): the recipe to undo a bad rebase
 - [feature-lifecycle.md](./feature-lifecycle.md#cleanup): the deletion of a branch after a squash merge
-- [A git safeguard](../../programming/agent-integration/git-safeguard.md): a program that saves the work of a coding agent before a command discards it
+- [A git safeguard](../../programming/agent-integration/git-safeguard.md#the-recommendation): the save that runs before such a command, and the git rules that a coding agent then no longer needs

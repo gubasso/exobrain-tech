@@ -54,8 +54,6 @@ The documentation states a default timeout of 600 seconds for these two events. 
 
 The source shows that a failed `PreToolUse` hook does not block the call. A timeout, a start error, invalid JSON, and an exit code other than 0 or 2 each count as a failure. The documentation names no field that makes a failure block. A background hook, with `async: true`, cannot block.
 
-A hook that saves work before a git command needs its own answer to a failure, as [a git safeguard](../../programming/agent-integration/git-safeguard.md#a-failed-save-is-a-refusal) states.
-
 ## What a command rule matches
 
 The documentation states that [rules](https://learn.chatgpt.com/docs/agent-configuration/rules) are experimental and control which commands run outside the sandbox. A `prefix_rule` holds a `pattern` and a `decision`: `allow`, `prompt`, or `forbidden`. The most restrictive match wins. [The source](https://github.com/openai/codex/blob/rust-v0.167.0/codex-rs/core/src/exec_policy.rs) shows that a `forbidden` match refuses the command, whether or not it asks to leave the sandbox.
@@ -81,6 +79,8 @@ The table uses a rule that forbids `["git", "clean"]`. A test marked "check" is 
 A form that passes the rule still meets the sandbox and the approval policy. An option before the matched word also passes: the check showed that a rule on `["git", "reset", "--hard"]` misses `git reset -q --hard`.
 
 `codex execpolicy check` does not split a script, so give it the inner command and not `bash -lc "..."`. It resolves an absolute program path only with `--resolve-host-executables`. A session always does, as the source shows.
+
+[A git safeguard](../../programming/agent-integration/git-safeguard.md#the-recommendation) states which rules against git commands an agent needs when a save runs before them.
 
 ## The limits that the vendor states
 
