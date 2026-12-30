@@ -58,6 +58,14 @@ pub(super) static REAL: LazyLock<RealGit> = LazyLock::new(|| {
     }
 });
 
+/// The first program with this name on the `PATH`, with no link resolved.
+pub(super) fn on_path(name: &str) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .filter_map(|folder| std::path::absolute(folder.join(name)).ok())
+        .find(|file| is_program(file))
+}
+
 fn is_program(file: &Path) -> bool {
     std::fs::metadata(file)
         .is_ok_and(|found| found.is_file() && found.permissions().mode() & 0o111 != 0)

@@ -7,7 +7,7 @@
 //! two commands that write. This file reads the call and prints the result.
 //!
 //! `config` holds the rules of the automatic save, `run` saves by them and
-//! becomes git.
+//! becomes git, and `show` prints them.
 
 mod config;
 mod create;
@@ -15,6 +15,7 @@ mod git;
 mod project;
 mod restore;
 mod run;
+mod show;
 mod store;
 
 use std::fmt::Write as _;
@@ -130,6 +131,7 @@ pub fn run(args: &GitSaveArgs) -> Result<u8, Error> {
         GitSaveCommand::Restore(args) => (restore(args), args.source.json),
         GitSaveCommand::Path(args) => (path(args), args.source.json),
         GitSaveCommand::Run(args) => (run::run(args), args.json),
+        GitSaveCommand::Config(args) => (show::config(args), args.json),
     };
     match result {
         Err(failure) if as_json => {

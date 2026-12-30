@@ -123,6 +123,17 @@ Limits:
     a folder matches.
     A command that is no git command, such as `rm -rf`.";
 
+const CONFIG_HELP: &str = "\
+Example:
+    exobrain git-save config
+
+Exit codes:
+    0  Success
+    2  An error, such as a wrong line in the user file
+
+Limits:
+    It shows the current project. To see another one, run it there.";
+
 /// Save the whole work of a git repository outside it, and give it back.
 ///
 /// A save holds each file that git would track, in every worktree, and the
@@ -164,6 +175,9 @@ pub enum GitSaveCommand {
     /// The script that `setup` writes calls it for each git command.
     #[command(after_long_help = RUN_HELP)]
     Run(RunArgs),
+    /// Show the rules of the automatic save in this project, and their origin.
+    #[command(after_long_help = CONFIG_HELP)]
+    Config(ConfigArgs),
 }
 
 /// Arguments of `exobrain git-save run`.
@@ -178,6 +192,14 @@ pub struct RunArgs {
     /// The arguments of git.
     #[arg(last = true, value_name = "GIT ARGUMENTS")]
     pub args: Vec<OsString>,
+}
+
+/// Arguments of `exobrain git-save config`.
+#[derive(Debug, Args)]
+pub struct ConfigArgs {
+    /// Print one JSON object.
+    #[arg(long)]
+    pub json: bool,
 }
 
 /// Arguments of `exobrain git-save create`.
