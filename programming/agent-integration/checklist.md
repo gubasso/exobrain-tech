@@ -88,6 +88,7 @@ Owner: [A git safeguard](./git-safeguard.md)
 ## Distribution
 
 - [ ] One authored package, materialized into each root, with one owner per installed name.
+- [ ] The name of each shipped skill starts with the name of its tool or an alias, then a hyphen.
 - [ ] The installer writes only what it declared and removes only what it wrote.
 - [ ] A file the record does not claim stays, whoever wrote it.
 - [ ] Each file is written whole, and the record is written last.

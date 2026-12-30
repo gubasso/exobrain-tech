@@ -39,6 +39,8 @@ Two fields are required, and four are optional. The Agent Skills specification d
 
 The specification states no rule for a field outside this set. Its client guide, <https://agentskills.io/client-implementation/adding-skills-support>, read 2026-12-14, asks a client to warn on a problem and still load the skill, and to skip it only when the description is missing or the YAML does not parse. A package therefore keeps its own data in `metadata`, the one field that the specification opens to other keys. The baseline is the set above, never the intersection of what runtimes do today, because an intersection shrinks every time one of them drops a field. Angle brackets belong nowhere in the frontmatter, because the text goes into a system prompt and a bracketed string reads there as something other than data.
 
+The name of a skill that a project ships starts with the name of its tool or an alias, then a hyphen, such as `rk-setup`. [Skill distribution](./skill-distribution.md#one-name-one-owner) states the rule.
+
 ## The description is the whole trigger surface
 
 The agent sees every installed skill's name and description at once, and no body at all. The description is the only evidence it has when it decides to load the skill, so a description that explains what the skill does answers the wrong question. State what the person was trying to do.

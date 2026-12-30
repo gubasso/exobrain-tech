@@ -1,6 +1,6 @@
 ---
 digest-of: programming/agent-integration
-last-synced: 2026-12-29
+last-synced: 2026-12-30
 token-estimate: 2500
 ---
 
@@ -52,6 +52,7 @@ How a project is built to be discovered, operated, and trusted by a coding agent
 
 ### Distribution
 
+- Each shipped skill starts with the name of its tool or an alias, then a hyphen, such as `rk-setup`. The folder and the front matter hold the same name, and the hook `shipped-skill-names` checks it.
 - Two scopes: user, owned by the person; project, committed with the land it drives.
 - One authored package, linked or copied into each runtime's root; an embedding installer copies it with shared content, writes only what it declared, and removes only what its record claims.
 - Each file is written whole and the record is written last, so a failed install leaves files the record does not yet claim. Rerunning is the fix.

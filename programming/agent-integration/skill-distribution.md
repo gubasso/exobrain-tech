@@ -30,6 +30,8 @@ A tool that installs its own skills does the same job with copies. Every install
 
 ## One name, one owner
 
+Each skill that a project ships starts with the name of its tool or a short alias of it, then a hyphen, such as `rk-setup` or `sdd-setup`. The folder and the front matter hold the same name. The skills of several tools and of the user stand in one folder, and an agent finds a skill by its name. Two skills named `setup` collide there. The hook `shipped-skill-names`, an example in the [`common` hook set](../project-bootstrap/hook-sets/common.yaml), checks the name in the front matter.
+
 A skill's identity is its name, and an agent resolves a name across scopes. The same package installed under two scopes makes two entries under one name, and which entry answers is decided by the runtime's precedence rather than by the project. Install once, in the scope that owns the skill's lifetime.
 
 A tool lands its own skills in the scope where the tool is installed. A dev dependency lands them in the project, at the version that the project pins. A host tool lands them at the host scope, at the version that the host runs. The caller names the scope, and the tool never guesses it. When both scopes hold one name, the tool reports the conflict. [Skills follow the install scope](./skills-follow-the-install-scope.md) states the rules.
