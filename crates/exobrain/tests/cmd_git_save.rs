@@ -661,6 +661,34 @@ fn git_save_restore_gives_work_back_to_a_new_repository() {
     assert!(entry.contains("+in the stash"), "{entry}");
 }
 
+/// VERIFIES git-save:restore-gives-work-back
+#[test]
+fn git_save_restore_gives_work_back_from_a_history_with_a_flaw() {
+    let scratch = Scratch::new();
+    let repo = scratch.repo("foo");
+    // A tree whose file mode starts with a zero, as some old tools wrote it.
+    let blob = scratch.git(&repo, &["rev-parse", "HEAD:README.md"]);
+    let mut tree = b"0100644 README.md\0".to_vec();
+    for at in (0..40).step_by(2) {
+        tree.push(u8::from_str_radix(&blob[at..at + 2], 16).unwrap());
+    }
+    let file = scratch.root().join("tree");
+    std::fs::write(&file, tree).unwrap();
+    let hash = ["hash-object", "-t", "tree", "-w", "--literally"];
+    let tree = scratch.git(&repo, &[&hash[..], &[file.to_str().unwrap()]].concat());
+    let commit = ["commit-tree", tree.trim(), "-m", "old"];
+    let old = scratch.git(&repo, &commit);
+    scratch.git(&repo, &["branch", "old", old.trim()]);
+    let strict = "[transfer]\n\tfsckObjects = true\n";
+    write(&scratch.root().join("home/.gitconfig"), strict);
+
+    let id = scratch.create(&repo);
+    std::fs::remove_dir_all(&repo).unwrap();
+    scratch.repo("foo");
+    scratch.exits(0, &repo, &["restore", &id, "--branch", "old"]);
+    assert_eq!(scratch.git(&repo, &["rev-parse", "old"]), old);
+}
+
 /// VERIFIES git-save:exit-codes
 #[test]
 fn git_save_exit_codes() {

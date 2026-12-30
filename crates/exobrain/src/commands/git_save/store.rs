@@ -363,7 +363,9 @@ impl Store {
 /// Fetch `wants`, one refspec for each line, from a repository on this
 /// machine. `git` is the command that receives them.
 pub(super) fn fetch(git: &mut Command, wants: &str, from: &Path) -> Result<(), Failure> {
-    git.args(["-c", "protocol.version=2", "fetch", "-q", "--stdin"])
+    // The objects are the user's own, so an old flaw in one stops no save.
+    git.args(["-c", "protocol.version=2", "-c", "fetch.fsckObjects=false"])
+        .args(["fetch", "-q", "--stdin"])
         .args(["--no-tags", "--no-write-fetch-head", "--no-prune"])
         .args(["--no-recurse-submodules", "--no-auto-maintenance"])
         .arg("--update-shallow")
