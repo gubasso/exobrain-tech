@@ -598,6 +598,7 @@ fn git_save_restore_gives_work_back() {
     let number = view["stashes"][0]["number"].to_string();
     for (destroy, part) in [
         (&["reset", "-q", "--hard"][..], &["README.md"][..]),
+        (&["restore", "."], &["README.md"]),
         (&["clean", "-q", "-fd"], &[]),
         (&["stash", "drop", "-q"], &["--stash", &number]),
         (&["branch", "-q", "-D", "other"], &["--branch", "other"]),
