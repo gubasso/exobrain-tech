@@ -1,7 +1,7 @@
 ---
 digest-of: programming/cli-design
-last-synced: 2026-12-28
-token-estimate: 1610
+last-synced: 2026-12-30
+token-estimate: 1830
 ---
 
 # AGENTS
@@ -93,6 +93,13 @@ Language-agnostic CLI design canon: architecture, logging, errors, config, codin
 - `config list`, `config get <key> [--all-levels]`, `config options [<key>]`, and `doctor config` show the configuration. All of them only read, all have `--json`, and none prints a secret.
 - Each value carries its level and its origin. The line of a file is there where the parser gives it, never through a second resolver.
 - One configuration file with few settings takes one bare `config` command. No configuration file, a few variables, and a `doctor` that reports them take none.
+
+### Install, update, and uninstall (15)
+
+- A program that creates files outside its package writes one list of them, skills and uninstall script included, in `$XDG_STATE_HOME/<name>/created-files` in the form of `sha256sum`. The list names no file that the user is meant to write in.
+- `<name> uninstall --yes` stops the services and deletes the created files, asks nothing, and leaves the program. `templates/uninstall/uninstall.sh`, landed in `$XDG_DATA_HOME/<name>/`, calls it, then works from the list, then removes the program with the tool that installed it. `just uninstall` calls the landed script.
+- The list is input, not truth: only a plain file below the home, with no link on its way and the right checksum, is deleted. An unreadable list deletes nothing.
+- A path unit of systemd starts a oneshot unit that restarts the service after an update. No polling, and no such trigger on a file that an agent can write.
 
 ### Checklist (99)
 

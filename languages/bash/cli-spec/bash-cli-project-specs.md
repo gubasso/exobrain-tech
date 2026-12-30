@@ -404,7 +404,7 @@ All checks run through **pre-commit** (see root CLAUDE (path: `../../../../CLAUD
 | cache           | `/var/cache/my-cli/`                                      | `${XDG_CACHE_HOME:-$HOME/.cache}/my-cli/`                           |
 
 - Detect root vs user install via `[[ $EUID -eq 0 ]]`.
-- `uninstall.sh` reads a manifest written by `install.sh` at install time.
+- `uninstall.sh` reads a manifest written by `install.sh` at install time. [Install, update, and uninstall](../../../programming/cli-design/15-install-update-uninstall.md) states the list and ships the script.
 - Reference: [XDG Base Directory spec](https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html).
 
 `Makefile` wraps `install` / `uninstall` / `test` / `lint` / `man`.

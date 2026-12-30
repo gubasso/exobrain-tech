@@ -1,0 +1,104 @@
+# 15 — Install, update, and uninstall
+
+A package manager removes only the files of its package. This chapter is for each program that also creates files outside its package, such as agent skills, systemd units, or completions. The program records what it creates, and one script removes all of it, the program included. [`uninstall.sh`](./templates/uninstall/uninstall.sh) is the template of that script.
+
+## The list of created files
+
+The program writes one list of every file that it creates, in `$XDG_STATE_HOME/<name>/created-files`. Where the variable is not set, the folder is `~/.local/state`. The list has the form of `sha256sum`: the checksum, two spaces, and the full path.
+
+```text
+9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  /home/user/.claude/skills/demo-setup/SKILL.md
+```
+
+These rules bind the program:
+
+- One list holds everything, the skills and the uninstall script included. With two lists, each new skill makes the second one wrong.
+- The list stands in the state folder. A sandbox usually closes that folder, so an agent cannot change the list.
+- The list names no file that the setup created for the user to write in. An empty file there still has its first checksum, and it can already belong to the user.
+- An update that finds an edited file keeps the file and its old checksum. The file then never counts as unedited.
+- The program writes the list whole, through a temporary file and a rename.
+
+A program that lands only skills can carry a record of its own format, as [Skills follow the install scope](../agent-integration/skills-follow-the-install-scope.md) states. The uninstall script reads only `created-files`, so a program that carries the script writes that list too.
+
+## The removal command
+
+The program has the command `<name> uninstall --yes`. It stops the services of the program and deletes the files that the list proves. It asks nothing, and it does not remove the program. The script calls it, because the program knows best how to stop itself.
+
+The script needs no success of that command. If the command fails, or if the program is already gone, the script works from the list.
+
+## The uninstall script
+
+The binary carries the template. At install, it writes its own name in the line `name=` and puts the result in `$XDG_DATA_HOME/<name>/uninstall.sh`, by default below `~/.local/share`. Only that line differs between two programs. The recipe `just uninstall` of the project calls the installed script, so the steps stand in one place.
+
+End each agent session before you run the script. A small gap stays between the last look at a file and its delete, and a running session can use that gap. The script prints this and does not look for open sessions.
+
+The script shows the whole plan, asks once, and then works in this order:
+
+1. It runs the removal command of the program.
+2. It disables each systemd unit of the list.
+3. It deletes the files of the list.
+4. It removes the program with the tool that installed it.
+5. It deletes the list and itself.
+
+The list is input, not truth. The script deletes a path only if it is a plain file below the home folder, no link stands on its way there, and the checksum is right. It looks again directly before each delete. It names each other file, and that file stays. It deletes a folder only if the folder is empty and carries the name of the program.
+
+If the list is missing, empty, broken, or not readable, the script deletes nothing. It names the list, the script, and the program.
+
+### How it finds the source of the program
+
+| What the script finds                                                          | What it does                                                |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `cargo install --list` names the program                                       | Runs `cargo uninstall`                                      |
+| The receipt of the shell installer names the folder of the program             | Deletes the program and the receipt                         |
+| A Nix profile holds the store path of the program                              | Runs `nix profile remove`                                   |
+| The program is in the Nix store, and no entry of the profile is its store path | Keeps the program, and names the entry of the configuration |
+| Nothing of these                                                               | Keeps the program, and prints its path                      |
+
+`rk method setup` names the publishers of a release, and so the sources that a project needs. A new publisher needs a new row here and a new case in the test of the template.
+
+The script starts every other program in the folder `/`. A project can hold a file that chooses what `cargo` runs, and `cargo` looks for it from the current folder upward. The script finds each package manager on the `PATH` of the user and prints its full path before the question. It has no other protection from a `PATH` that a project changed, so read that path before you answer.
+
+The configuration and the other state of the user stay. The script names both folders at the end.
+
+## A service after an update
+
+A program with a service restarts it after an update. The kernel reports the change of the program file to a path unit of systemd, so nothing polls. Three user units do it.
+
+The service starts the path unit, and it starts only where the program file exists:
+
+```ini
+# demo.service
+[Unit]
+ConditionFileIsExecutable=%h/.cargo/bin/demo
+Wants=demo.path
+
+[Service]
+ExecStart=%h/.cargo/bin/demo service run
+```
+
+The path unit stops and starts together with the service:
+
+```ini
+# demo.path
+[Unit]
+PartOf=demo.service
+
+[Path]
+PathChanged=%h/.cargo/bin/demo
+Unit=demo-restart.service
+```
+
+A oneshot unit restarts the service. A path unit only starts its unit, and a start changes nothing where the service already runs:
+
+```ini
+# demo-restart.service
+[Service]
+Type=oneshot
+ExecStart=%h/.cargo/bin/demo service restart
+```
+
+The new service then updates the skills once, at its start.
+
+The kernel refuses to write into a running compiled program and reports "Text file busy". An update that writes in place is therefore real only for a script. An installer replaces a compiled program with a rename.
+
+Install no such trigger for a program file that an agent can write, such as `target/debug/demo` in a project. The service runs that file again after each change, so the agent chooses what runs outside its sandbox.

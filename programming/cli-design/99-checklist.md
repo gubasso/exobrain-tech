@@ -165,6 +165,15 @@ The skill, its distribution, and the evals over it are checked in [agent-integra
 - [ ] Release artifacts include shell completions and a man page (if applicable).
 - [ ] `--version` includes the git SHA and build date.
 
+## Install, update, and uninstall (if the program creates files outside its package)
+
+- [ ] One list in `$XDG_STATE_HOME/<name>/created-files` names every created file with its checksum, and no file that the user is meant to write in.
+- [ ] `<name> uninstall --yes` stops the services and deletes the created files.
+- [ ] The uninstall script comes from the template, and only its `name=` line differs. `just uninstall` calls it.
+- [ ] A service restarts after an update through a path unit and a oneshot unit, never through polling.
+
+→ Detail: [15 — Install, update, and uninstall](./15-install-update-uninstall.md)
+
 ## CLI wrapper specifics (if applicable)
 
 If the CLI wraps another binary (orchestrates a subprocess), additionally:
