@@ -112,7 +112,7 @@ with_receipt() {
 }
 
 command_line() {
-  env -i HOME="$home" PATH="$home/stubs:$bin:${more_path:-$home/none}:$work/tools" bash "$script"
+  env -i ${more_env:+"$more_env"} HOME="$home" PATH="$home/stubs:$bin:${more_path:-$home/none}:$work/tools" bash "$script"
 }
 
 # run [<answer>] puts the output in `out` and the exit code in `code`.
@@ -553,6 +553,51 @@ case_units_of_a_program_that_is_gone() {
   [[ $calls == $'demo.path\ndemo.service\ndaemon-reload' ]] || bad "wrong order: $calls"
   [[ $plan == *'-- demo.path'*'-- demo.service'*'--user daemon-reload'* ]] ||
     bad 'the plan has another order'
+}
+
+case_units_outside_the_home() {
+  install "$case"
+  rm "$bin/demo"
+  with_units 0
+  local outside=$work/$case/outside
+  move_and_link "$home/.config" "$outside"
+  run
+  exits 0
+  all_gone
+  stays "$outside/systemd/user/demo.service" "$outside/systemd/user/demo.path"
+  for unit in demo.service demo.path; do
+    asks_after "run    $home/stubs/systemctl --user disable --now -- $unit"
+    logged "/: systemctl --user disable --now -- $unit"
+  done
+  [[ $out != *'daemon-reload'* ]] || bad 'the plan names a reload'
+}
+
+case_units_of_another_configuration_folder() {
+  install "$case"
+  rm "$bin/demo"
+  with_units 0
+  more_env=XDG_CONFIG_HOME=$home/other
+  run
+  exits 0
+  all_gone
+  gone "$units/demo.service" "$units/demo.path"
+  for unit in demo.service demo.path; do
+    asks_after "run    $home/stubs/systemctl --user disable --now -- $unit"
+    logged "file of $unit is there"
+  done
+}
+
+case_units_are_links_of_the_user() {
+  install "$case"
+  with_units 0
+  for unit in demo.service demo.path; do move_and_link "$units/$unit" "$home/src/$unit"; done
+  stub "$home/stubs/systemctl" <<< "[[ \$2 != disable ]] || rm \"$units/\$5\""
+  run
+  exits 0
+  stays "$home/src/demo.service" "$home/src/demo.path"
+  gone "$units/demo.service" "$units/demo.path"
+  asks_after '--user daemon-reload'
+  logged "/: systemctl --user daemon-reload"
 }
 
 case_an_edited_unit() {

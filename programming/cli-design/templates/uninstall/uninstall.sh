@@ -93,12 +93,13 @@ delete_file() {
   done
 }
 
-# is_unit <path> [<checksum>] says if the file is a systemd unit of the user
-# that the script stops. An edited one stays, but its service stops too.
+# is_unit <path> [<checksum>] says if a systemd unit of the user is at the path,
+# in any folder systemd/user, and sets `why` as look does. The service of a unit
+# stops also where the script cannot delete the file.
 is_unit() {
-  [[ ${1%/*} == "$config_home"/systemd/user || ${1%/*} == "$data_home"/systemd/user ]] || return
+  [[ ${1%/*} == */systemd/user && (-e $1 || -L $1) ]] || return
   look "$@"
-  [[ -z $why || $why == "$edited" ]]
+  return 0
 }
 
 # read_list fails if one line has another form, or if there is no line.
@@ -222,7 +223,8 @@ main() {
   # and start its service again.
   for i in "${!paths[@]}"; do
     is_unit "${paths[i]}" "${sums[i]}" || continue
-    [[ -n $why ]] || reload=1
+    # systemctl itself removes a link in place of a unit file.
+    [[ -n $why && ! -L ${paths[i]} ]] || reload=1
     if [[ ${paths[i]} == *.service ]]; then services+=("$i"); else units+=("$i"); fi
   done
   units+=("${services[@]}")

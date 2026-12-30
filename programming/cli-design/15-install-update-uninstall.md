@@ -60,7 +60,7 @@ The other folders on the way can be links, because many users link `~/.config` o
 
 Each other file of the list stays, and the script names it. Before the question, the plan calls such a file `open` where the command of the program runs first. That command has its own rules and can delete the file. Where the script works alone, the plan calls it `keep`.
 
-A unit file that the user changed stays too, but the script stops and disables its unit. Without the program, that service has no use.
+A unit file that the user changed stays too, and so does one outside the home folder, but the script stops and disables its unit. Without the program, that service has no use. `systemctl disable` also removes a link that stands in place of a unit file. The target of the link stays.
 
 If `systemctl` fails for a unit, the script still tries the others and then stops. It deletes nothing itself, because a service can run on with nothing left to stop it. The message names each unit that did not stop, and two ways out:
 
