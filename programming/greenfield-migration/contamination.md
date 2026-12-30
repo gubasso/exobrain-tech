@@ -260,6 +260,15 @@ At the audit of the bundle, the spec auditor looks at each outside program that 
 
 Each session notes each page and each help command in the read log of its side.
 
+## Trials of an outside program
+
+A trial runs an outside program to find out a fact. If a protection rests on a fact, try the fact. These rules hold for each trial:
+
+- From the first trial on, use a network of loopback only and a throwaway home. A stop on a missing address is not enough, because the program can call public addresses itself.
+- Never give a real login to a stand-in, a test program that takes the place of a real program or service.
+- Run the trial without the protection first. It must show the harm.
+- Repeat the decisive case with the committed program and no extra argument.
+
 ## The parity map
 
 The parity map records the decision of each source feature, and maps the feature to its bundle feature and to the test that proves it. The decision is `kept`, `changed`, or `dropped`. A feature that the operator adds has the decision `added` and no source feature. The map lets a fresh session continue the first conversation, and it proves that every kept feature is in the new program. [`templates/parity-map.md`](./templates/parity-map.md) is its skeleton.

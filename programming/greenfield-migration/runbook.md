@@ -140,7 +140,11 @@ The runner is the person or the session that follows this runbook. It opens each
      sed -i 's|^  "ignores": \[$|&\n    "accepted-limits.md",\n    "name-map.md",\n    "parity-map.md",\n    "read-log-build.md",\n    "read-log-spec.md",\n    "source-comparison.md",\n    "stack-sheet.md",|' .markdownlint-cli2.jsonc
      ```
 
-     Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 7 insertions.
+     Expected: `git diff --stat` prints `.markdownlint-cli2.jsonc` with 7 insertions. From now on, `sdd verify` prints this line before its `OK` line, and that is correct:
+
+     ```text
+     DRIFT adopted file requires reconciliation: .markdownlint-cli2.jsonc
+     ```
 
 4. Append the symbols of the source to the deny list. `<languages>` is the list of the programming languages of the source, such as `Sh,Python`, with the names that `ctags --list-languages` prints. Leave out Markdown, JSON, and other text formats, because their headings and keys are not symbols.
 
@@ -335,7 +339,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: each exception below its comment, and an exception for a source name directly above that name, or no output. If one breaks the rule, the spec writer rewords the spec first. Then the auditor removes the exception. In the other order, the hook refuses the list.
 
-    - The auditor names the commit that it judged in its verdict, `<judged-commit>`. After each later correction, it judges what changed since that commit, and names the new one:
+    - The auditor names the commit that it judged in its verdict, `<judged-commit>`. After each later correction, an auditor judges what changed since that commit, and names the new one. A repair of a finding needs [a fresh judge](./comparison-with-the-source.md#the-judge-of-a-repair):
 
       ```sh
       git diff <judged-commit> -- docs/specs

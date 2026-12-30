@@ -31,9 +31,13 @@ The table also answers one question for each action of the program: "Which proce
 
 The second auditor also reads a sample of the other rows once, with quotes, before the first copy of the specs to the build side. If the join shows that the first list lacks one difference of the sample, the second auditor reads all rows.
 
+## The judge of a repair
+
+A repair can open a new problem. A session that wrote neither the finding nor the repair judges each repair.
+
 ## The verdict
 
-The auditor gives one verdict for each file of the bundle, and names each open rule ID: a rule with a finding or a question that nobody settled. The build can go on with the closed rules, and a slice with an open rule waits. The runner gives the build side the full list of open rule IDs with each copy of the specs.
+The auditor gives one verdict for each file of the bundle, and names each open rule ID: a rule with a finding or a question that nobody settled. The build can go on with the closed rules, and a slice with an open rule waits. The runner gives the build side the full list of open rule IDs with each copy of the specs. A gap in words goes into a list in `source-comparison.md`, with the slice that is its deadline, and starts no new audit.
 
 ## Worked scenario
 

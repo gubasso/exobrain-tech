@@ -103,7 +103,7 @@ The spec auditor does the final review of the bundle before the operator approve
 - Contamination: the deny-list scan over the bundle exits 0, and no requirement leaks a source structure.
 - The source run: each rule of a kept feature matches the source program. Its new black-box test passes through the name map, or the auditor shows the rule in [another way](./tests-and-the-source-run.md#the-ways-of-a-kept-row) and reports it apart. A source that commands live things on the host runs only in [isolation](./tests-and-the-source-run.md#the-isolation-of-the-source), which the auditor proves first.
 
-The auditor names the commit that it judged in its verdict, with [one verdict for each file](./comparison-with-the-source.md#the-verdict) and each open rule ID. The spec writer can correct the bundle during the audit, so the auditor also judges each change since that commit before the operator approves the bundle.
+The auditor names the commit that it judged in its verdict, with [one verdict for each file](./comparison-with-the-source.md#the-verdict) and each open rule ID. The spec writer can correct the bundle during the audit, so an auditor also judges each change since that commit before the operator approves the bundle. A repair of a finding needs [a fresh judge](./comparison-with-the-source.md#the-judge-of-a-repair).
 
 The auditor returns a wrong rule to the spec writer and a wrong test to the test writer, in the words of the specs. It also reports each [difference on a kept row](./tests-and-the-source-run.md#a-difference-on-a-kept-row) to the spec writer. It never changes the specs or the tests.
 
