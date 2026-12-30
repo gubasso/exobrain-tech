@@ -22,6 +22,7 @@ use sha2::{Digest as _, Sha256};
 const HOOKS: &str = "exobrain-hooks-setup";
 const CLEAN_ROOM: &str = "exobrain-clean-room";
 const DEV_SECRETS: &str = "exobrain-dev-secrets";
+const GIT_SAVE: &str = "exobrain-git-save-setup";
 const ROOTS: [&str; 2] = [".claude/skills", ".agents/skills"];
 const RECORD: &str = ".exobrain/skills.json";
 const PENDING: &str = ".exobrain/skills.pending.json";
@@ -262,7 +263,10 @@ fn skill_landing_installs_plain_copies_on_the_host() {
     let out = scratch.skill(&["install", "--scope", "host"]);
     assert_code(&out, 0);
     let landed = tree(&scratch.home());
-    assert_eq!(landed, expected(&[CLEAN_ROOM, DEV_SECRETS, HOOKS]));
+    assert_eq!(
+        landed,
+        expected(&[CLEAN_ROOM, DEV_SECRETS, GIT_SAVE, HOOKS])
+    );
     let text = std::fs::read_to_string(scratch.host_record()).unwrap();
     let record: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(recorded(&record), digests(&landed));
