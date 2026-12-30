@@ -32,8 +32,9 @@ A project that agents push to protects its trunk on the forge against the agent 
 
 Track and vet dependencies:
 
-- Enable automated dependency-update PRs so you learn about advisories promptly.
-- Run a vulnerability audit that fails on known-vulnerable dependencies at pre-push, and in CI as a repeat of the push stage (chapter [05](./05-ci.md)).
+- Turn on the vulnerability alerts of the forge, such as the Dependabot alerts of GitHub. An advisory can appear between two pushes, and only an alert reports it then.
+- Automated pull requests for updates are an option for a project whose changes land through pull requests.
+- Run a vulnerability audit that fails on known-vulnerable dependencies at each push, and in CI as a repeat of the push stage (chapter [05](./05-ci.md)).
 - Review new dependencies before adding them — every dependency is attack surface.
 
 ## OpenSSF Scorecard
