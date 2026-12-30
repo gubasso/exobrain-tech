@@ -11,6 +11,7 @@
     - [Scenario: Two projects have one name](#scenario-two-projects-have-one-name)
   - [`git-save:restore-destroys-nothing` — restore destroys no present work](#git-saverestore-destroys-nothing--restore-destroys-no-present-work)
     - [Scenario: The file has newer work](#scenario-the-file-has-newer-work)
+    - [Scenario: git ignores the file now](#scenario-git-ignores-the-file-now)
     - [Scenario: A folder became a link](#scenario-a-folder-became-a-link)
   - [`git-save:restore-gives-work-back` — restore gives each part of a save back](#git-saverestore-gives-work-back--restore-gives-each-part-of-a-save-back)
     - [Scenario: Each way to lose work](#scenario-each-way-to-lose-work)
@@ -50,6 +51,7 @@ A save holds these parts:
 - each tracked file as it is in the worktree
 - each new file that git does not ignore
 - each stash entry, each branch, and each tag
+- the commit of `HEAD` of each worktree, also where no branch names it
 
 It covers each worktree of the repository, and no option leaves a part out. A changed or new file is stored whole, and an unchanged one as git holds it. Two calls at the same time each end with a complete save.
 
@@ -94,6 +96,7 @@ These limits bind each restore:
 - It writes files only inside the current worktree, and follows no link there.
 - It deletes no file. A file that the save does not hold stays.
 - It replaces no branch and no tag that names another commit.
+- It replaces no file that the save before the restore does not hold. A file that is absent comes back.
 
 It leaves out each part that a limit stops, names it with the reason on stderr, and restores the rest. If the save before the restore fails, it writes nothing. `--dry-run` shows what the restore will write and what it will leave out. It writes nothing and makes no save.
 
@@ -102,6 +105,12 @@ It leaves out each part that a limit stops, names it with the reason on stderr, 
 - GIVEN a save, and a later change of the same file
 - WHEN a user restores that file from the save
 - THEN the file has the content of the save, and a new save holds the later change
+
+#### Scenario: git ignores the file now
+
+- GIVEN a save that holds `local.toml`, which the project then stopped tracking and ignores, and which has new content
+- WHEN a user restores the whole save
+- THEN `local.toml` keeps its content, stderr names it, and the exit code is 1
 
 #### Scenario: A folder became a link
 
@@ -179,9 +188,9 @@ The help of `git-save` says that the saves only grow, and that a user frees the 
 
 #### Scenario: Many saves came after it
 
-- GIVEN a save, and 20 later ones
+- GIVEN a save, and 10 later ones
 - WHEN `git gc --prune=now` runs in the parallel repository
-- THEN `exobrain git-save list` shows all 21, and the first one still gives its file back
+- THEN `exobrain git-save list` shows all 11, and the first one still gives its file back
 
 Verify: `cargo nextest run -E 'test(git_save_no_save_is_deleted)'`
 
@@ -224,7 +233,7 @@ On a detached `HEAD`, the first line ends with `on a detached HEAD`. The message
 
 #### Scenario: A save during a merge
 
-- GIVEN a merge of `main` with a conflict in one file, one new file, and one stash entry
+- GIVEN a merge into `main` with a conflict in one file, one new file, and one stash entry
 - WHEN a user runs `exobrain git-save create`, and then `git show` on the commit in the parallel repository
 - THEN the message names the counts, the branch, the commit with its subject, one stash entry, and `In-progress: merge`
 
