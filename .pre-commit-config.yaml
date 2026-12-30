@@ -691,9 +691,12 @@ repos:
 
   # --- The Rust workspace in crates/ ---
   #
-  # The fast checks run at commit on the Rust and Cargo files. The costly
-  # checks run at push, so a push that passed its hooks passes the test job of
-  # CI. The release build of cargo-dist runs in CI only.
+  # The format check and the linter run at commit on the Rust and Cargo files,
+  # and the unit tests run at each commit. The costly checks run at push. The
+  # other tests and the dependency audit run at each push, because a test can
+  # read any checked-in file, and a new advisory can appear with no change of a
+  # Cargo file. So a push that passed its hooks passes the test job of CI. The
+  # release build of cargo-dist runs in CI only.
   - repo: local
     hooks:
       # owner: devshell (project-environment) cargo fmt is part of the Rust toolchain that the devshell pins.
@@ -710,12 +713,20 @@ repos:
         language: system
         files: '(\.rs|(^|/)Cargo\.(toml|lock)|^(rust-toolchain|clippy)\.toml)$'
         pass_filenames: false
-      # owner: devshell (project-environment) cargo nextest runs the test suite of the crate.
-      - id: cargo-nextest
-        name: cargo nextest
-        entry: cargo nextest run
+      # owner: devshell (project-environment) cargo nextest runs the unit tests of the crate.
+      - id: cargo-nextest-unit
+        name: cargo nextest (unit tests)
+        entry: cargo nextest run -E 'kind(lib) + kind(bin)'
         language: system
-        files: '(\.rs|(^|/)Cargo\.(toml|lock)|^rust-toolchain\.toml|^\.config/nextest\.toml)$'
+        always_run: true
+        pass_filenames: false
+      # The filter is the complement of the one above, so no test is left out.
+      # owner: devshell (project-environment) cargo nextest runs the other tests of the crate.
+      - id: cargo-nextest
+        name: cargo nextest (other tests)
+        entry: cargo nextest run -E 'not (kind(lib) + kind(bin))'
+        language: system
+        always_run: true
         pass_filenames: false
         stages: [pre-push]
       # owner: devshell (project-environment) cargo deny is a cargo subcommand that reads the lock file of the workspace.
@@ -723,7 +734,7 @@ repos:
         name: cargo deny
         entry: cargo deny check
         language: system
-        files: '((^|/)Cargo\.(toml|lock)|^deny\.toml)$'
+        always_run: true
         pass_filenames: false
         stages: [pre-push]
       # owner: host (no-hook-language) nix comes from the host and has no hook in a language that pre-commit builds.

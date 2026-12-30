@@ -5,9 +5,9 @@
 # `language: system` hooks of the class `project-environment`. Only
 # cargo-machete comes from an upstream repository with a `rev`.
 #
-# The fast checks run at commit. The costly checks, the test suite, the
-# dependency audit, and the unused-dependency scan, run at push, so a push
-# that passed its hooks passes CI.
+# The fast checks and the unit tests run at commit. The costly checks, the
+# other tests, the dependency audit, and the unused-dependency scan, run at
+# push, so a push that passed its hooks passes CI.
 
 minimum_prek_version: "0.5.7"
 default_install_hook_types: [pre-commit, commit-msg, pre-push, pre-merge-commit]
@@ -48,24 +48,39 @@ repos:
         language: system
         files: '(\.rs|(^|/)Cargo\.(toml|lock)|^(rust-toolchain|clippy)\.toml)$'
         pass_filenames: false
-      # A test can read any checked-in file, so the suite runs on every push
-      # and not only on a change of a Rust file.
-      # owner: devshell (project-environment) cargo nextest runs the test suite of the crate.
+      # The tests run in two hooks: the unit tests, which live in the library
+      # and the binaries, at commit, and every other test at push. The second
+      # filter is the complement of the first, so no test is left out. A filter
+      # that matches no test passes, and `--test '*'` fails in a crate with no
+      # integration test. A test can read any checked-in file, so both hooks
+      # run on every commit or push and not only on a change of a Rust file.
+      # A project that does not split its tests, for example because its unit
+      # tests are slow, drops cargo-nextest-unit and the `-E` of cargo-nextest.
+      # owner: devshell (project-environment) cargo nextest runs the unit tests of the crate.
+      - id: cargo-nextest-unit
+        name: cargo nextest (unit tests)
+        entry: cargo nextest run --all-features --no-tests=pass -E 'kind(lib) + kind(bin)'
+        language: system
+        always_run: true
+        pass_filenames: false
+      # owner: devshell (project-environment) cargo nextest runs the other tests of the crate.
       - id: cargo-nextest
-        name: cargo nextest
-        entry: cargo nextest run --all-features --no-tests=pass
+        name: cargo nextest (other tests)
+        entry: cargo nextest run --all-features --no-tests=pass -E 'not (kind(lib) + kind(bin))'
         language: system
         always_run: true
         pass_filenames: false
         stages: [pre-push]
       # cargo deny reads the RustSec database that cargo audit reads, and adds
       # the yanked crates, the bans, the sources, and the licenses, so one
-      # policy file, deny.toml, owns all four, and cargo audit stays out.
+      # policy file, deny.toml, owns all four, and cargo audit stays out. A new
+      # advisory can appear with no change of a Cargo file, so the hook runs at
+      # each push. Otherwise the push passes and CI fails.
       # owner: devshell (project-environment) cargo deny is a cargo subcommand that reads the lock file of the workspace.
       - id: cargo-deny
         name: cargo deny
         entry: cargo deny check
         language: system
-        files: '((^|/)Cargo\.(toml|lock)|^deny\.toml)$'
+        always_run: true
         pass_filenames: false
         stages: [pre-push]
