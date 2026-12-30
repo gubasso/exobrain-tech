@@ -39,7 +39,7 @@
 
 ## Purpose
 
-These rules govern `exobrain git-save`, the verb of the `exobrain` binary that saves the whole work of a git repository outside the repository and gives it back. It is a command for anyone who works in a git repository, and the caller decides when to save. The usual form is one line: `exobrain git-save create && git reset --hard`. This spec owns what a save holds, where it lives, how it comes back, and the output and the exit codes of the six commands `create`, `list`, `view`, `diff`, `restore`, and `path`. `SPEC-cli.md` owns the output streams of the binary. `tools/git/what-git-can-give-back.md` states what each git command loses.
+These rules govern `exobrain git-save`, the verb of the `exobrain` binary that saves the whole work of a git repository outside the repository and gives it back. It is a command for anyone who works in a git repository, and the caller decides when to save. The usual form is one line: `exobrain git-save create && git reset --hard`. [`SPEC-automatic-save.md`](./SPEC-automatic-save.md) owns `run`, `config`, and `setup`, which make a save run by itself before a git command. This spec owns what a save holds, where it lives, how it comes back, and the output and the exit codes of the six commands `create`, `list`, `view`, `diff`, `restore`, and `path`. `SPEC-cli.md` owns the output streams of the binary. `tools/git/what-git-can-give-back.md` states what each git command loses.
 
 ## Requirements
 
@@ -258,7 +258,7 @@ Verify: `cargo nextest run -E 'test(git_save_the_message_describes_the_save)'`
 
 Where a call of `list`, `view`, `diff`, `restore`, or `path` holds `--of <path>`, the program MUST read the saves of the repository whose main checkout was at that path.
 
-The path does not have to exist. A restore still writes into the current worktree, and the save before it belongs to the current repository.
+The path does not have to exist. With `--of`, `list`, `view`, and `path` also work outside a repository. A restore still writes into the current worktree, and the save before it belongs to the current repository.
 
 #### Scenario: The project folder has a new name
 
@@ -272,7 +272,7 @@ Verify: `cargo nextest run -E 'test(git_save_a_moved_repository_keeps_its_saves)
 
 Each command of `git-save` MUST print human text by default, and with `--json` one object whose first key is `schema_version`, which is 1.
 
-The human text of `create` and `list` names the next command, and that of `restore` names the save that the parts come from. The objects hold these keys after the first one:
+The human text of `create` and `list` names the next command, and that of `restore` names the save that the parts come from. The text of `view` ends with the restore command for each kind of part that the save holds: files, a stash entry, a branch, and a tag. The objects hold these keys after the first one:
 
 | Command   | Keys                                                                               |
 | --------- | ---------------------------------------------------------------------------------- |
@@ -290,7 +290,7 @@ The human text of `create` and `list` names the next command, and that of `resto
 - An entry of `stashes` holds `number`, `message`, and `commit`. An entry of `branches` or `tags` holds `name` and `commit`.
 - `saved` is the id of the save before the restore, and `null` with `--dry-run`. `restored` holds the names of the parts, and an entry of `left_out` holds `name` and `reason`.
 
-With `--json`, an error is one object on stderr, and stdout stays empty. It holds `schema_version`, `kind`, `message`, and `next_step`, which is `null` where no next step is known. Without `--json`, the message and the next step are text. A `kind` never changes its meaning. The kinds are `BadUsage`, `NotARepository`, `NoMainCheckout`, `NoSuchSave`, `NotInSave`, `StateFolder`, and `GitFailed`, which also stands for a git that does not run.
+With `--json`, an error is one object on stderr, and stdout stays empty. It holds `schema_version`, `kind`, `message`, `where`, `why`, and `next_step`. `message` says what failed, `where` names the place, `why` gives the cause, and `next_step` is the hint. The last three are `null` where they are not known. Without `--json`, the same parts are text, by [Error messages](../../programming/cli-design/02-error-messages.md). A `kind` never changes its meaning. The kinds are `BadUsage`, `NotARepository`, `NoMainCheckout`, `NoSuchSave`, `NotInSave`, `StateFolder`, `ConfigInvalid` for an error in the user file, and `GitFailed`, which also stands for a git that does not run.
 
 #### Scenario: A script saves and restores
 
