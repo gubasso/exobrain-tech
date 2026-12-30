@@ -63,10 +63,13 @@ impl Scratch {
     /// Run `git` in `dir`, with success or without it. It has the `PATH` of
     /// the test run, because a git command can be a shell script that calls
     /// other tools.
+    /// It starts no maintenance in the background, whose lock file comes and
+    /// goes while a test compares folders.
     pub fn try_git(&self, dir: &Path, args: &[&str]) -> Output {
         let git = self.root().join("path/git");
         let mut command = self.command(&git, dir);
         command.env("PATH", std::env::var_os("PATH").unwrap());
+        command.args(["-c", "maintenance.auto=false"]);
         command.args(args).output().unwrap()
     }
 
