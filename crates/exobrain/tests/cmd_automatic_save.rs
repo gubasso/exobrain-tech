@@ -1224,6 +1224,7 @@ fn automatic_save_remove_takes_back_only_its_own() {
     assert!(!host.script().exists());
     assert_eq!(read(host.file()), edited);
     assert!(out.contains("~/Projects/"), "{out}");
+    assert!(out.contains("line for the PATH"), "{out}");
 
     // Another program that has the name of the script stays.
     write_script(&host.script(), "#!/bin/sh\n");
@@ -1250,6 +1251,19 @@ fn automatic_save_remove_takes_back_only_its_own_project() {
     assert_eq!(read(host.file()), both);
     assert!(out.contains("~/Projects/foo/"), "{out}");
     assert!(!out.contains("~/Projects/bar/"), "{out}");
+    assert!(!out.contains("line for the PATH"), "{out}");
+
+    // `on` says whether the user file still switches a save on.
+    for (folders, expected) in [
+        ("", false),
+        ("\"~/Projects/foo/\"", true),
+        ("\"~/Projects/bar/\"", true),
+    ] {
+        host.configure(&format!("folders = [{folders}]\n"));
+        let out = host.exits(0, &foo, &[&args[..], &["--json"]].concat());
+        let object: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(object["on"], expected, "{folders}: {object}");
+    }
 }
 
 /// VERIFIES automatic-save:help-states-the-limits

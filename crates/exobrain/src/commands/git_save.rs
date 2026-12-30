@@ -455,3 +455,20 @@ fn path(args: &PathArgs) -> Result<u8, Failure> {
     });
     Ok(0)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::shell_word;
+
+    #[test]
+    fn a_shell_reads_the_word_as_it_is() {
+        for (word, expected) in [
+            ("/a/b-c", "/a/b-c"),
+            ("/a b", "'/a b'"),
+            ("/a'b", r"'/a'\''b'"),
+            ("", "''"),
+        ] {
+            assert_eq!(shell_word(word), expected);
+        }
+    }
+}

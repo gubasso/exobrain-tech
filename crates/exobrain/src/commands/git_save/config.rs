@@ -567,6 +567,15 @@ mod tests {
     }
 
     #[test]
+    fn a_brace_is_plain_with_a_backslash_and_without_one() {
+        for line in ["/h/a{b,c}", r"/h/a\{b,c\}"] {
+            let config = config(&format!("folders = ['{line}']"));
+            assert!(config.folder(Path::new("/h/a{b,c}")).is_some(), "{line}");
+            assert!(config.folder(Path::new("/h/ab")).is_none(), "{line}");
+        }
+    }
+
+    #[test]
     fn the_home_and_the_root_can_be_a_line() {
         for (line, other) in [("~/", false), ("/", true), ("/h/", true), ("*", true)] {
             let config = config(&format!("folders = [{line:?}]"));
