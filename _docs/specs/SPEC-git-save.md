@@ -272,7 +272,7 @@ Verify: `cargo nextest run -E 'test(git_save_a_moved_repository_keeps_its_saves)
 
 Each command of `git-save` MUST print human text by default, and with `--json` one object whose first key is `schema_version`, which is 1.
 
-The human text of `create` and `list` names the next command. The objects hold these keys after the first one:
+The human text of `create` and `list` names the next command, and that of `restore` names the save that the parts come from. The objects hold these keys after the first one:
 
 | Command   | Keys                                                                               |
 | --------- | ---------------------------------------------------------------------------------- |

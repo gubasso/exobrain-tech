@@ -389,6 +389,7 @@ fn restore(args: &RestoreArgs) -> Result<u8, Failure> {
         if done.parts.is_empty() {
             text.push_str("nothing to restore\n");
         }
+        let _ = writeln!(text, "from {}", short(&save.id));
         if let Some(saved) = &done.saved {
             let _ = writeln!(text, "the work before it is in {}", short(saved));
         }

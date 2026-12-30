@@ -815,8 +815,10 @@ fn git_save_a_save_can_be_read() {
     assert_eq!(scratch.project_state(&repo), before);
     assert_eq!(scratch.ids(&repo), [two.as_str(), one.as_str()]);
 
-    scratch.exits(0, &repo, &["restore", "latest"]);
+    let out = stdout_of(&scratch.exits(0, &repo, &["restore", "latest"]));
     assert_eq!(read(&readme), "two\n");
+    let from = format!("from {}", &two[..12]);
+    assert!(out.lines().any(|line| line == from), "{out}");
 }
 
 /// VERIFIES git-save:a-save-can-be-read
