@@ -17,8 +17,8 @@ use std::process::{Command, Output, Stdio};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 
-/// A home, a state root, and a `PATH` that holds only `git`, all below one
-/// scratch folder.
+/// A home, a state root, and a `PATH` for `exobrain` that holds only `git`,
+/// all below one scratch folder.
 struct Scratch {
     dir: tempfile::TempDir,
 }
@@ -68,10 +68,14 @@ impl Scratch {
         command
     }
 
-    /// Run `git` in `dir`, with success or without it.
+    /// Run `git` in `dir`, with success or without it. It has the `PATH` of
+    /// the test run, because a git command can be a shell script that calls
+    /// other tools.
     fn try_git(&self, dir: &Path, args: &[&str]) -> Output {
         let git = self.root().join("path/git");
-        self.command(&git, dir).args(args).output().unwrap()
+        let mut command = self.command(&git, dir);
+        command.env("PATH", std::env::var_os("PATH").unwrap());
+        command.args(args).output().unwrap()
     }
 
     /// Run `git` in `dir`, require success, and return its stdout.
