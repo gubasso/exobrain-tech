@@ -1,0 +1,227 @@
+//! Arguments of `exobrain git-save`, and the example, the exit codes, and
+//! the limits that each help page ends with.
+
+use std::path::PathBuf;
+
+use clap::{Args, Subcommand};
+
+/// The word that names the newest save in place of an id.
+pub const LATEST: &str = "latest";
+
+const HELP: &str = "\
+Example:
+    exobrain git-save create && git reset --hard
+    exobrain git-save restore latest
+
+Exit codes:
+    0  Success
+    1  `restore` left something out
+    2  An error, a failed save included
+
+Limits:
+    The saves only grow, because no command deletes one. To free the space,
+    delete the folder that `exobrain git-save path` prints.
+    `exobrain git-save create --help` names what no save holds.";
+
+const CREATE_HELP: &str = "\
+Example:
+    exobrain git-save create && git reset --hard
+
+Exit codes:
+    0  The save is complete, or the newest save already holds this state
+    2  An error, and there is no new save
+
+Limits:
+    No save holds an ignored file.
+    No save holds work inside a submodule or another nested repository.
+    A staged version that differs from its file is in no save.
+    An unchanged file of Git LFS or git-annex is saved as its pointer or link.
+    A partial clone needs all its objects first, because a save uses no network.
+    A bare repository gets saves only from one of its linked worktrees.
+    A linked worktree whose folder is gone has no files to save.";
+
+const LIST_HELP: &str = "\
+Example:
+    exobrain git-save list --limit 5
+
+Exit codes:
+    0  Success, also with no save
+    2  An error
+
+Limits:
+    The list ends after `--limit` saves. Every older save still works by its id.";
+
+const VIEW_HELP: &str = "\
+Example:
+    exobrain git-save view latest
+
+Exit codes:
+    0  Success
+    2  An error, such as an id that names no save
+
+Limits:
+    It names the files that differ from the commit of `HEAD`, and not each file.";
+
+const DIFF_HELP: &str = "\
+Example:
+    exobrain git-save diff latest src
+
+Exit codes:
+    0  Success, also where it finds a difference
+    2  An error, such as an id that names no save
+
+Limits:
+    It compares the files of the current worktree, and no stash entry or branch.
+    With `--json`, it lists the files and prints no patch.";
+
+const RESTORE_HELP: &str = "\
+Example:
+    exobrain git-save restore latest README.md
+    exobrain git-save restore latest --branch topic
+
+Exit codes:
+    0  Each named part has the state of the save
+    1  The restore left something out, and names it
+    2  An error, such as a part that the save does not hold
+
+Limits:
+    It writes only in the current worktree, follows no link, and deletes no file.
+    It replaces no branch or tag that names another commit.
+    It replaces no file that git ignores or that a nested repository holds.
+    An unchanged file of Git LFS or git-annex comes back as its pointer or link.";
+
+const PATH_HELP: &str = "\
+Example:
+    git -C \"$(exobrain git-save path)\" log --first-parent saves
+
+Exit codes:
+    0  Success, also before the first save
+    2  An error
+
+Limits:
+    It makes no folder, so the folder can be absent before the first save.";
+
+/// Save the whole work of a git repository outside it, and give it back.
+///
+/// A save holds each file that git would track, in every worktree, and the
+/// stash entries, the branches, and the tags.
+#[derive(Debug, Args)]
+#[command(after_long_help = HELP)]
+pub struct GitSaveArgs {
+    /// Which git-save command to run.
+    #[command(subcommand)]
+    pub command: GitSaveCommand,
+}
+
+/// Every command of `exobrain git-save`.
+#[derive(Debug, Subcommand)]
+pub enum GitSaveCommand {
+    /// Save the repository, and print the id of the save.
+    #[command(after_long_help = CREATE_HELP)]
+    Create(CreateArgs),
+    /// List the saves of the repository, the newest first.
+    #[command(after_long_help = LIST_HELP)]
+    List(ListArgs),
+    /// Show what a save holds.
+    #[command(after_long_help = VIEW_HELP)]
+    View(ViewArgs),
+    /// Show what differs between a save and the files now.
+    #[command(after_long_help = DIFF_HELP)]
+    Diff(DiffArgs),
+    /// Give back files, a stash entry, a branch, or a tag of a save.
+    ///
+    /// It saves the present work first. With no path and no option, it gives
+    /// back every file of the current worktree.
+    #[command(after_long_help = RESTORE_HELP)]
+    Restore(RestoreArgs),
+    /// Print the folder of the bare git repository that holds the saves.
+    #[command(after_long_help = PATH_HELP)]
+    Path(PathArgs),
+}
+
+/// Arguments of `exobrain git-save create`.
+#[derive(Debug, Args)]
+pub struct CreateArgs {
+    /// Print one JSON object.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// The repository whose saves a command reads.
+#[derive(Debug, Args)]
+pub struct SourceArgs {
+    /// Read the saves of the repository whose main checkout was at this path,
+    /// for example after a move. The path can be absent.
+    #[arg(long, value_name = "PATH")]
+    pub of: Option<PathBuf>,
+    /// Print one JSON object.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Arguments of `exobrain git-save list`.
+#[derive(Debug, Args)]
+pub struct ListArgs {
+    /// The most saves to print.
+    #[arg(long, value_name = "N", default_value_t = 50)]
+    pub limit: usize,
+    /// Whose saves to read.
+    #[command(flatten)]
+    pub source: SourceArgs,
+}
+
+/// Arguments of `exobrain git-save view`.
+#[derive(Debug, Args)]
+pub struct ViewArgs {
+    /// The id of the save, the first digits of it, or `latest`.
+    pub id: String,
+    /// Whose saves to read.
+    #[command(flatten)]
+    pub source: SourceArgs,
+}
+
+/// Arguments of `exobrain git-save diff`.
+#[derive(Debug, Args)]
+pub struct DiffArgs {
+    /// The id of the save, the first digits of it, or `latest`.
+    pub id: String,
+    /// The files and folders to compare. With none, the whole worktree.
+    #[arg(value_name = "PATH")]
+    pub paths: Vec<PathBuf>,
+    /// Whose saves to read.
+    #[command(flatten)]
+    pub source: SourceArgs,
+}
+
+/// Arguments of `exobrain git-save restore`.
+#[derive(Debug, Args)]
+pub struct RestoreArgs {
+    /// The id of the save, the first digits of it, or `latest`.
+    pub id: String,
+    /// The files and folders to give back. With none, the whole worktree.
+    #[arg(value_name = "PATH", conflicts_with_all = ["stash", "branch", "tag"])]
+    pub paths: Vec<PathBuf>,
+    /// Give back the stash entry that `view` shows with this number.
+    #[arg(long, value_name = "N", conflicts_with_all = ["branch", "tag"])]
+    pub stash: Option<usize>,
+    /// Give back this branch, at the commit of the save.
+    #[arg(long, value_name = "NAME", conflicts_with = "tag")]
+    pub branch: Option<String>,
+    /// Give back this tag, at the object of the save.
+    #[arg(long, value_name = "NAME")]
+    pub tag: Option<String>,
+    /// Show what the restore will write and leave out, and change nothing.
+    #[arg(long)]
+    pub dry_run: bool,
+    /// Whose saves to read.
+    #[command(flatten)]
+    pub source: SourceArgs,
+}
+
+/// Arguments of `exobrain git-save path`.
+#[derive(Debug, Args)]
+pub struct PathArgs {
+    /// Whose saves to read.
+    #[command(flatten)]
+    pub source: SourceArgs,
+}

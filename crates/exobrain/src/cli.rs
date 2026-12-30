@@ -3,6 +3,7 @@
 
 pub mod deny_scan;
 pub mod doctor;
+pub mod git_save;
 pub mod hooks;
 pub mod host_check;
 pub mod outdated;
@@ -39,6 +40,10 @@ pub enum Commands {
     /// line on stdout. A failed one names its cause and the next action. Exits
     /// 0 when no check fails and 1 when one fails.
     Doctor(doctor::DoctorArgs),
+    /// Save the whole work of a git repository outside it, and give it back.
+    ///
+    /// The usual form is one line: `exobrain git-save create && git reset --hard`.
+    GitSave(git_save::GitSaveArgs),
     /// Check the host tools that host-requirements.toml lists.
     HostCheck(host_check::HostCheckArgs),
     /// Hold the hook revisions of a project to its exobrain-tech tag.

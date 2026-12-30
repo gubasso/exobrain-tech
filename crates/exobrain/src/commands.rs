@@ -3,6 +3,7 @@
 
 pub mod deny_scan;
 pub mod doctor;
+pub mod git_save;
 pub mod hooks;
 pub mod host_check;
 pub mod outdated;

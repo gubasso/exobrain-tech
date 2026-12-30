@@ -1,0 +1,411 @@
+//! The parallel repository of a project, and the saves in it.
+//!
+//! Its one branch `saves` holds one commit for each save. The first parent
+//! is the save before it, and each other parent is the commit of one
+//! worktree. The tree holds two files: `refs` with the branches and the tags,
+//! and `stashes` with the stash entries. `refs/keep/<object>` keeps each
+//! object that a save names, so `git gc` removes none.
+
+use std::collections::BTreeSet;
+use std::ffi::OsString;
+use std::fmt::Write as _;
+use std::fs::File;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use sha2::{Digest as _, Sha256};
+
+use super::git::{feed, fields, git_in, line, path, private_folder, run};
+use crate::cli::git_save::LATEST;
+use crate::error::{Failure, Kind};
+
+/// The attributes of the parallel repository. `info/attributes` overrides
+/// each `.gitattributes`, so no filter runs, and a file keeps each byte.
+pub(super) const ATTRIBUTES: &str = "* -filter -text -ident -working-tree-encoding\n";
+
+/// The branch that holds the saves.
+const SAVES: &str = "refs/heads/saves";
+
+/// The digits of an id in the text for a person.
+const SHORT: usize = 12;
+
+/// The short form of an id.
+pub(super) fn short(id: &str) -> &str {
+    id.get(..SHORT).unwrap_or(id)
+}
+
+/// The parallel repository of one project. It does not have to exist.
+#[derive(Clone)]
+pub(super) struct Store {
+    /// The folder of the parallel repository.
+    pub path: PathBuf,
+    /// The name of the project folder.
+    pub name: String,
+    /// The main checkout that the saves belong to.
+    pub project: PathBuf,
+    /// Where git finds and writes objects besides the store.
+    objects: Vec<(&'static str, OsString)>,
+}
+
+/// One save.
+pub(super) struct Save {
+    /// The commit on the branch `saves`.
+    pub id: String,
+    /// The tree with `refs` and `stashes`.
+    pub tree: String,
+    /// The time in seconds since 1970.
+    pub time: i64,
+    /// The commit of each worktree, the main checkout first.
+    pub worktrees: Vec<String>,
+}
+
+/// The files of one worktree in a save.
+pub(super) struct Saved {
+    /// The commit in the parallel repository.
+    pub commit: String,
+    /// The tree with the files.
+    pub tree: String,
+    /// The commit of `HEAD`.
+    pub head: Option<String>,
+    /// The whole message.
+    pub message: String,
+}
+
+/// A stash entry, a branch, or a tag of a save.
+pub(super) struct Named {
+    /// The object in the parallel repository.
+    pub object: String,
+    /// The message of the stash entry, or the whole name of the ref.
+    pub name: String,
+}
+
+impl Saved {
+    /// The value of a trailer of the message.
+    pub(super) fn trailer(&self, name: &str) -> Option<&str> {
+        let mut lines = self.message.lines().skip(1);
+        lines.find_map(|line| line.strip_prefix(name)?.strip_prefix(": "))
+    }
+
+    /// The path of the worktree.
+    pub(super) fn path(&self) -> &str {
+        self.trailer("Worktree").unwrap_or_default()
+    }
+}
+
+/// How a file differs between two trees.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Change {
+    /// The path from the top folder.
+    pub path: PathBuf,
+    /// `A` for new, `D` for deleted, and another letter for changed.
+    pub status: u8,
+    /// Whether one side is a submodule.
+    pub submodule: bool,
+    /// The object in the second tree.
+    pub object: String,
+}
+
+/// Parse the raw form of `git diff-tree -z` and `git diff-index -z`.
+pub(super) fn parse_changes(out: &[u8]) -> Vec<Change> {
+    let mut parts = fields(out);
+    let mut changes = Vec::new();
+    while let (Some(about), Some(name)) = (parts.next(), parts.next()) {
+        let about = String::from_utf8_lossy(about);
+        let mut words = about.trim_start_matches(':').split(' ');
+        let modes = [words.next(), words.next()];
+        let submodule = modes.contains(&Some("160000"));
+        changes.push(Change {
+            path: path(name),
+            submodule,
+            object: words.nth(1).unwrap_or_default().to_owned(),
+            status: words.next().map_or(b'M', |s| s.as_bytes()[0]),
+        });
+    }
+    changes
+}
+
+/// The tree with no file, which git knows in each repository.
+pub(super) fn empty_tree(format: &str) -> &'static str {
+    if format == "sha256" {
+        "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321"
+    } else {
+        "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+    }
+}
+
+impl Store {
+    /// The parallel repository of the project at `folder`.
+    pub(super) fn of(folder: &Path, bare: bool) -> Result<Self, Failure> {
+        let digest = Sha256::digest(folder.as_os_str().as_encoded_bytes());
+        let mut id = String::new();
+        for byte in digest.iter().take(6) {
+            let _ = write!(id, "{byte:02x}");
+        }
+        let saves = crate::stamp::state_root()
+            .ok_or_else(|| {
+                Failure::new(Kind::StateFolder, "no state folder: HOME is not set")
+                    .next("set XDG_STATE_HOME to a folder")
+            })?
+            .join("exobrain/git-save");
+        let name = |folder: Option<&Path>| {
+            let name = folder.and_then(Path::file_name).unwrap_or_default();
+            name.to_string_lossy().into_owned()
+        };
+        let at = |name: &str| saves.join(format!("{name}-{id}.git"));
+        let (own, above) = (name(Some(folder)), name(folder.parent()));
+        // A bare folder such as `.bare` says nothing about the project. The
+        // folder that `--of` names can be one too, and can be gone.
+        let hidden = own.starts_with('.');
+        let name = if hidden && (bare || (!at(&own).exists() && at(&above).exists())) {
+            above
+        } else {
+            own
+        };
+        Ok(Self {
+            path: at(&name),
+            name,
+            project: folder.to_path_buf(),
+            objects: Vec::new(),
+        })
+    }
+
+    /// The same store, where git writes each new object to `write` and also
+    /// finds the objects of `read`.
+    pub(super) fn beside(&self, write: Option<&Path>, read: &[&Path]) -> Self {
+        let mut folders = vec![self.path.join("objects")];
+        folders.extend(read.iter().map(|folder| folder.join("objects")));
+        let list = folders
+            .iter()
+            .map(|folder| folder.as_os_str())
+            .collect::<Vec<_>>()
+            .join(":".as_ref());
+        let mut objects = vec![("GIT_ALTERNATE_OBJECT_DIRECTORIES", list)];
+        if let Some(folder) = write {
+            objects.push(("GIT_OBJECT_DIRECTORY", folder.into()));
+        }
+        Self {
+            objects,
+            ..self.clone()
+        }
+    }
+
+    /// A git command on the parallel repository, started in `dir`.
+    pub(super) fn git_from(&self, dir: &Path) -> Command {
+        let mut git = git_in(dir);
+        git.envs(self.objects.iter().cloned())
+            .args(["-c", "core.splitIndex=false", "--git-dir"])
+            .arg(&self.path);
+        git
+    }
+
+    /// A git command on the parallel repository.
+    pub(super) fn git(&self) -> Command {
+        self.git_from(&self.path)
+    }
+
+    /// Make the parallel repository where it is absent, and hold its lock
+    /// until the file drops.
+    pub(super) fn open(&self, format: &str) -> Result<File, Failure> {
+        let info = self.path.join("info");
+        private_folder(&info, true)?;
+        let lock = File::open(&self.path).map_err(|e| Failure::folder(&self.path, &e))?;
+        lock.lock().map_err(|e| Failure::folder(&self.path, &e))?;
+        if !self.path.join("HEAD").exists() || self.tip()?.is_empty() {
+            let file = info.join("attributes");
+            std::fs::write(&file, ATTRIBUTES).map_err(|e| Failure::folder(&file, &e))?;
+            let init = ["init", "-q", "--bare", "--template=", "-b", "saves"];
+            run(self
+                .git()
+                .args(init)
+                .arg(format!("--object-format={format}")))?;
+            let tree = line(self.git().arg("mktree"), b"")?;
+            let about = format!("the saves of {}", self.project.display());
+            let root = line(self.git().args(["commit-tree", &tree, "-m", &about]), b"")?;
+            run(self.git().args(["update-ref", SAVES, &root]))?;
+        }
+        Ok(lock)
+    }
+
+    /// The newest commit of the branch `saves`, or an empty text.
+    pub(super) fn tip(&self) -> Result<String, Failure> {
+        let format = "--format=%(objectname)";
+        line(self.git().args(["for-each-ref", format, SAVES]), b"")
+    }
+
+    /// Add a save after `tip`. This is the last step, so a save that fails
+    /// is in no list.
+    pub(super) fn add(&self, commit: &str, tip: &str) -> Result<(), Failure> {
+        run(self.git().args(["update-ref", SAVES, commit, tip])).map(drop)
+    }
+
+    /// Copy each of `objects` with its history from the git folder `from`,
+    /// and keep it for good.
+    pub(super) fn keep(&self, objects: &BTreeSet<&str>, from: &Path) -> Result<(), Failure> {
+        let refs = ["for-each-ref", "--format=%(refname:lstrip=2)", "refs/keep"];
+        let kept = line(self.git().args(refs), b"")?;
+        let kept: BTreeSet<&str> = kept.lines().collect();
+        let mut absent = String::new();
+        for object in objects.difference(&kept) {
+            let _ = writeln!(absent, "+{object}:refs/keep/{object}");
+        }
+        if absent.is_empty() {
+            return Ok(());
+        }
+        fetch(&mut self.git(), &absent, from)
+    }
+
+    /// Every save, the newest first.
+    pub(super) fn saves(&self) -> Result<Vec<Save>, Failure> {
+        if !self.path.join("HEAD").exists() || self.tip()?.is_empty() {
+            return Ok(Vec::new());
+        }
+        let log = ["log", "--first-parent", "-z", "--no-show-signature"];
+        let format = "--format=%H %T %ct %P";
+        let out = run(self.git().args(log).args([format, SAVES, "--"]))?;
+        Ok(String::from_utf8_lossy(&out)
+            .split('\0')
+            .filter_map(|save| {
+                let mut words = save.split(' ').map(str::to_owned);
+                let (id, tree) = (words.next()?, words.next()?);
+                let time = words.next()?.parse().ok()?;
+                // The first commit of the branch has no parent and is no save.
+                words.next().filter(|before| !before.is_empty())?;
+                Some(Save {
+                    id,
+                    tree,
+                    time,
+                    worktrees: words.collect(),
+                })
+            })
+            .collect())
+    }
+
+    /// Find the save that `id` names.
+    pub(super) fn find(&self, id: &str) -> Result<Save, Failure> {
+        let mut saves = self.saves()?;
+        let none = |message| Failure::new(Kind::NoSuchSave, message);
+        if saves.is_empty() {
+            let message = format!("no save of {}", self.project.display());
+            return Err(none(message).next("`exobrain git-save create` makes one"));
+        }
+        if id == LATEST {
+            return Ok(saves.swap_remove(0));
+        }
+        let long_enough = id.len() >= 4;
+        saves.retain(|save| long_enough && save.id.starts_with(id));
+        match saves.len() {
+            1 => Ok(saves.swap_remove(0)),
+            0 => Err(none(format!("no save has the id {id}"))
+                .next("`exobrain git-save list` prints the ids")),
+            n => Err(none(format!("{n} saves have an id that starts with {id}"))
+                .next("give more digits of the id")),
+        }
+    }
+
+    /// The worktrees of a save, or of several, in the order of `commits`.
+    pub(super) fn saved(&self, commits: &[String]) -> Result<Vec<Saved>, Failure> {
+        if commits.is_empty() {
+            return Ok(Vec::new());
+        }
+        let log = ["log", "--no-walk=unsorted", "-z", "--no-show-signature"];
+        let format = "--format=%H%n%T%n%P%n%B";
+        let out = feed(
+            self.git().args(log).args([format, "--stdin"]),
+            commits.join("\n").as_bytes(),
+        )?;
+        Ok(String::from_utf8_lossy(&out)
+            .split('\0')
+            .filter_map(|record| {
+                let mut parts = record.splitn(4, '\n').map(str::to_owned);
+                Some(Saved {
+                    commit: parts.next()?,
+                    tree: parts.next()?,
+                    head: Some(parts.next()?).filter(|head| !head.is_empty()),
+                    message: parts.next()?,
+                })
+            })
+            .collect())
+    }
+
+    /// The branches and tags (`refs`) or the stash entries (`stashes`) of a
+    /// save.
+    pub(super) fn named(&self, save: &Save, file: &str) -> Result<Vec<Named>, Failure> {
+        let blob = format!("{}:{file}", save.tree);
+        let out = run(self.git().args(["cat-file", "blob", &blob]))?;
+        Ok(String::from_utf8_lossy(&out)
+            .lines()
+            .filter_map(|line| line.split_once(' '))
+            .map(|(object, name)| Named {
+                object: object.to_owned(),
+                name: name.to_owned(),
+            })
+            .collect())
+    }
+
+    /// The files that differ from the tree or commit `from` to `to`.
+    pub(super) fn changes(&self, from: &str, to: &str) -> Result<Vec<Change>, Failure> {
+        let raw = ["diff-tree", "-r", "-z", "--raw", "--no-renames"];
+        run(self.git().args(raw).args([from, to])).map(|out| parse_changes(&out))
+    }
+
+    /// The files of a worktree in a save that differ from its `HEAD`.
+    pub(super) fn work(&self, saved: &Saved) -> Result<Vec<Change>, Failure> {
+        let format = if saved.commit.len() == 64 {
+            "sha256"
+        } else {
+            "sha1"
+        };
+        let from = saved.head.as_deref().unwrap_or_else(|| empty_tree(format));
+        self.changes(from, &saved.commit)
+    }
+}
+
+/// Fetch `wants`, one refspec for each line, from a repository on this
+/// machine. `git` is the command that receives them.
+pub(super) fn fetch(git: &mut Command, wants: &str, from: &Path) -> Result<(), Failure> {
+    git.args(["-c", "protocol.version=2", "fetch", "-q", "--stdin"])
+        .args(["--no-tags", "--no-write-fetch-head", "--no-prune"])
+        .args(["--no-recurse-submodules", "--no-auto-maintenance"])
+        .arg("--update-shallow")
+        .arg(from);
+    feed(git, wants.as_bytes()).map(drop).map_err(|e| {
+        let partial = ["config", "--get-regexp", r"^remote\..*\.promisor$"];
+        if run(git_in(from).args(partial)).is_err() {
+            return e;
+        }
+        let message = "the repository is a partial clone, and some of its objects are absent";
+        Failure::new(Kind::GitFailed, message)
+            .next("`git fetch --refetch --no-filter` gets every object from the remote")
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::{Saved, parse_changes};
+
+    #[test]
+    fn a_change_keeps_its_path_its_state_and_its_object() {
+        let out = b":100644 000000 aa 00 D\0a b\0:000000 160000 00 bb A\0sub\0";
+        let found = parse_changes(out);
+        assert_eq!(found[0].path, Path::new("a b"));
+        assert_eq!((found[0].status, found[0].submodule), (b'D', false));
+        assert_eq!((found[1].status, found[1].submodule), (b'A', true));
+        assert_eq!(found[1].object, "bb");
+        assert_eq!(found.len(), 2);
+    }
+
+    #[test]
+    fn a_trailer_is_read_after_the_first_line() {
+        let saved = Saved {
+            commit: String::new(),
+            tree: String::new(),
+            head: None,
+            message: "Branch: a name\n\nWorktree: /p/a: b\nBranch: x\n".to_owned(),
+        };
+        assert_eq!(saved.path(), "/p/a: b");
+        assert_eq!(saved.trailer("Branch"), Some("x"));
+        assert_eq!(saved.trailer("Head"), None);
+    }
+}

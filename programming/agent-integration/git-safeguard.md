@@ -25,6 +25,8 @@ The safeguard turns each of its own errors into a refusal. It also has its own t
 
 A crash of the hook itself is different: by default, the command then runs. Claude Code has [a setting that blocks it](../../tools/claude-code/hooks-and-command-rules.md#timeout-and-failure). The documentation of Codex [names none](../../tools/codex/hooks-and-command-rules.md#timeout-and-failure).
 
+`exobrain git-save create` is one way to make a save. It exits 2 where the save fails, so `exobrain git-save create && <command>` runs the command only after a complete save.
+
 ## What a save holds
 
 A save holds the changed tracked files, and the untracked files that git does not ignore. It also holds a dropped stash and the tip of a deleted branch.

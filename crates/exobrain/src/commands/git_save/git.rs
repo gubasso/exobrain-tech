@@ -1,0 +1,190 @@
+//! How `git-save` runs git, and how it looks at a file.
+//!
+//! Every git process of a save starts in [`git_in`], so the switches for
+//! hooks, for programs of the configuration, and for the network stand here
+//! once. The switch for filters is [`super::store::ATTRIBUTES`].
+
+use std::ffi::OsString;
+use std::io::Write as _;
+use std::os::unix::ffi::OsStringExt as _;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+use crate::error::{Failure, Kind};
+
+/// Run no hook file, no hook of the configuration for an event that these
+/// commands fire, and no file system monitor.
+const NO_PROGRAMS: [&str; 6] = [
+    "core.hooksPath=/dev/null",
+    "hook.reference-transaction.enabled=false",
+    "hook.post-index-change.enabled=false",
+    "hook.pre-auto-gc.enabled=false",
+    "core.fsmonitor=false",
+    // git starts `git status` in a submodule without this.
+    "diff.ignoreSubmodules=dirty",
+];
+
+/// Reach only a repository on this machine, and fetch no absent object of a
+/// partial clone. `GIT_ALLOW_PROTOCOL` binds each child process too.
+const NO_NETWORK: [(&str, &str); 2] = [("GIT_ALLOW_PROTOCOL", "file"), ("GIT_NO_LAZY_FETCH", "1")];
+
+/// A git command in `dir` that runs no hook and reaches no network.
+pub(super) fn git_in(dir: &Path) -> Command {
+    let mut git = crate::origin::git();
+    git.current_dir(dir)
+        .envs(NO_NETWORK)
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .env("GIT_LITERAL_PATHSPECS", "1")
+        .arg("--no-pager");
+    // With no identity, git asks the network for the name of the host.
+    for role in ["AUTHOR", "COMMITTER"] {
+        git.env(format!("GIT_{role}_NAME"), "exobrain git-save")
+            .env(format!("GIT_{role}_EMAIL"), "git-save@localhost");
+    }
+    for setting in NO_PROGRAMS {
+        git.args(["-c", setting]);
+    }
+    git
+}
+
+/// Run a git command with `input` on its stdin, and return its stdout.
+pub(super) fn feed(git: &mut Command, input: &[u8]) -> Result<Vec<u8>, Failure> {
+    let failed = |reason: &str| Failure::new(Kind::GitFailed, reason.to_owned());
+    let mut child = git
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| failed(&format!("git did not run: {e}")))?;
+    let stdin = child.stdin.take();
+    let output = std::thread::scope(|scope| {
+        // A git that stops early closes its stdin. Its exit code tells why.
+        scope.spawn(move || stdin.map(|mut pipe| pipe.write_all(input)));
+        child.wait_with_output()
+    })
+    .map_err(|e| failed(&format!("git did not run: {e}")))?;
+    if output.status.success() {
+        return Ok(output.stdout);
+    }
+    let reason = String::from_utf8_lossy(&output.stderr);
+    Err(failed(&format!("git failed: {}", reason.trim())))
+}
+
+/// Run a git command, and return its stdout.
+pub(super) fn run(git: &mut Command) -> Result<Vec<u8>, Failure> {
+    feed(git, b"")
+}
+
+/// Run a git command that prints one line, such as an object id.
+pub(super) fn line(git: &mut Command, input: &[u8]) -> Result<String, Failure> {
+    let out = feed(git, input)?;
+    Ok(String::from_utf8_lossy(&out).trim_end().to_owned())
+}
+
+/// The parts of an output that a NUL ends.
+pub(super) fn fields(out: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let mut parts = out.split(|byte| *byte == 0);
+    // What follows the last NUL is no field.
+    parts.next_back();
+    parts
+}
+
+/// A path from the bytes that git prints.
+pub(super) fn path(bytes: &[u8]) -> PathBuf {
+    PathBuf::from(OsString::from_vec(bytes.to_vec()))
+}
+
+/// What stands at a path below a worktree.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Place {
+    /// Nothing, so a file can be written.
+    Absent,
+    /// A file or a link.
+    File,
+    /// Something that a file cannot replace, or a link on the way.
+    Blocked(String),
+}
+
+/// Look at `file` below `top`, and follow no link.
+pub(super) fn place(top: &Path, file: &Path) -> Place {
+    let mut at = top.to_path_buf();
+    let mut parts = file.components().peekable();
+    while let Some(part) = parts.next() {
+        at.push(part);
+        let Ok(found) = std::fs::symlink_metadata(&at) else {
+            return Place::Absent;
+        };
+        let last = parts.peek().is_none();
+        match (last, found.is_dir()) {
+            (true, false) => return Place::File,
+            (true, true) => return Place::Blocked("a folder stands there".to_owned()),
+            (false, true) => {}
+            (false, false) => {
+                let what = if found.is_symlink() { "link" } else { "file" };
+                let below = at.strip_prefix(top).unwrap_or(&at);
+                return Place::Blocked(format!("a {what} stands at {}", below.display()));
+            }
+        }
+    }
+    Place::Absent
+}
+
+/// A folder for temporary files that only the user can read. It goes when
+/// the value drops.
+pub(super) struct Temporary(pub(super) PathBuf);
+
+impl Temporary {
+    pub(super) fn new() -> Result<Self, Failure> {
+        let now = jiff::Timestamp::now().as_nanosecond();
+        let name = format!("exobrain-git-save-{}-{now}", std::process::id());
+        let folder = std::env::temp_dir().join(name);
+        private_folder(&folder, false)?;
+        Ok(Self(folder))
+    }
+}
+
+impl Drop for Temporary {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Make a folder with the mode 0700, its absent parents too with `parents`.
+pub(super) fn private_folder(folder: &Path, parents: bool) -> Result<(), Failure> {
+    use std::os::unix::fs::DirBuilderExt as _;
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .recursive(parents)
+        .create(folder)
+        .map_err(|e| Failure::folder(folder, &e))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::{Place, fields, place};
+
+    #[test]
+    fn the_text_after_the_last_nul_is_no_field() {
+        let parts: Vec<&[u8]> = fields(b"a\0\0b\0").collect();
+        assert_eq!(parts, [&b"a"[..], b"", b"b"]);
+        assert_eq!(fields(b"").count(), 0);
+    }
+
+    #[test]
+    fn a_place_behind_a_link_or_a_file_is_blocked() {
+        let dir = tempfile::tempdir().unwrap();
+        let top = dir.path();
+        std::fs::create_dir(top.join("d")).unwrap();
+        std::fs::write(top.join("d/f"), "").unwrap();
+        std::os::unix::fs::symlink("d", top.join("l")).unwrap();
+        let at = |file: &str| place(top, Path::new(file));
+        assert_eq!(at("d/f"), Place::File);
+        assert_eq!(at("l"), Place::File);
+        assert_eq!(at("x/y"), Place::Absent);
+        for file in ["d", "l/f", "d/f/g"] {
+            assert!(matches!(at(file), Place::Blocked(_)), "{file}");
+        }
+    }
+}

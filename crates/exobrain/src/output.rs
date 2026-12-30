@@ -8,8 +8,13 @@
 use std::fmt::Write as _;
 use std::io::Write as _;
 
+use serde::Serialize;
+
 use crate::commands::store_guard::Report;
-use crate::error::Error;
+use crate::error::{Error, Failure};
+
+/// The version of each object that [`json`] renders.
+const SCHEMA_VERSION: u32 = 1;
 
 /// The rule that a store copy breaks.
 pub const RULE: &str = "project-platform:a-flake-is-read-from-its-git-tree";
@@ -28,6 +33,11 @@ pub fn result(text: &str) {
     to_stdout(text);
 }
 
+/// Write the output of another program to stdout as it stands.
+pub fn bytes(output: &[u8]) {
+    let _ = std::io::stdout().lock().write_all(output);
+}
+
 /// Write one line to stderr.
 pub fn note(line: &str) {
     let _ = writeln!(std::io::stderr(), "{line}");
@@ -36,6 +46,27 @@ pub fn note(line: &str) {
 /// Render a failure on stderr.
 pub fn error(error: &Error) {
     note(&format!("exobrain: {error}"));
+}
+
+/// Render `body` as one JSON object with `schema_version` as its first key.
+pub(crate) fn json(body: impl Serialize) -> String {
+    #[derive(Serialize)]
+    struct Versioned<T> {
+        schema_version: u32,
+        #[serde(flatten)]
+        body: T,
+    }
+    let object = Versioned {
+        schema_version: SCHEMA_VERSION,
+        body,
+    };
+    let text = serde_json::to_string_pretty(&object).unwrap_or_default();
+    format!("{text}\n")
+}
+
+/// Render a failure on stderr as one JSON object.
+pub fn error_object(failure: &Failure) {
+    note(json(failure).trim_end());
 }
 
 /// A size in decimal megabytes, one decimal.
