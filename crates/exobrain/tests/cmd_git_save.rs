@@ -543,6 +543,30 @@ fn git_save_same_state_is_saved_once() {
     assert_eq!(scratch.ids(&repo).len(), 2);
 }
 
+/// VERIFIES git-save:same-state-is-saved-once
+#[test]
+#[ignore = "proves that an old save of the present state does not stand for a new one; needs the limit of one day in create"]
+fn git_save_same_state_is_saved_once_a_day() {
+    let scratch = Scratch::new();
+    let repo = scratch.full_repo("foo");
+    scratch.create(&repo);
+    let old = scratch.dated(&repo, &[2]).remove(0);
+    let new = scratch.json(&repo, &["create"]);
+    assert_eq!(new["created"], true);
+    let id = text(&new["id"]);
+    assert_eq!(scratch.ids(&repo), [id.clone(), old.clone()]);
+    let commits = |id: &str| {
+        let view = scratch.json(&repo, &["view", id]);
+        each(&view["worktrees"], "commit")
+    };
+    assert_eq!(commits(&id), commits(&old));
+
+    // A save of some minutes stands for the present state.
+    scratch.dated(&repo, &[2, 0]);
+    assert_eq!(scratch.json(&repo, &["create"])["created"], false);
+    assert_eq!(scratch.ids(&repo).len(), 2);
+}
+
 /// VERIFIES git-save:no-save-is-deleted
 #[test]
 fn git_save_no_save_is_deleted() {
@@ -566,6 +590,15 @@ fn git_save_no_save_is_deleted() {
     for word in ["grow", "exobrain git-save path"] {
         assert!(help.contains(word), "{word}: {help}");
     }
+}
+
+/// VERIFIES git-save:no-save-is-deleted
+#[test]
+#[ignore = "proves that the help names the one command that deletes saves; needs prune of git-save"]
+fn git_save_no_save_is_deleted_and_the_help_names_prune() {
+    let scratch = Scratch::new();
+    let help = stdout_of(&scratch.exits(0, &scratch.root(), &["--help"]));
+    assert!(help.contains("exobrain git-save prune"), "{help}");
 }
 
 /// VERIFIES git-save:a-save-can-be-read

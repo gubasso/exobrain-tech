@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::time::SystemTime;
 
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -56,6 +57,7 @@ impl Scratch {
             .env("PATH", self.root().join("path"))
             .env("HOME", self.root().join("home"))
             .env("XDG_STATE_HOME", self.state())
+            .env("XDG_CONFIG_HOME", self.root().join("config"))
             .current_dir(dir);
         command
     }
@@ -143,6 +145,48 @@ impl Scratch {
             .iter()
             .map(|s| text(&s["id"]))
             .collect()
+    }
+
+    /// Give the saves of the project in `dir` these ages in days, the oldest
+    /// first. Return the new ids, the newest first.
+    #[track_caller]
+    pub fn dated(&self, dir: &Path, days: &[u64]) -> Vec<String> {
+        let store = self.parallel(dir);
+        let old = self.ids(dir);
+        assert_eq!(old.len(), days.len());
+        let show = |format: &str, id: &str| {
+            let out = self.git(&store, &["log", "-1", format, id]);
+            out.trim().to_owned()
+        };
+        let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+        let now = now.unwrap().as_secs();
+        let mut ids: Vec<String> = Vec::new();
+        for (id, days) in old.iter().rev().zip(days) {
+            let parents = show("--format=%P", id);
+            let mut parents: Vec<&str> = parents.split(' ').collect();
+            if let Some(before) = ids.last() {
+                parents[0] = before;
+            }
+            let tree = show("--format=%T", id);
+            let mut args = vec!["commit-tree", &tree, "-m", "save"];
+            for parent in parents {
+                args.extend(["-p", parent]);
+            }
+            let mut commit = self.command(&self.root().join("path/git"), &store);
+            // One minute more, so the clock of the test never decides.
+            let date = format!("@{} +0000", now - days * 86_400 - 60);
+            commit.env("GIT_COMMITTER_DATE", date).args(args);
+            let out = commit.output().unwrap();
+            assert!(out.status.success(), "{out:?}");
+            ids.push(stdout_of(&out).trim().to_owned());
+        }
+        self.git(
+            &store,
+            &["update-ref", "refs/heads/saves", ids.last().unwrap()],
+        );
+        ids.reverse();
+        assert_eq!(self.ids(dir), ids);
+        ids
     }
 
     /// The parallel repository of the project in `dir`.
