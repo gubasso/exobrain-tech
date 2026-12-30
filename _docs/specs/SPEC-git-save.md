@@ -6,6 +6,7 @@
 - [Requirements](#requirements)
   - [`git-save:create-saves-all-work` — create saves all work that git would track](#git-savecreate-saves-all-work--create-saves-all-work-that-git-would-track)
     - [Scenario: Another worktree holds work](#scenario-another-worktree-holds-work)
+    - [Scenario: The git folder lies elsewhere](#scenario-the-git-folder-lies-elsewhere)
   - [`git-save:saves-live-outside-the-repository` — The saves live outside the repository](#git-savesaves-live-outside-the-repository--the-saves-live-outside-the-repository)
     - [Scenario: The repository is gone](#scenario-the-repository-is-gone)
     - [Scenario: Two projects have one name](#scenario-two-projects-have-one-name)
@@ -55,11 +56,19 @@ A save holds these parts:
 
 It covers each worktree of the repository, and no option leaves a part out. A changed or new file is stored whole, and an unchanged one as git holds it. Two calls at the same time each end with a complete save.
 
+Where git gives no list of the right folders, such as in a submodule or beside a separate git folder, the main checkout is the top folder that git names for the current worktree. In a bare repository with linked worktrees, the bare folder takes the place of the main checkout and holds no files. A call that cannot find the main checkout is an error, because the saves belong to that folder. A linked worktree whose folder is gone holds no files, so `create` leaves it out and names it on stderr.
+
 #### Scenario: Another worktree holds work
 
 - GIVEN a repository with a changed file, a new file, a stash entry, a branch that is not merged, and a tag, and a linked worktree with its own changed file and new file
 - WHEN a user runs `exobrain git-save create` in the main checkout
 - THEN one save holds all of it, the files of the linked worktree included
+
+#### Scenario: The git folder lies elsewhere
+
+- GIVEN a repository made with `git init --separate-git-dir`, or a submodule, with a changed file
+- WHEN a user runs `exobrain git-save create` in it
+- THEN the save holds the files of that checkout, and none of the git folder
 
 Verify: `cargo nextest run -E 'test(git_save_create_saves_all_work)'`
 
@@ -67,7 +76,7 @@ Verify: `cargo nextest run -E 'test(git_save_create_saves_all_work)'`
 
 The program MUST keep the saves of a repository in one bare git repository at `${XDG_STATE_HOME:-$HOME/.local/state}/exobrain/git-save/<name>-<id>.git`, with its own copy of each object.
 
-`<name>` is the name of the project folder, which is the folder of the main checkout. `<id>` is the first twelve hexadecimal digits of the SHA-256 of its real path. All worktrees of a project therefore share one parallel repository, and two projects with one name do not. Whoever runs the command needs write access to that folder.
+`<name>` is the name of the project folder, which is the folder of the main checkout. Where a bare folder has a name with a dot first, such as `project/.bare`, `<name>` is the name of the folder above it. `<id>` is the first twelve hexadecimal digits of the SHA-256 of its real path. All worktrees of a project therefore share one parallel repository, and two projects with one name do not. Whoever runs the command needs write access to that folder. Only the user can read the folder `git-save/`: the program makes it with the mode 0700, and leaves a folder that exists as it is.
 
 The first `create` makes the parallel repository and copies the history of the project into it. Each later one copies only what is new. It is a plain git repository, so each git command can read it. A save survives `git gc` in the project and the loss of its `.git`.
 
@@ -98,7 +107,7 @@ These limits bind each restore:
 - It replaces no branch and no tag that names another commit.
 - It replaces no file that the save before the restore does not hold. A file that is absent comes back.
 
-It leaves out each part that a limit stops, names it with the reason on stderr, and restores the rest. If the save before the restore fails, it writes nothing. `--dry-run` shows what the restore will write and what it will leave out. It writes nothing and makes no save.
+It leaves out each part that a limit stops, names it with the reason, and restores the rest. The names go to stderr, or into the object with `--json`. If the save before the restore fails, it writes nothing. `--dry-run` shows what the restore will write and what it will leave out. It writes nothing and makes no save.
 
 #### Scenario: The file has newer work
 
@@ -132,7 +141,7 @@ Verify: `cargo nextest run -E 'test(git_save_restore_destroys_nothing)'`
 | `restore <id> --branch <name>` | The branch, at the commit of the save                              |
 | `restore <id> --tag <name>`    | The tag, at the object of the save                                 |
 
-A main checkout gets the files of the main checkout. A linked worktree gets the files of the worktree that was at its path, so a removed worktree gets its files after `git worktree add` at the same path. A part that already has the state of the save stays as it is. The staged versions stay as they are too.
+A main checkout gets the files of the main checkout. A linked worktree gets the files of the worktree that was at its path, so a removed worktree gets its files after `git worktree add` at the same path. A stash entry, a branch, or a tag comes back also into a new repository after the project is gone. A part that already has the state of the save stays as it is. The staged versions stay as they are too.
 
 #### Scenario: Each way to lose work
 
@@ -155,6 +164,8 @@ Each command of `git-save` MUST exit with one of these codes:
 - 0 for success, also where `diff` finds a difference and where `list` finds no save
 - 1 where `restore` left something out
 - 2 for an error, a failed save included
+
+These are the codes of each verb of `exobrain`, so `git-save` takes them and not the codes of `sysexits`.
 
 A failed `create` prints no id, names the cause on stderr, and adds no save to the list. So the command after `&&` runs only after a complete save. An id, a path, a stash entry, a branch, or a tag that the save does not hold is an error, and the restore then writes nothing. With `--dry-run`, the code is the one of the real restore.
 
@@ -200,10 +211,14 @@ The program MUST answer each of these questions with one command that changes no
 
 | Command                 | What it prints                                                                                             |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `list`                  | Each save of the repository, the newest first                                                              |
+| `list`                  | The saves of the repository, the newest first                                                              |
 | `view <id>`             | The worktrees with each file that differs from their commit, the stash entries, the branches, and the tags |
 | `diff <id> [<path>...]` | The patch from the save to the present files of the current worktree, new files included                   |
 | `path`                  | The folder of the parallel repository, also before the first save                                          |
+
+`list` prints at most 50 saves, and `--limit <n>` changes that number. Where it cuts the list, the text gives the total and names the option. The limit cuts only this output: each command takes the id of every save.
+
+The id is the hash of a commit in the parallel repository. The text prints its first 12 digits, and `--json` prints all of it. Each command takes any prefix of at least 4 digits that names one save.
 
 The word `latest` stands for the newest save in place of an id. `restore latest` means the newest save before the one that the restore itself makes.
 
@@ -262,17 +277,20 @@ The human text of `create` and `list` names the next command. The objects hold t
 | Command   | Keys                                                                               |
 | --------- | ---------------------------------------------------------------------------------- |
 | `create`  | `id`, and `created`, which is `false` where the newest save already held the state |
-| `list`    | `saves`, with `id`, `time`, and `worktrees` for each save                          |
+| `list`    | `total`, and `saves`, with `id`, `time`, and `worktrees` for each save             |
 | `view`    | `id`, `time`, `worktrees`, `stashes`, `branches`, and `tags`                       |
 | `diff`    | `id`, and `files`                                                                  |
 | `restore` | `id`, `saved`, `dry_run`, `restored`, and `left_out`                               |
 | `path`    | `path`                                                                             |
 
+- `total` is the number of all saves, also where `--limit` cuts the list.
 - `time` is an RFC 3339 timestamp in UTC.
 - An entry of `worktrees` holds `path`, `branch`, `head`, and `commit`, the commit of the save in the parallel repository. `branch` and `head` can be `null`. In `view`, it also holds `files`.
 - An entry of `files` holds `path` and `state`, which is `changed`, `new`, or `deleted`.
 - An entry of `stashes` holds `number`, `message`, and `commit`. An entry of `branches` or `tags` holds `name` and `commit`.
 - `saved` is the id of the save before the restore, and `null` with `--dry-run`. `restored` holds the names of the parts, and an entry of `left_out` holds `name` and `reason`.
+
+With `--json`, an error is one object on stderr, and stdout stays empty. It holds `schema_version`, `kind`, `message`, and `next_step`, which is `null` where no next step is known. Without `--json`, the message and the next step are text. A `kind` never changes its meaning. The kinds are `BadUsage`, `NotARepository`, `NoMainCheckout`, `NoSuchSave`, `NotInSave`, `StateFolder`, and `GitFailed`, which also stands for a git that does not run.
 
 #### Scenario: A script saves and restores
 
@@ -289,6 +307,9 @@ The help of `exobrain git-save create` MUST name each kind of work that no save 
 - an ignored file
 - work inside a submodule or another nested repository
 - a staged version that differs from the file
+- the content that Git LFS or git-annex keeps outside the commits, for a file with no change
+
+The last kind comes back as the pointer or the link that git holds. The help also says that a partial clone needs all its objects before a save, because a save uses no network. The help of `git-save` and of each of its commands gives an example, the exit codes, and its limits.
 
 #### Scenario: A user relies on a save before git clean -fdx
 
