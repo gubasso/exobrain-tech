@@ -155,6 +155,8 @@ Test calls `os.environ[...] = ...`, `os.chdir(...)`, `std::env::set_var(...)` ou
 
 **Fix:** inject a `Clock` via `AppContext`; advance it in the test. Or use the framework's fake-clock primitive.
 
+**Exception:** a test that runs the finished program can wait for real time when it proves a time limit that a spec promises. It runs at the push stage.
+
 **Principle:** `09-testing-and-quality/testing-strategy.md:#anti-patterns`.
 
 ### TR-014 — Implicit collaborator

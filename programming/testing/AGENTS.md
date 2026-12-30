@@ -55,7 +55,7 @@ Testing principles, anti-pattern catalog, per-language tool matrix, and output t
 ### Anti-Pattern Catalog (by severity)
 
 - **Critical** (TR-001-005): Third-party library testing.
-- **High** (TR-010-019): Shared tempdir, global env mutation, mocking filesystem, sleep in tests, implicit collaborator, brittle exact-match, snapshot abuse, untested `--help`, monolithic integration, no isolation primitive.
+- **High** (TR-010-019): Shared tempdir, global env mutation, mocking filesystem, sleep in tests (except to prove a time limit that a spec promises, at the push stage), implicit collaborator, brittle exact-match, snapshot abuse, untested `--help`, monolithic integration, no isolation primitive.
 - **Info** (TR-020-024): Over-DRY scenarios, implementation-named tests, missing golden/error/edge classify, coverage-chasing, empty docstrings.
 - **Wrapper-specific** (TR-030-032): Subprocess mock as only subject, missing signal/exit-code matrix, untested `--` sentinel.
 - **LLM-era** (TR-040-042): Alphabetical-method order, mock-everything, coverage without mutation kill.

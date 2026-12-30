@@ -81,7 +81,7 @@ Coverage is a floor against accidental regressions, not a goal. **Pair coverage 
 - Mocking the filesystem.
 - Mocking your own pure functions.
 - Letting `--help` text drift untested.
-- Sleeping in tests.
+- Sleeping in tests. One exception: a test that runs the finished program can wait for real time when it proves a time limit that a spec promises. It runs at the push stage.
 - Over-DRY scenarios.
 - Asserting on third-party library symbols.
 - Mock-only assertions.

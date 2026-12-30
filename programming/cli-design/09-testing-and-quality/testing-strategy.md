@@ -590,7 +590,7 @@ General:
 - **Mocking your own pure functions.** Test them directly.
 - **Letting `--help` text drift untested.** Test what a spec promises of it, such as each command and flag.
 - **Skipping the integration test for "trivial" subcommands.** Trivial today, regression source tomorrow.
-- **Sleeping in tests.** Use the abstracted `Clock` instead.
+- **Sleeping in tests.** Use the abstracted `Clock` instead. One exception: a test that runs the finished program can wait for real time when it proves a time limit that a spec promises. It runs at the push stage.
 - **Over-DRY scenarios.** If a reader has to follow three helpers to learn what one test asserts, you've optimized for the wrong axis — see [DRY vs DAMP](#dry-vs-damp-in-tests).
 
 LLM-era specific (the failure modes AI agents fall into most often):
