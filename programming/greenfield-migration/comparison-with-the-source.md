@@ -37,7 +37,7 @@ A repair can open a new problem. A session that wrote neither the finding nor th
 
 ## The verdict
 
-The auditor gives one verdict for each file of the bundle, and names each open rule ID: a rule with a finding or a question that nobody settled. The build can go on with the closed rules, and a slice with an open rule waits. The runner gives the build side the full list of open rule IDs with each copy of the specs. A gap in words goes into a list in `source-comparison.md`, with the slice that is its deadline, and starts no new audit.
+The auditor gives one verdict for each file of the bundle, and names each open rule ID: a rule with a finding or a question that nobody settled. The build can go on with the closed rules, and a slice with an open rule waits. The runner gives the build side the full list of open rule IDs with each copy of the specs. In a gap in words, the behavior is decided and matches the source, and only the text of the rule is unclear or incomplete. It goes into a list in `source-comparison.md`, with the slice that is its deadline, and starts no new audit. A missing or different behavior is always a finding.
 
 ## Worked scenario
 
