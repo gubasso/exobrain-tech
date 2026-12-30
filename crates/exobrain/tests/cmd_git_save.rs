@@ -10,7 +10,7 @@ mod support;
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
-use std::os::unix::fs::{MetadataExt as _, symlink};
+use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _, symlink};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -225,6 +225,15 @@ fn states(files: &Value) -> BTreeSet<String> {
         .collect()
 }
 
+/// The first twelve digits of the SHA-256 of a path.
+fn twelve_digits(path: &Path) -> String {
+    let digest = Sha256::digest(path.to_str().unwrap());
+    digest[..6].iter().fold(String::new(), |mut text, byte| {
+        write!(text, "{byte:02x}").unwrap();
+        text
+    })
+}
+
 fn set<const N: usize>(entries: [&str; N]) -> BTreeSet<String> {
     entries.map(str::to_owned).into()
 }
@@ -244,7 +253,8 @@ fn git_save_create_saves_all_work() {
     let printed = stdout_of(&scratch.exits(0, &repo, &["create"]));
     let ids = scratch.ids(&repo);
     assert_eq!(ids.len(), 1);
-    assert!(printed.contains(&ids[0]), "{printed}");
+    assert!(printed.contains(&ids[0][..12]), "{printed}");
+    assert!(!printed.contains(&ids[0]), "{printed}");
 
     let view = scratch.json(&repo, &["view", &ids[0]]);
     assert_eq!(items(&view["worktrees"]).len(), 2, "{view}");
@@ -310,6 +320,93 @@ fn git_save_create_saves_all_work() {
     }
 }
 
+/// VERIFIES git-save:create-saves-all-work
+#[test]
+#[ignore = "proves that a save holds the files of the checkout where the git folder lies elsewhere; needs create, view, and path of git-save"]
+fn git_save_create_saves_all_work_with_a_separate_git_folder() {
+    let scratch = Scratch::new();
+    let repo = scratch.root().join("foo");
+    let folder = scratch.root().join("foo.git");
+    write(&repo.join("README.md"), "first\n");
+    let init = ["init", "-q", "-b", "main", "--separate-git-dir"];
+    scratch.git(&repo, &[&init[..], &[folder.to_str().unwrap()]].concat());
+    scratch.git(&repo, &["add", "."]);
+    scratch.git(&repo, &["commit", "-q", "-m", "start here"]);
+    write(&repo.join("README.md"), "changed\n");
+    assert_only_readme_changed(&scratch, &repo);
+
+    // From a linked worktree, git does not name the main checkout.
+    scratch.git(&repo, &["worktree", "add", "-q", "../fix", "-b", "fix"]);
+    let linked = scratch.root().join("fix");
+    let out = scratch.exits(2, &linked, &["create"]);
+    assert!(stderr_of(&out).contains("main checkout"), "{out:?}");
+}
+
+/// VERIFIES git-save:create-saves-all-work
+#[test]
+#[ignore = "proves that a save made in a submodule holds the files of the submodule; needs create, view, and path of git-save"]
+fn git_save_create_saves_all_work_in_a_submodule() {
+    let scratch = Scratch::new();
+    scratch.repo("source");
+    let repo = scratch.repo("foo");
+    let allow = ["-c", "protocol.file.allow=always"];
+    let add = ["submodule", "--quiet", "add", "../source", "sub"];
+    scratch.git(&repo, &[&allow[..], &add].concat());
+    let sub = repo.join("sub");
+    write(&sub.join("README.md"), "changed\n");
+    assert_only_readme_changed(&scratch, &sub);
+}
+
+/// VERIFIES git-save:create-saves-all-work
+#[test]
+#[ignore = "proves that the worktrees of a bare repository get one save, named after the project folder; needs create, view, path, and restore of git-save"]
+fn git_save_create_saves_all_work_beside_a_bare_folder() {
+    let scratch = Scratch::new();
+    let source = scratch.repo("source");
+    let project = scratch.root().join("project");
+    std::fs::create_dir(&project).unwrap();
+    let clone = ["clone", "-q", "--bare", source.to_str().unwrap(), ".bare"];
+    scratch.git(&project, &clone);
+    let bare = project.join(".bare");
+    scratch.git(&bare, &["worktree", "add", "-q", "../main", "main"]);
+    let linked = project.join("main");
+    write(&linked.join("README.md"), "changed\n");
+    assert_only_readme_changed(&scratch, &linked);
+
+    let parallel = scratch.parallel(&linked);
+    let name = parallel.file_name().unwrap().to_str().unwrap();
+    assert_eq!(name, format!("project-{}.git", twelve_digits(&bare)));
+    scratch.git(&linked, &["reset", "-q", "--hard"]);
+    scratch.exits(0, &linked, &["restore", "latest"]);
+    assert_eq!(read(linked.join("README.md")), "changed\n");
+}
+
+/// Make a save in `dir`, and require that it holds one worktree with one
+/// changed file.
+#[track_caller]
+fn assert_only_readme_changed(scratch: &Scratch, dir: &Path) {
+    let id = scratch.create(dir);
+    let view = scratch.json(dir, &["view", &id]);
+    assert_eq!(items(&view["worktrees"]).len(), 1, "{view}");
+    let files = &worktree(&view, dir)["files"];
+    assert_eq!(states(files), set(["changed README.md"]));
+    assert_eq!(scratch.saved_file(dir, &id, "README.md"), "changed\n");
+}
+
+/// VERIFIES git-save:create-saves-all-work
+#[test]
+#[ignore = "proves that a worktree whose folder is gone stops no save; needs create and view of git-save"]
+fn git_save_create_saves_all_work_without_an_absent_worktree() {
+    let scratch = Scratch::new();
+    let repo = scratch.full_repo("foo");
+    scratch.git(&repo, &["worktree", "add", "-q", "../gone", "-b", "gone"]);
+    std::fs::remove_dir_all(scratch.root().join("gone")).unwrap();
+    let out = scratch.exits(0, &repo, &["create"]);
+    assert!(stderr_of(&out).contains("gone"), "{out:?}");
+    let view = scratch.json(&repo, &["view", "latest"]);
+    assert_eq!(each(&view["worktrees"], "path").len(), 1, "{view}");
+}
+
 /// VERIFIES git-save:saves-live-outside-the-repository
 #[test]
 #[ignore = "proves that a save lives in its own bare repository, changes nothing in the project, and survives its loss; needs create, list, path, and restore of git-save"]
@@ -328,16 +425,13 @@ fn git_save_saves_live_outside_the_repository() {
     assert_eq!(scratch.ids(&repo), [id.as_str()]);
     assert_eq!(scratch.ids(&other), [of_other.as_str()]);
 
-    let digest = Sha256::digest(repo.to_str().unwrap());
-    let mut folder = String::from("exobrain/git-save/foo-");
-    for byte in &digest[..6] {
-        write!(folder, "{byte:02x}").unwrap();
-    }
-    folder.push_str(".git");
+    let folder = format!("exobrain/git-save/foo-{}.git", twelve_digits(&repo));
     let parallel = scratch.state().join(folder);
     assert_eq!(scratch.parallel(&repo), parallel);
     let bare = ["rev-parse", "--is-bare-repository"];
     assert_eq!(scratch.git(&parallel, &bare), "true\n");
+    let saves = std::fs::metadata(parallel.parent().unwrap()).unwrap();
+    assert_eq!(saves.permissions().mode() & 0o777, 0o700);
     scratch.git(&repo, &["worktree", "add", "-q", "../foo@fix", "-b", "fix"]);
     let linked = scratch.root().join("a/foo@fix");
     assert_eq!(scratch.parallel(&linked), parallel);
@@ -507,6 +601,30 @@ fn git_save_restore_gives_work_back() {
     assert_eq!(read(linked.join("README.md")), "first\n");
 }
 
+/// VERIFIES git-save:restore-gives-work-back
+#[test]
+#[ignore = "proves that a stash entry, a branch, and a tag come back into a new repository after the project is gone; needs create, path, and restore of git-save"]
+fn git_save_restore_gives_work_back_to_a_new_repository() {
+    let scratch = Scratch::new();
+    let repo = scratch.full_repo("foo");
+    let object = |name: &str| scratch.git(&repo, &["rev-parse", name]);
+    let names = ["stash@{0}", "refs/heads/other", "refs/tags/v1"];
+    let before = names.map(object);
+    let id = scratch.create(&repo);
+    std::fs::remove_dir_all(&repo).unwrap();
+    let parallel = scratch.parallel(&scratch.repo("foo"));
+    scratch.git(&parallel, &["reflog", "expire", "--expire=now", "--all"]);
+    scratch.git(&parallel, &["gc", "-q", "--prune=now"]);
+
+    for part in [["--stash", "0"], ["--branch", "other"], ["--tag", "v1"]] {
+        scratch.exits(0, &repo, &[&["restore", &id], &part[..]].concat());
+    }
+    assert_eq!(names.map(object), before);
+    scratch.git(&repo, &["fsck", "--full"]);
+    let entry = scratch.git(&repo, &["stash", "show", "-p", "stash@{0}"]);
+    assert!(entry.contains("+in the stash"), "{entry}");
+}
+
 /// VERIFIES git-save:exit-codes
 #[test]
 #[ignore = "proves the exit codes 0, 1, and 2, and that a failed save names its cause; needs create, list, diff, and restore of git-save"]
@@ -615,7 +733,7 @@ fn git_save_a_save_can_be_read() {
     let before = scratch.project_state(&repo);
 
     let list = stdout_of(&scratch.exits(0, &repo, &["list"]));
-    let at = |id: &str| list.find(id).unwrap();
+    let at = |id: &str| list.find(&id[..12]).unwrap();
     assert!(at(&two) < at(&one), "{list}");
     assert_eq!(text(&scratch.json(&repo, &["view", "latest"])["id"]), two);
     let view = stdout_of(&scratch.exits(0, &repo, &["view", &one]));
@@ -639,6 +757,39 @@ fn git_save_a_save_can_be_read() {
 
     scratch.exits(0, &repo, &["restore", "latest"]);
     assert_eq!(read(&readme), "two\n");
+}
+
+/// VERIFIES git-save:a-save-can-be-read
+#[test]
+#[ignore = "proves that the limit cuts only the list, and that a call takes each form of an id; needs create, list, view, diff, and restore of git-save"]
+fn git_save_a_save_can_be_read_beyond_the_limit_of_the_list() {
+    let scratch = Scratch::new();
+    let repo = scratch.repo("foo");
+    let readme = repo.join("README.md");
+    let ids = ["one\n", "two\n", "three\n"].map(|content| {
+        write(&readme, content);
+        scratch.create(&repo)
+    });
+    let [oldest, _, newest] = &ids;
+
+    let cut = scratch.json(&repo, &["list", "--limit", "1"]);
+    assert_eq!(each(&cut["saves"], "id"), set([newest]));
+    assert_eq!(cut["total"], 3);
+    let printed = stdout_of(&scratch.exits(0, &repo, &["list", "--limit", "1"]));
+    for word in [&newest[..12], "3", "--limit"] {
+        assert!(printed.contains(word), "{word}: {printed}");
+    }
+    let whole = stdout_of(&scratch.exits(0, &repo, &["list"]));
+    assert!(!whole.contains("--limit"), "{whole}");
+
+    for form in [&oldest[..12], &oldest[..20], oldest] {
+        let view = scratch.json(&repo, &["view", form]);
+        assert_eq!(text(&view["id"]), *oldest);
+    }
+    let diff = scratch.exits(0, &repo, &["diff", &oldest[..12]]);
+    assert!(stdout_of(&diff).contains("\n-one\n+three\n"), "{diff:?}");
+    scratch.exits(0, &repo, &["restore", &oldest[..12]]);
+    assert_eq!(read(&readme), "one\n");
 }
 
 /// VERIFIES git-save:the-message-describes-the-save
@@ -754,7 +905,7 @@ fn git_save_output_serves_a_person_and_a_program() {
     let mut objects = Vec::new();
     for (args, expected) in [
         (&["create"][..], &["id", "created"][..]),
-        (&["list"], &["saves"]),
+        (&["list"], &["total", "saves"]),
         (&["view", "latest"], &view),
         (&["path"], &["path"]),
         (&["restore", "latest", "--dry-run"], &restore),
@@ -806,6 +957,54 @@ fn git_save_output_serves_a_person_and_a_program() {
     assert_eq!(text(&left["name"]), "other");
 }
 
+/// VERIFIES git-save:output-serves-a-person-and-a-program
+#[test]
+#[ignore = "proves the object of an error on stderr, and its next step in the text; needs create, view, and restore of git-save"]
+fn git_save_output_serves_a_person_and_a_program_on_an_error() {
+    let scratch = Scratch::new();
+    let repo = scratch.repo("foo");
+    let empty = scratch.root().join("empty");
+    std::fs::create_dir(&empty).unwrap();
+    let none = scratch.exits(2, &repo, &["view", "latest"]);
+    assert!(
+        stderr_of(&none).contains("exobrain git-save create"),
+        "{none:?}"
+    );
+    let id = scratch.create(&repo);
+
+    for (dir, args, kind) in [
+        (&repo, &["view", "no-such-save"][..], "NoSuchSave"),
+        (&repo, &["restore", &id, "absent.txt"], "NotInSave"),
+        (&repo, &["restore", &id, "--no-such-option"], "BadUsage"),
+        (&empty, &["create"], "NotARepository"),
+    ] {
+        let out = scratch.exits(2, dir, &[args, &["--json"]].concat());
+        assert_eq!(stdout_of(&out), "", "{args:?}");
+        let object: Value = serde_json::from_slice(&out.stderr).unwrap();
+        let documented = ["schema_version", "kind", "message", "next_step"];
+        assert_eq!(keys(&object), documented.into(), "{args:?}");
+        assert_eq!(object["schema_version"], 1);
+        assert_eq!(object["kind"], kind, "{object}");
+    }
+}
+
+/// VERIFIES git-save:help-states-the-limits
+#[test]
+#[ignore = "proves that each help page holds an example, the exit codes, and the limits; needs the help of each command of git-save"]
+fn git_save_help_states_the_limits_on_each_page() {
+    let scratch = Scratch::new();
+    let dir = scratch.root();
+    let pages = ["", "create", "list", "view", "diff", "restore", "path"];
+    for page in pages {
+        let args = [page, "--help"];
+        let args = if page.is_empty() { &args[1..] } else { &args };
+        let help = stdout_of(&scratch.exits(0, &dir, args));
+        for part in ["Example:", "Exit codes:", "Limits:", "exobrain git-save"] {
+            assert!(help.contains(part), "{page}: {part}: {help}");
+        }
+    }
+}
+
 /// VERIFIES git-save:help-states-the-limits
 #[test]
 #[ignore = "proves that the help names what no save holds, and that a save leaves it out; needs create and view of git-save"]
@@ -813,7 +1012,16 @@ fn git_save_help_states_the_limits() {
     let scratch = Scratch::new();
     let repo = scratch.repo("foo");
     let help = stdout_of(&scratch.exits(0, &repo, &["create", "--help"]));
-    for word in ["ignored", "submodule", "nested", "staged"] {
+    for word in [
+        "ignored",
+        "submodule",
+        "nested",
+        "staged",
+        "LFS",
+        "partial clone",
+        "bare",
+        "is gone",
+    ] {
         assert!(help.contains(word), "{word}: {help}");
     }
 
