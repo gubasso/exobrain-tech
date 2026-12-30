@@ -6,7 +6,7 @@
 //! and `stashes` with the stash entries. `refs/keep/<object>` keeps each
 //! object that a save names, so `git gc` removes none.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::fs::File;
@@ -61,6 +61,7 @@ pub(super) struct Save {
 }
 
 /// The files of one worktree in a save.
+#[derive(Clone)]
 pub(super) struct Saved {
     /// The commit in the parallel repository.
     pub commit: String,
@@ -325,7 +326,8 @@ impl Store {
         }
     }
 
-    /// The worktrees of a save, or of several, in the order of `commits`.
+    /// The worktrees of a save, or of several: one for each of `commits`, in
+    /// that order. Two saves with the same files share one commit.
     pub(super) fn saved(&self, commits: &[String]) -> Result<Vec<Saved>, Failure> {
         if commits.is_empty() {
             return Ok(Vec::new());
@@ -336,17 +338,25 @@ impl Store {
             self.git().args(log).args([format, "--stdin"]),
             commits.join("\n").as_bytes(),
         )?;
-        Ok(String::from_utf8_lossy(&out)
+        let out = String::from_utf8_lossy(&out);
+        // git prints a commit once, however often the input names it.
+        let found: BTreeMap<&str, Saved> = out
             .split('\0')
             .filter_map(|record| {
-                let mut parts = record.splitn(4, '\n').map(str::to_owned);
-                Some(Saved {
-                    commit: parts.next()?,
-                    tree: parts.next()?,
-                    head: Some(parts.next()?).filter(|head| !head.is_empty()),
-                    message: parts.next()?,
-                })
+                let mut parts = record.splitn(4, '\n');
+                let commit = parts.next()?;
+                let saved = Saved {
+                    commit: commit.to_owned(),
+                    tree: parts.next()?.to_owned(),
+                    head: Some(parts.next()?.to_owned()).filter(|head| !head.is_empty()),
+                    message: parts.next()?.to_owned(),
+                };
+                Some((commit, saved))
             })
+            .collect();
+        let each = commits.iter();
+        Ok(each
+            .filter_map(|commit| found.get(commit.as_str()).cloned())
             .collect())
     }
 

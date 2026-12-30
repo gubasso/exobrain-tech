@@ -648,6 +648,47 @@ fn git_save_a_save_can_be_read_beyond_the_limit_of_the_list() {
 
 /// VERIFIES git-save:a-save-can-be-read
 #[test]
+fn git_save_a_save_can_be_read_beside_one_with_the_same_files() {
+    let scratch = Scratch::new();
+    let repo = scratch.repo("foo");
+    write(&repo.join("new.txt"), "new\n");
+    let oldest = scratch.create(&repo);
+    std::fs::remove_file(repo.join("new.txt")).unwrap();
+    write(&repo.join("README.md"), "changed\n");
+    let middle = scratch.create(&repo);
+    // The files stay as they are, so both saves share one worktree commit.
+    scratch.git(&repo, &["branch", "topic"]);
+    let newest = scratch.create(&repo);
+
+    let list = scratch.json(&repo, &["list"]);
+    let mut commits = Vec::new();
+    for (save, id) in items(&list["saves"])
+        .iter()
+        .zip([&newest, &middle, &oldest])
+    {
+        assert_eq!(text(&save["id"]), *id);
+        let view = scratch.json(&repo, &["view", id]);
+        let commit = text(&worktree(&view, &repo)["commit"]);
+        assert_eq!(each(&save["worktrees"], "commit"), set([&commit]), "{list}");
+        commits.push(commit);
+    }
+    assert_eq!(commits.len(), 3);
+    assert_eq!(commits[0], commits[1]);
+
+    let printed = stdout_of(&scratch.exits(0, &repo, &["list"]));
+    let lines: Vec<&str> = printed.lines().collect();
+    for (at, id, counts) in [
+        (0, &newest, "1 changed, 0 new"),
+        (2, &middle, "1 changed, 0 new"),
+        (4, &oldest, "0 changed, 1 new"),
+    ] {
+        assert!(lines[at].starts_with(&id[..12]), "{printed}");
+        assert!(lines[at + 1].contains(counts), "{counts}: {printed}");
+    }
+}
+
+/// VERIFIES git-save:a-save-can-be-read
+#[test]
 fn git_save_a_save_can_be_read_in_a_folder_with_a_colon_and_a_quote() {
     let scratch = Scratch::new();
     let repo = scratch.repo("a:b\"c\\d");
