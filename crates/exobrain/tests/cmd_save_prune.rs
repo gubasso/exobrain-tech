@@ -416,9 +416,9 @@ fn save_prune_a_gone_project_keeps_its_saves_where_it_comes_back() {
     let scratch = Scratch::new();
     let (repo, ids) = project(&scratch, "foo", &[50]);
     let root = scratch.root();
+    let lock = File::open(scratch.parallel(&repo)).unwrap();
     let away = root.join("away");
     std::fs::rename(&repo, &away).unwrap();
-    let lock = File::open(scratch.parallel(&repo)).unwrap();
     // The plan can read, and the delete waits.
     lock.lock_shared().unwrap();
     let mut pruning = start(&scratch, &root, &["prune", "--all", "--yes", "--gone"]);
