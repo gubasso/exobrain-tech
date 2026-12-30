@@ -36,4 +36,4 @@ Enforced by `cli-configuration:commands-follow-the-library`.
 
 ## Status
 
-Accepted
+Superseded by [ADR-git-save-has-one-user-file-and-one-config-command](./ADR-git-save-has-one-user-file-and-one-config-command.md).
