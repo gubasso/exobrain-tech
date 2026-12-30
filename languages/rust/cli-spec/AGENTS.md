@@ -1,6 +1,6 @@
 ---
 digest-of: languages/rust/cli-spec
-last-synced: 2026-08-07
+last-synced: 2026-12-30
 token-estimate: 800
 ---
 
@@ -29,7 +29,7 @@ Rust-specific CLI implementation spec applying the general principles from `prog
 
 ### Subcommand Pattern (Four-Edit Rule)
 
-- `cli/<name>.rs` (clap Args), `cli/mod.rs` (register variant), `commands/<name>.rs` (free `run` fn), `main.rs` (dispatch arm).
+- `cli/<name>.rs` (clap Args), `cli.rs` (register variant), `commands/<name>.rs` (free `run` fn), `main.rs` (dispatch arm).
 - Handler signature: `pub fn run(ctx: &AppContext, args: <Verb>Args) -> Result<(), AppError>`.
 - Parse-shape to runtime-shape projection at top of handler via `Request::from_cli(args)`.
 - Help: `about` + `after_long_help = include_str!(...)` for human-facing narrative addenda. Keep machine-facing `help`/usage, `doctor`, `init`, completion, and man surfaces terse and parseable.

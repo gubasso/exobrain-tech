@@ -48,11 +48,11 @@ templates/
    ├─ main.rs.machine.template
    ├─ error.rs.template
    ├─ logging.rs.template
+   ├─ cli.rs.template
    ├─ cli/
-   │  ├─ mod.rs.template
    │  └─ example.rs.template
+   ├─ commands.rs.template
    └─ commands/
-      ├─ mod.rs.template
       └─ example.rs.template
 ```
 

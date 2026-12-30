@@ -286,7 +286,7 @@ From `riptask`:
 
 **Don't copy** from riptask:
 
-- The monolithic `src/cli.rs:1-1558`. Split into `cli/mod.rs` + per-subcommand files.
+- The monolithic `src/cli.rs:1-1558`. Split into `cli.rs` + per-subcommand files in `cli/`.
 - Per-command tokio runtime construction (`src/main.rs:95-159`). Build one runtime in `main`.
 - Custom env var `RIPTASK_LOG`. Use `RUST_LOG`.
 - The ambiguous `models/` vs `domain/` split. Pick `domain/` only.
@@ -294,7 +294,7 @@ From `riptask`:
 From `ripwork`:
 
 - The parse-shape / runtime-shape split: `cli/<name>.rs` + `workflows/<name>.rs` (this spec calls it `commands/<name>.rs`).
-- `pub(crate)` everywhere (`src/runtime/mod.rs:1-7`).
+- `pub(crate)` everywhere (`src/runtime/`).
 - The `ui/` module as the only place that prints (`CLAUDE.md:46-52`).
 - Figment-based config (`src/config.rs:1-13`).
 - Per-file `//!` headers stating purpose and non-purpose (`src/main.rs:1-10`).

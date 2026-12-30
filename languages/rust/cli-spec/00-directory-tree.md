@@ -13,11 +13,11 @@ crate/
 ├─ src/
 │  ├─ main.rs                  # ≤120 LOC. parse → init logging → AppContext → dispatch → exit-code map.
 │  ├─ lib.rs                   # OPTIONAL. Only when truly reusable.
+│  ├─ cli.rs                   # root Cli + Commands enum + GlobalArgs
 │  ├─ cli/                     # clap derive structs ONLY.
-│  │  ├─ mod.rs                # root Cli + Commands enum + GlobalArgs
 │  │  └─ <subcommand>.rs       # `#[derive(Args)] pub struct <Verb>Args`
+│  ├─ commands.rs              # `pub mod` line of each handler
 │  ├─ commands/                # one handler per subcommand.
-│  │  ├─ mod.rs
 │  │  └─ <subcommand>.rs       # `pub fn run(ctx: &AppContext, args: <Verb>Args) -> Result<(), AppError>`
 │  ├─ domain/                  # pure types + invariants + newtypes.
 │  │  └─ <concept>.rs
@@ -56,7 +56,7 @@ For each directory's _role_ and "does NOT belong here" rule, defer to the [gener
 ### `src/cli/`
 
 - Each subcommand `<name>` has exactly one file `cli/<name>.rs` with a single `pub struct <Verb>Args` deriving `clap::Args`.
-- `mod.rs` exposes the root `Cli` (derives `clap::Parser`), the `Commands` enum (derives `clap::Subcommand`), and any shared `GlobalArgs`.
+- `cli.rs` exposes the root `Cli` (derives `clap::Parser`), the `Commands` enum (derives `clap::Subcommand`), and any shared `GlobalArgs`.
 
 ### `src/commands/`
 
@@ -122,6 +122,6 @@ Add when you actually need them — not preemptively:
 
 1. `Cargo.toml` — see the dependency footprint.
 2. `src/main.rs` — see the dispatch surface.
-3. `src/cli/mod.rs` — see the user-facing command set.
+3. `src/cli.rs` — see the user-facing command set.
 4. Pick one `commands/<name>.rs` — trace it down through `services/` → `adapters/`.
 5. `src/error.rs` — understand the failure model.

@@ -7,7 +7,7 @@
 For the four-edit rule's rationale and anti-patterns, see the general chapter. In Rust with `clap`, the four files are:
 
 1. **`src/cli/widget.rs`** — parse-shape (clap struct).
-2. **`src/cli/mod.rs`** — register the variant in the `Commands` enum.
+2. **`src/cli.rs`** — register the variant in the `Commands` enum.
 3. **`src/commands/widget.rs`** — handler (free `run` function).
 4. **`src/main.rs`** — dispatch arm.
 
@@ -44,7 +44,7 @@ Rules:
 - All arg-level docs go on fields as `///` comments — clap renders them in `--help`.
 - No `impl` blocks beyond what clap demands. The args-to-domain projection lives in `commands/widget.rs`.
 
-### 2. `src/cli/mod.rs` (register the variant)
+### 2. `src/cli.rs` (register the variant)
 
 ```rust
 //! Root CLI parser.

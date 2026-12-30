@@ -33,7 +33,7 @@ cargo add serde_json --features preserve_order
 cargo add --dev schemars --features preserve_order
 ```
 
-## `src/config/mod.rs`
+## `src/config.rs`
 
 ```rust
 //! Config loading. Figment merges defaults < user < project < env < CLI.
@@ -364,7 +364,7 @@ The `state_dir()` call returns `None` on platforms without a distinct state dir 
 
 ## Why `figment` over `config-rs` or `confy`
 
-- `figment` records the source of each value: the name of the provider, and the file of a file provider. It does not record the line. `line_of` in `src/config/mod.rs` adds the line.
+- `figment` records the source of each value: the name of the provider, and the file of a file provider. It does not record the line. `line_of` in `src/config.rs` adds the line.
 - `config-rs` works, but its error messages are vaguer.
 - `confy` cannot layer multiple files. It fits only a tiny CLI.
 
@@ -458,7 +458,7 @@ UPDATE_SCHEMA=1 cargo test
 
 Commit `config.schema.json`. After that, `cargo test` fails when the file differs from the types.
 
-### `src/commands/mod.rs`
+### `src/commands.rs`
 
 ```rust
 pub mod config;

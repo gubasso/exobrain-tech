@@ -73,7 +73,7 @@ Why:
 - Renaming `foo/` to `foo_bar/` doesn't require touching `mod.rs` inside it.
 - The `foo.rs` is _the_ file that owns the module's contract; submodules under `foo/` are implementation details. The file structure mirrors that hierarchy.
 
-Both projects in our reference set (`riptask`, `ripwork`) currently use `mod.rs` — that's the inherited 2015-edition habit. Switch.
+`tests/support/mod.rs` keeps its name, because Cargo reads another file directly in `tests/` as a test of its own.
 
 ## Subcommand / struct naming
 
