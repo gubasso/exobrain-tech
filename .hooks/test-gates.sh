@@ -319,7 +319,7 @@ accept "uninstall-template" "$uninstall" "$d"
 sed 's/ == "$2" ]] ||/ ]] ||/' "$root/$template" > "$d/$template"
 reject "uninstall-template (no checksum)" "$uninstall" "$d"
 # shellcheck disable=SC2016
-sed 's/why=$(why_it_stays "$@")/why=/' "$root/$template" > "$d/$template"
+sed 's/^  look "$1" "$2"$/  why= real=$3/' "$root/$template" > "$d/$template"
 reject "uninstall-template (no look before the delete)" "$uninstall" "$d"
 
 # --- spec-templates -----------------------------------------------------------

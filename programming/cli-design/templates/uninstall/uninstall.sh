@@ -11,10 +11,11 @@
 # file that the user is meant to write in.
 #
 # The list is input, not truth. The script deletes a path of the list only if
-# it is a plain file below the home folder, no link stands on its way there,
-# and the checksum is right. It looks again directly before each delete. A
-# small gap stays between that look and the delete, so end each agent session
-# before you run the script.
+# it is a plain file, its real folder is below the home folder, and the checksum
+# is right. A folder on the way can be a link, such as ~/.config, but not the
+# file itself and not a folder with the name of the program. The script looks
+# again directly before each delete. A small gap stays between that look and the
+# delete, so end each agent session before you run the script.
 #
 # Exit codes: 0 finished, 1 stopped before the end, 64 wrong call.
 set -u
@@ -39,63 +40,65 @@ folder_of() {
 # on_path <command> prints each full path where PATH finds the command.
 on_path() { type -aP -- "$1" | grep '^/'; }
 
-# link_on <path> prints the first link on the way from the home folder.
-link_on() {
-  local at=$home part parts
+# look <path> [<checksum>] sets `real` to the real path of the file, and `why`
+# to the reason why the script cannot delete it. An empty `why` means it can.
+edited='its content is not the one that the program wrote'
+look() {
+  local at=$home part parts sum
+  why='' real=''
+  [[ $1 == "$home"/* ]] || why='it is outside the home folder'
+  [[ $1/ != *//* && $1/ != */./* && $1/ != */../* ]] || why='it is not a direct path'
+  [[ -z $why ]] || return
   IFS=/ read -r -a parts <<<"${1#"$home"/}"
   for part in "${parts[@]}"; do
     at+=/$part
-    [[ -L $at ]] && say "$at" && return
+    if [[ -L $at && ($at == "$1" || $part == "$name" || $part == "$name"-*) ]]; then
+      why="$at is a link"
+      return
+    fi
   done
-  return 1
-}
-
-# why_it_stays <path> [<checksum>] prints nothing if the script can delete it.
-why_it_stays() {
-  local link sum
-  if [[ $1 != "$home"/* ]]; then
-    say 'it is outside the home folder'
-  elif [[ $1/ == *//* || $1/ == */./* || $1/ == */../* ]]; then
-    say 'it is not a direct path'
-  elif link=$(link_on "$1"); then
-    say "$link is a link"
-  elif [[ ! -e $1 ]]; then
-    say 'it is not there'
-  elif [[ ! -f $1 ]]; then
-    say 'it is not a plain file'
+  real=$(readlink -f -- "${1%/*}")/${1##*/}
+  if [[ ! -e $1 ]]; then
+    why='it is not there'
+  elif [[ $real != "$real_home"/* ]]; then
+    why="it is outside the home folder, at $real"
+  elif [[ ! -f $real ]]; then
+    why='it is not a plain file'
   elif [[ -n ${2:-} ]]; then
-    sum=$(sha256sum <"$1") || sum='unreadable'
-    [[ ${sum%% *} == "$2" ]] || say 'its content is not the one that the program wrote'
+    sum=$(sha256sum <"$real")
+    [[ ${sum%% *} == "$2" ]] || why=$edited
   fi
 }
 
-# delete_file <path> [<checksum>] deletes one file, and then each folder that
-# this leaves empty and that belongs to the program by its name. rmdir refuses
-# a folder that still holds something.
+# delete_file <path> <checksum, or empty> <real path in the plan> deletes one
+# file, and then each folder that this leaves empty and that belongs to the
+# program by its name. rmdir refuses a folder that still holds something.
 delete_file() {
-  local why folder=${1%/*}
-  why=$(why_it_stays "$@")
-  [[ $why == 'it is not there' ]] && why=''
-  if [[ -n $why ]] || ! rm -f -- "$1"; then
-    kept+=("$1: ${why:-the delete failed}")
+  local folder=${1%/*}
+  look "$1" "$2"
+  if [[ -z $why ]]; then
+    if [[ $real != "$3" ]]; then
+      why='its real path is not the one of the plan'
+    else
+      rm -f -- "$real" || why='the delete failed'
+    fi
+  fi
+  if [[ -n $why && $why != 'it is not there' ]]; then
+    kept+=("$1") reasons+=("$why")
     return
   fi
-  while [[ $folder == "$home"/* && /${folder#"$home"/}/ == */"$name"[/-]* ]]; do
-    link_on "$folder" >/dev/null && return
+  while [[ /${folder#"$home"/}/ == */"$name"[/-]* && $folder != "$home" ]]; do
     rmdir -- "$folder" 2>/dev/null || return
     folder=${folder%/*}
   done
 }
 
-# unit_of <path> [<checksum>] prints the name of a systemd unit of the user, if
-# the script can delete its file.
-unit_of() {
-  case $1 in
-    "$config_home"/systemd/user/*/* | "$data_home"/systemd/user/*/*) return 1 ;;
-    "$config_home"/systemd/user/*.* | "$data_home"/systemd/user/*.*) ;;
-    *) return 1 ;;
-  esac
-  [[ -z $(why_it_stays "$@") ]] && say "${1##*/}"
+# is_unit <path> [<checksum>] says if the file is a systemd unit of the user
+# that the script stops. An edited one stays, but its service stops too.
+is_unit() {
+  [[ ${1%/*} == "$config_home"/systemd/user || ${1%/*} == "$data_home"/systemd/user ]] || return
+  look "$@"
+  [[ -z $why || $why == "$edited" ]]
 }
 
 # read_list fails if one line has another form, or if there is no line.
@@ -131,7 +134,10 @@ find_source() {
       $1 == "Name:" { name = $2 }
       /^Store paths:/ { for (i = 3; i <= NF; i++) if ($i == store) print name }
     ' <<<"$text" | head -n 1)
-    if [[ -n $entry ]]; then
+    if [[ -n $entry && -e ${folder%/bin}/manifest.nix ]]; then
+      # `nix profile remove` changes such a profile, and nix-env then refuses it.
+      source="a profile of nix-env. To remove it, run nix-env --uninstall $entry"
+    elif [[ -n $entry ]]; then
       source='a Nix profile'
       remove=("${tool_call[@]}" remove "$entry")
     elif [[ $text != *"$store"* ]]; then
@@ -141,19 +147,17 @@ find_source() {
   fi
 
   root=${folder%/bin}
-  if [[ $folder == */bin && -f $root/.crates.toml ]]; then
-    tool=$(on_path cargo | head -n 1)
-    if [[ -n $tool ]]; then
-      say "Reads the packages of cargo with $tool"
-      entry=$("$tool" install --list --root "$root" </dev/null | awk -v bin="$name" '
-        /^[^ ]/ { package = $1 }
-        /^ / && $1 == bin { print package }
-      ' | head -n 1)
-      if [[ -n $entry ]]; then
-        source='cargo install'
-        remove=("$tool" uninstall --root "$root" "$entry")
-        return
-      fi
+  tool=$(on_path cargo | head -n 1)
+  if [[ $folder == */bin && -f $root/.crates.toml && -n $tool ]]; then
+    say "Reads the packages of cargo with $tool"
+    entry=$("$tool" install --list --root "$root" </dev/null | awk -v bin="$name" '
+      /^[^ ]/ { package = $1 }
+      /^ / && $1 == bin { print package }
+    ' | head -n 1)
+    if [[ -n $entry ]]; then
+      source='cargo install'
+      remove=("$tool" uninstall --root "$root" "$entry")
+      return
     fi
   fi
 
@@ -164,31 +168,38 @@ find_source() {
     root=$(sed -n 's/.*"install_prefix":"\([^"\\]*\)".*/\1/p' <<<"$text")
     root=${root%/}
     [[ -n $root && ($folder == "$root" || $folder == "$root/bin") ]] || continue
-    [[ -z $(why_it_stays "$program")$(why_it_stays "$file") ]] || continue
+    look "$program"
+    [[ -z $why ]] || continue
+    real_program=$real
+    look "$file"
+    [[ -z $why ]] || continue
+    real_receipt=$real
     source='the shell installer'
     receipt=$file
-    env_file=$root/env
+    # The layout `flat` puts its files beside the receipt. The other layouts and
+    # the older installers put them in the folder of the installation.
+    leftovers=("${file%/*}/env.sh" "${file%/*}/env.fish" "$root/env" "$root/env.fish")
     return
   done
 }
 
 main() {
-  (($# == 0)) || {
-    say "usage: uninstall.sh, with no argument" >&2
-    exit 64
-  }
+  (($# == 0)) || { say "usage: uninstall.sh, with no argument" >&2 && exit 64; }
   [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || stop "The script holds no name of a program."
+  local home real_home why real
   home=${HOME:-}
   home=${home%/}
   [[ $home == /* ]] || stop "HOME names no home folder. The script deletes nothing."
+  real_home=$(readlink -f -- "$home")
 
   # A file in a project can choose what cargo runs, and cargo looks for it from
   # the current folder upward. So every program below starts in the folder /.
   cd / || exit 1
 
-  local config_home state_home data_home list script program copy i why answer
-  local systemctl unit script_sum='' source='' receipt='' env_file=''
-  local -a sums=() paths=() kept=() copies=() remove=() tool_call=() units=() services=()
+  local config_home state_home data_home list script program copy i answer
+  local systemctl reload='' script_at='' source='' receipt='' real_program real_receipt
+  local -a sums=() paths=() reals=() kept=() reasons=() copies=() remove=() tool_call=()
+  local -a units=() services=() leftovers=()
   config_home=$(folder_of XDG_CONFIG_HOME .config)
   state_home=$(folder_of XDG_STATE_HOME .local/state)
   data_home=$(folder_of XDG_DATA_HOME .local/share)
@@ -210,8 +221,9 @@ main() {
   # The services come last. A path unit that still watches can see the removal
   # and start its service again.
   for i in "${!paths[@]}"; do
-    unit=$(unit_of "${paths[i]}" "${sums[i]}") || continue
-    if [[ $unit == *.service ]]; then services+=("$i"); else units+=("$i"); fi
+    is_unit "${paths[i]}" "${sums[i]}" || continue
+    [[ -n $why ]] || reload=1
+    if [[ ${paths[i]} == *.service ]]; then services+=("$i"); else units+=("$i"); fi
   done
   units+=("${services[@]}")
   if ((${#units[@]} > 0)); then
@@ -219,21 +231,28 @@ main() {
     for i in "${units[@]}"; do
       say "  run    ${systemctl:-systemctl} --user disable --now -- ${paths[i]##*/}"
     done
-    say "  run    ${systemctl:-systemctl} --user daemon-reload, after the delete"
+    [[ -z $reload ]] || say "  run    ${systemctl:-systemctl} --user daemon-reload, after the delete"
   fi
 
   say "" "Files that $name created:"
   for i in "${!paths[@]}"; do
-    why=$(why_it_stays "${paths[i]}" "${sums[i]}")
-    [[ ${paths[i]} == "$script" ]] && script_sum=${sums[i]}
-    if [[ -z $why ]]; then
-      say "  delete ${paths[i]}"
-    elif [[ $why == 'it is not there' ]]; then
+    look "${paths[i]}" "${sums[i]}"
+    reals[i]=$real
+    [[ ${paths[i]} == "$script" ]] && script_at=$i
+    if [[ ! -e ${paths[i]} && ! -L ${paths[i]} ]]; then
       say "  gone   ${paths[i]}"
+    elif [[ -z $why && $real == "${paths[i]}" ]]; then
+      say "  delete ${paths[i]}"
+    elif [[ -z $why ]]; then
+      say "  delete ${paths[i]}, which is $real"
+    elif [[ -n $program ]]; then
+      say "  open   ${paths[i]}: $why. The command of $name decides."
     else
       say "  keep   ${paths[i]}: $why"
     fi
   done
+  look "$list"
+  local real_list=$real
   say "  delete $list"
 
   say "" "The program: ${program:-not on PATH}"
@@ -252,7 +271,8 @@ main() {
     done
   fi
 
-  say "" "End each agent session before you go on."
+  say "" "What the program runs in the background ends too." \
+    "End each agent session before you go on."
   printf 'Uninstall %s? [y/N] ' "$name"
   read -r answer || answer=''
   say ""
@@ -263,12 +283,12 @@ main() {
   fi
   # A service can run on after its program is gone, so stop the units first.
   for i in "${units[@]}"; do
-    unit=$(unit_of "${paths[i]}" "${sums[i]}") || continue
-    "${systemctl:-systemctl}" --user disable --now -- "$unit" </dev/null \
-      || say "The script did not stop $unit. It goes on." >&2
+    is_unit "${paths[i]}" "${sums[i]}" || continue
+    "${systemctl:-systemctl}" --user disable --now -- "${paths[i]##*/}" </dev/null \
+      || say "The script did not stop ${paths[i]##*/}. It goes on." >&2
   done
   for i in "${!paths[@]}"; do
-    [[ ${paths[i]} == "$script" ]] || delete_file "${paths[i]}" "${sums[i]}"
+    [[ $i == "$script_at" ]] || delete_file "${paths[i]}" "${sums[i]}" "${reals[i]}"
   done
   for i in "${units[@]}"; do
     [[ -e ${paths[i]} ]] && continue
@@ -282,30 +302,29 @@ main() {
       "This command failed: ${remove[*]}" \
       "The list and the script stay. Run $script again."
   elif [[ -n $receipt ]]; then
-    delete_file "$program"
-    [[ -e $program ]] || delete_file "$receipt"
+    delete_file "$program" '' "$real_program"
+    [[ -e $program ]] || delete_file "$receipt" '' "$real_receipt"
   fi
 
-  delete_file "$list"
-  if [[ -n $script_sum ]]; then
-    delete_file "$script" "$script_sum"
-  elif [[ -e $script ]]; then
-    kept+=("$script: the list does not name it")
+  delete_file "$list" '' "$real_list"
+  if [[ -n $script_at ]]; then
+    delete_file "$script" "${sums[script_at]}" "${reals[script_at]}"
+  else
+    kept+=("$script") reasons+=('the list does not name it')
   fi
 
   say "The uninstall of $name is finished."
-  if ((${#kept[@]} > 0)); then
-    say "These files stay:" "${kept[@]/#/  }"
-  fi
+  for i in "${!kept[@]}"; do
+    [[ -e ${kept[i]} || -L ${kept[i]} ]] && say "This file stays: ${kept[i]}: ${reasons[i]}"
+  done
   if [[ -n $program && -e $program ]]; then
     say "The program stays: $program" "  It comes from ${source:-a source that the script does not know}."
   fi
-  if [[ -n $env_file ]]; then
-    say "The shell installer can also leave $env_file and a line in your shell profile." \
-      "  Other programs can use them, so both stay."
-  fi
+  for i in "${leftovers[@]}"; do
+    [[ -e $i ]] && say "This file of the shell installer stays, because a line in your shell profile can read it: $i"
+  done
   say "If you have a configuration or other state, such as stored login tokens, it stays in these folders:" \
-    "  $config_home/$name" "  $state_home/$name"
+    "  $config_home/$name" "  $state_home/$name" "  $data_home/$name"
 }
 
 main "$@"

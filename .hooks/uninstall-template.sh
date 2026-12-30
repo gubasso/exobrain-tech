@@ -148,6 +148,7 @@ case_cargo() {
   asks_after "run    $home/stubs/cargo uninstall --root $home/.cargo demo-cli"
   asks_after "delete $skill/SKILL.md"
   asks_after "End each agent session"
+  asks_after 'What the program runs in the background ends too.'
   logged "/: demo uninstall --yes"
   [[ $out != *'shell profile'* ]] || bad 'it names the shell profile for cargo'
   logged "/: cargo uninstall --root $home/.cargo demo-cli"
@@ -158,22 +159,29 @@ case_shell_installer_in_the_cargo_folder() {
   with_cargo
   stub "$home/stubs/cargo" < /dev/null
   with_receipt "$home/.cargo"
+  touch "$home/.cargo/env" "$home/.cargo/env.fish"
   run
   exits 0
   all_gone
   gone "$bin/demo" "$receipt"
   asks_after "delete $receipt"
-  says "can also leave $home/.cargo/env and a line in your shell profile"
+  stays "$home/.cargo/env" "$home/.cargo/env.fish"
+  says "can read it: $home/.cargo/env"
+  says "can read it: $home/.cargo/env.fish"
 }
 
 case_shell_installer_in_a_flat_folder() {
   install "$case" "$work/$case/user/.local/bin"
   with_receipt "$bin"
+  touch "${receipt%/*}/env.sh" "${receipt%/*}/env.fish"
   run
   exits 0
   all_gone
   gone "$bin/demo" "$receipt"
-  says "can also leave $bin/env and a line in your shell profile"
+  stays "${receipt%/*}/env.sh" "${receipt%/*}/env.fish"
+  says "can read it: ${receipt%/*}/env.sh"
+  says "can read it: ${receipt%/*}/env.fish"
+  [[ $out != *"can read it: $bin/env"* ]] || bad 'it names a file that is not there'
 }
 
 case_receipt_of_another_folder() {
@@ -193,6 +201,18 @@ case_nix_profile() {
   gone "$bin/demo"
   asks_after "Reads the Nix profile with $home/stubs/nix"
   logged "/: nix --extra-experimental-features nix-command flakes profile remove demo-entry"
+}
+
+case_profile_of_nix_env() {
+  install "$case"
+  with_nix "$(readlink -f "$(type -P shfmt)" | cut -d/ -f1-4)"
+  touch "${bin%/bin}/manifest.nix"
+  run
+  exits 0
+  all_gone
+  stays "$bin/demo"
+  says 'run nix-env --uninstall demo-entry'
+  ! grep -q 'profile remove' "$home/log" || bad 'nix changed the profile of nix-env'
 }
 
 case_nix_configuration() {
@@ -240,11 +260,17 @@ case_unknown_source() {
 
 case_program_gone() {
   install "$case"
+  local outside=$work/$case/outside/c
+  created "$outside"
   rm "$bin/demo"
   run
   exits 0
   all_gone
   says 'The program: not on PATH'
+  stays "$outside"
+  asks_after "keep   $outside: it is outside the home folder"
+  says "This file stays: $outside: it is outside the home folder"
+  [[ $out != *'The command of demo decides'* ]] || bad 'it names a command that does not run'
 }
 
 case_two_copies() {
@@ -272,7 +298,7 @@ case_the_package_manager_fails() {
   all_gone
   gone "$bin/demo"
   says "gone   $skill/SKILL.md"
-  [[ $out != *"keep   $skill"* && $out != *'These files stay'* ]] ||
+  [[ $out != *"keep   $skill"* && $out != *'This file stays'* ]] ||
     bad 'a deleted file counts as one that stays'
 }
 
@@ -301,7 +327,7 @@ case_edited_file() {
   exits 0
   stays "$skill/SKILL.md"
   gone "$skill/references" "$list" "$script"
-  says "$skill/SKILL.md: its content is not the one that the program wrote"
+  says "This file stays: $skill/SKILL.md: its content is not the one that the program wrote"
 }
 
 case_entries_that_are_not_safe() {
@@ -309,56 +335,138 @@ case_entries_that_are_not_safe() {
   local outside=$work/$case/outside
   mkdir -p "$home/real" "$home/folder" "$outside"
   created "$home/real/a"
-  created "$home/real/b"
   created "$outside/c"
   created "$home/real/d"
   ln -s "$home/real/a" "$home/linked-file"
-  ln -s "$home/real" "$home/linked-folder"
-  local sum_a sum_b sum_d
+  ln -s "$home/real" "$outside/into-home"
+  local sum_a sum_d
   sum_a=$(sha256sum < "$home/real/a")
-  sum_b=$(sha256sum < "$home/real/b")
   sum_d=$(sha256sum < "$home/real/d")
   sed -i "\|$home/real/|d" "$list"
   {
     echo "${sum_a%% *}  $home/linked-file"
-    echo "${sum_b%% *}  $home/linked-folder/b"
     echo "${sum_d%% *}  $home/folder/../real/d"
     echo "${sum_d%% *}  real/d"
+    echo "${sum_d%% *}  $outside/into-home/d"
     echo "${sum_d%% *}  $home/folder"
     echo "${sum_a%% *}  $home/real/d"
   } >> "$list"
   run
   exits 0
-  stays "$home/linked-file" "$home/linked-folder" "$home/folder" "$outside/c" \
-    "$home/real/a" "$home/real/b" "$home/real/d"
+  stays "$home/linked-file" "$home/folder" "$outside/c" "$home/real/a" "$home/real/d"
   gone "$skill" "$list" "$script"
+  says "gone   real/d"
   for text in "$home/linked-file: $home/linked-file is a link" \
-    "$home/linked-folder/b: $home/linked-folder is a link" \
     "$home/folder/../real/d: it is not a direct path" \
     "$outside/c: it is outside the home folder" \
-    "real/d: it is outside the home folder" \
     "$home/folder: it is not a plain file" \
     "$home/real/d: its content"; do
-    says "keep   $text"
-    [[ ${out##*These files stay:} == *"$text"* ]] || bad "the end does not name: $text"
+    says "open   $text"
+    says "This file stays: $text"
   done
 }
 
-case_a_folder_becomes_a_link_after_the_question() {
-  install "$case"
+# answer_after <command>... runs the command between the question and the yes.
+answer_after() {
   local line='' part from to
   coproc ASK { command_line 2>&1; }
   exec {from}<&"${ASK[0]}" {to}>&"${ASK[1]}"
   while [[ $line != *'[y/N]'* ]] && IFS= read -r -t 20 -n 1 -d '' part <&"$from"; do
     line+=$part
   done
-  mv "$skill" "$home/moved"
-  ln -s "$home/moved" "$skill"
+  "$@"
   echo y >&"$to"
   out=$line$(cat <&"$from")
+}
+
+# move_and_link <folder> <new place> leaves a link to the new place.
+move_and_link() {
+  mkdir -p "${2%/*}"
+  mv "$1" "$2"
+  ln -s "$2" "$1"
+}
+
+case_a_folder_becomes_a_link_after_the_question() {
+  install "$case"
+  answer_after move_and_link "$skill" "$home/moved"
   asks_after "delete $skill/SKILL.md"
   stays "$home/moved/SKILL.md" "$home/moved/references/more.md" "$skill"
   says "$skill/SKILL.md: $skill is a link"
+}
+
+case_the_real_path_changes_after_the_question() {
+  install "$case"
+  answer_after move_and_link "$home/.claude" "$home/dotfiles/claude"
+  stays "$skill/SKILL.md"
+  says "$skill/SKILL.md: its real path is not the one of the plan"
+}
+
+case_folders_of_the_user_are_links() {
+  install "$case"
+  with_units 0
+  move_and_link "$home/.config/systemd" "$home/dotfiles/systemd"
+  move_and_link "$home/.config" "$home/dotfiles/config"
+  move_and_link "$home/.claude/skills" "$home/dotfiles/demo/skills"
+  run
+  exits 0
+  all_gone
+  gone "$home/dotfiles/systemd/user/demo.service" "$home/dotfiles/demo/skills/demo-setup"
+  stays "$home/.config" "$home/.config/systemd" "$home/.claude/skills" "$home/dotfiles/demo/skills"
+  asks_after "delete $skill/SKILL.md, which is $home/dotfiles/demo/skills/demo-setup/SKILL.md"
+  asks_after "delete $units/demo.service, which is $home/dotfiles/systemd/user/demo.service"
+  logged "/: systemctl --user disable --now -- demo.service"
+}
+
+case_a_skill_is_a_link_to_its_source() {
+  install "$case"
+  move_and_link "$skill" "$home/src/setup"
+  run
+  exits 0
+  stays "$skill" "$home/src/setup/SKILL.md" "$home/src/setup/references/more.md"
+  says "This file stays: $skill/SKILL.md: $skill is a link"
+}
+
+case_the_folder_of_the_program_is_a_link() {
+  install "$case"
+  move_and_link "$home/.local/share/demo" "$home/src/data"
+  run
+  exits 0
+  stays "$home/src/data/uninstall.sh"
+  says "This file stays: $script: $home/.local/share/demo is a link"
+}
+
+case_a_link_leads_outside_the_home() {
+  install "$case"
+  local outside=$work/$case/outside
+  move_and_link "$home/.claude" "$outside/claude"
+  run
+  exits 0
+  stays "$outside/claude/skills/demo-setup/SKILL.md"
+  says "$skill/SKILL.md: it is outside the home folder, at $outside/claude"
+}
+
+case_the_home_is_a_link() {
+  install "$case"
+  with_cargo
+  move_and_link "$home" "$work/$case/real"
+  run
+  exits 0
+  all_gone
+  gone "$bin/demo"
+}
+
+case_the_program_deletes_a_file_outside_the_home() {
+  install "$case"
+  local outside=$work/$case/outside/c
+  created "$outside"
+  stub "$bin/demo" <<< "rm '$outside'"
+  run
+  exits 0
+  all_gone
+  gone "$outside"
+  asks_after "open   $outside: it is outside the home folder. The command of demo decides."
+  [[ $out != *"keep   $outside"* ]] || bad 'it promises to keep a file that the command can delete'
+  [[ $out != *'This file stays'* ]] || bad 'a file that is gone counts as one that stays'
 }
 
 case_a_file_of_the_user_in_a_folder() {
@@ -392,7 +500,7 @@ case_the_program_deletes_its_files_first() {
   run
   exits 0
   all_gone
-  [[ $out != *'These files stay'* ]] || bad 'a deleted file counts as one that stays'
+  [[ $out != *'This file stays'* ]] || bad 'a deleted file counts as one that stays'
 }
 
 case_configuration_and_state() {
@@ -405,8 +513,8 @@ case_configuration_and_state() {
   gone "$list"
   says 'other state, such as stored login tokens, it stays in these folders:'
   local end=${out##*it stays in these folders:}
-  [[ $end == *"$home/.config/demo"*"$home/.local/state/demo"* ]] ||
-    bad 'the end does not name both folders'
+  [[ $end == *"$home/.config/demo"*"$home/.local/state/demo"*"$home/.local/share/demo"* ]] ||
+    bad 'the end does not name the three folders'
 }
 
 # --- The systemd units -------------------------------------------------------
@@ -444,7 +552,7 @@ case_units_of_a_program_that_is_gone() {
     bad 'the plan has another order'
 }
 
-case_a_unit_that_is_not_proved() {
+case_an_edited_unit() {
   install "$case"
   with_units 0
   echo mine >> "$units/demo.service"
@@ -455,12 +563,15 @@ case_a_unit_that_is_not_proved() {
   stays "$units/demo.service" "$units/other.service"
   gone "$units/demo.path"
   logged "/: systemctl --user disable --now -- demo.path"
-  [[ $(grep -c 'systemctl --user disable' "$home/log") == 1 ]] || bad 'systemctl got another unit'
-  [[ $out != *'-- demo.service'* && $out != *'-- example.service'* ]] ||
+  logged "/: systemctl --user disable --now -- demo.service"
+  logged "/: systemctl --user daemon-reload"
+  says "This file stays: $units/demo.service: its content"
+  [[ $(grep -c 'systemctl --user disable' "$home/log") == 2 ]] || bad 'systemctl got another unit'
+  [[ $out != *'-- other.service'* && $out != *'-- example.service'* ]] ||
     bad 'the plan names a unit that the script does not stop'
 }
 
-case_no_unit_that_goes() {
+case_only_edited_units() {
   install "$case"
   with_units 0
   echo mine >> "$units/demo.service"
@@ -468,7 +579,8 @@ case_no_unit_that_goes() {
   run
   exits 0
   stays "$units/demo.service" "$units/demo.path"
-  ! grep 'systemctl' "$home/log" || bad 'systemctl ran with no unit to delete'
+  logged "/: systemctl --user disable --now -- demo.service"
+  ! grep 'daemon-reload' "$home/log" || bad 'a reload ran although each unit file stays'
   [[ $out != *'daemon-reload'* ]] || bad 'the plan names a reload'
 }
 
