@@ -286,16 +286,18 @@ fn save_prune_the_disk_space_is_free() {
     assert_eq!(scratch.project_state(&repo), project);
 }
 
-/// A project whose oldest save alone holds a file of 2 MB, and the git
-/// configuration of its user.
+/// A project with three saves, where the oldest alone holds a file of 2 MB,
+/// and the git configuration of its user.
 fn project_with_settings(scratch: &Scratch, settings: &str) -> (PathBuf, PathBuf) {
     write(&scratch.root().join("home/.gitconfig"), settings);
     let repo = scratch.repo("foo");
     std::fs::write(repo.join("large"), noise(2_000_000)).unwrap();
     scratch.create(&repo);
     std::fs::remove_file(repo.join("large")).unwrap();
-    write(&repo.join("README.md"), "now\n");
-    scratch.create(&repo);
+    for content in ["old\n", "now\n"] {
+        write(&repo.join("README.md"), content);
+        scratch.create(&repo);
+    }
     let store = scratch.parallel(&repo);
     (repo, store)
 }
@@ -308,16 +310,15 @@ fn save_prune_the_disk_space_is_free_with_a_reflog() {
     let (repo, store) = project_with_settings(&scratch, settings);
     assert!(!store.join("logs").exists());
     // A parallel repository can have a reflog from another program.
-    let old = scratch.dated(&repo, &[40, 0]).remove(1);
-    let tip = scratch.ids(&repo).remove(0);
-    for id in [&old, &tip] {
+    let ids = scratch.dated(&repo, &[50, 40, 0]);
+    for id in ids.iter().rev() {
         let set = ["update-ref", "--create-reflog", "refs/heads/saves", id];
         scratch.git(&store, &set);
     }
-    assert!(read(store.join("logs/refs/heads/saves")).contains(&old));
+    assert!(read(store.join("logs/refs/heads/saves")).contains(&ids[2]));
     prune(&scratch, 0, &repo, &["--yes", "--keep", "1"]);
     assert!(size(&store) < 1_000_000);
-    assert_eq!(scratch.ids(&repo), [tip]);
+    assert_eq!(scratch.ids(&repo), ids[..1]);
 }
 
 /// VERIFIES save-prune:the-disk-space-is-free
@@ -328,7 +329,7 @@ fn save_prune_the_disk_space_is_free_with_a_large_pack() {
         let settings = "[gc]\nbigPackThreshold = 1m\n";
         let settings = if in_a_file { settings } else { "" };
         let (repo, store) = project_with_settings(&scratch, settings);
-        scratch.dated(&repo, &[40, 0]);
+        scratch.dated(&repo, &[50, 40, 0]);
         scratch.git(&store, &["gc", "-q"]);
         let mut command = scratch.git_save(&repo, &["prune", "--yes", "--keep", "1"]);
         if !in_a_file {
