@@ -82,6 +82,13 @@ pub const SKILLS: &[Skill] = &[
         ],
     },
     Skill {
+        name: "exobrain-git-save-setup",
+        files: &[(
+            "SKILL.md",
+            include_str!("../../skills/exobrain-git-save-setup/SKILL.md"),
+        )],
+    },
+    Skill {
         name: "exobrain-hooks-setup",
         files: &[
             (
