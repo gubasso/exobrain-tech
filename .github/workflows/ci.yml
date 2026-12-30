@@ -14,6 +14,12 @@ on:
   pull_request:
     branches: [master]
 
+# A new push cancels only the run of a pull request. A trunk run has a group of
+# its own, so each commit of the trunk keeps its result.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # It runs unless cancelled, so a job added later as a need cannot turn a
   # failure into a skip that the forge reads as success.
@@ -21,6 +27,7 @@ jobs:
     needs: [dist-plan, dist-build]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # The one-system hook reads the flake as a git+file reference without
       # ?shallow=1, which needs the whole history.
@@ -38,8 +45,8 @@ jobs:
           install-only: true
           prek-version: "0.5.10"
           sha256: "5c832a9ccd0855b7c054320d8921d90165a37459d3ac175923bdf121ff1aa9b1"
-      - uses: DeterminateSystems/nix-installer-action@v19
-      - uses: DeterminateSystems/magic-nix-cache-action@v13
+      - uses: DeterminateSystems/nix-installer-action@90bb610b90bf290cad97484ba341453bd1cbefea # v19
+      - uses: DeterminateSystems/magic-nix-cache-action@565684385bcd71bad329742eefe8d12f2e765b39 # v13
       # The commit stage first, then the costly checks of the push stage. Each
       # step names its stage, because a group filter alone also runs the
       # manual hooks. The group local-only holds the hooks that CI cannot run,
@@ -47,12 +54,13 @@ jobs:
       - run: nix develop --command prek run --all-files --stage pre-commit --no-group local-only
       - run: nix develop --command prek run --all-files --stage pre-push --no-group local-only
 
-  # rk's rust binding serves the two jobs below verbatim, and the gate needs
-  # them so that every release target builds before a merge. dist-build is
-  # the one check that only CI runs
-  # (project-platform:the-hooks-are-the-only-gate).
+  # rk's rust binding serves the two jobs below, and only their
+  # timeout-minutes come from this repository. The gate needs them so that
+  # every release target builds before a merge. dist-build is the one check
+  # that only CI runs (project-platform:the-hooks-are-the-only-gate).
   dist-plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       plan: ${{ steps.plan.outputs.plan }}
     steps:
@@ -87,6 +95,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJson(needs.dist-plan.outputs.plan).ci.github.artifacts_matrix }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     container: ${{ matrix.container && matrix.container.image || null }}
     steps:
       - name: enable windows longpaths
