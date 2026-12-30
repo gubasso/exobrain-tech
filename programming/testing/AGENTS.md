@@ -34,6 +34,10 @@ Testing principles, anti-pattern catalog, per-language tool matrix, and output t
 
 - An acceptance test proves a rule of a spec and stands in the file of its spec. Another test of a command stands in `cmd_<name>`. Every command has a test in one of the two, and no test stands in both.
 
+### Output of a Program
+
+- An acceptance test protects each output that a spec promises. A snapshot fits only a large output that must stay the same and that an acceptance test cannot check well.
+
 ### Test Shape Models
 
 - **Pyramid** (CLI/library): wide unit base, narrowing integration, thin E2E apex.

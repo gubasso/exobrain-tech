@@ -109,7 +109,7 @@ Prompts go to stderr and must fail rather than appear in machine or non-interact
 | ------------ | -------- | -------------------------------------- | -------------------------------------------- |
 | `assert_cmd` | —        | Process-level CLI tests.               | No integration tests (you should have them). |
 | `predicates` | —        | Assertion helpers for `assert_cmd`.    | Same.                                        |
-| `insta`      | `yaml`   | Snapshot tests for structured output.  | No structured output to snapshot.            |
+| `insta`      | `yaml`   | Snapshot tests for a large output.     | No large output that must stay the same.     |
 | `tempfile`   | —        | Isolated temp dirs per test.           | Same.                                        |
 | `trybuild`   | —        | Compile-fail tests for typestate APIs. | No typestate.                                |
 

@@ -44,7 +44,7 @@ Sources: [Martin Fowler — Practical Test Pyramid](https://martinfowler.com/art
 |
 |   integration (each subcmd)    ◄── against the real binary
 |
-|   snapshot (structured output) ◄── inside integration suite
+|   snapshot (large output)      ◄── only where it fits best
 |
 |   unit (colocated)             ◄── every module with logic
 ▼
@@ -52,7 +52,7 @@ Sources: [Martin Fowler — Practical Test Pyramid](https://martinfowler.com/art
 
 - **Unit** — colocated tests inside each module. Cover newtype constructors, parse-shape → runtime-shape projection, state-machine transitions, pure pipelines. Tests live next to the code they test, share its visibility, and run on every change.
 - **Integration** — process-level tests of [every subcommand](#integration-tests). Spawns the real binary in a sandboxed environment, asserts on `stdout` / `stderr` / exit code / side effects. The most valuable rung of the pyramid for CLIs.
-- **Snapshot** — assertions on long structured output (JSON, YAML, tables, full error messages). Lives inside the unit and integration suites.
+- **Snapshot** — only for [a large output that must stay the same](#snapshot-tests). Lives inside the unit and integration suites.
 - **Compile-fail / typestate** — only when you have a typestate API (builder where the type changes per `.with_x()` call) and want to lock down invalid call sequences. Skip otherwise.
 
 End-to-end black-box tests sit above this pyramid and run at pre-push, which CI repeats; they're useful for distribution-shape and live-dependency contracts but are not a substitute for the per-subcommand integration tests. See [E2E tests](#e2e-tests).
@@ -310,7 +310,9 @@ Cross-reference: the Rust/Zig wrapper testing patterns (`Spawner` trait, golden 
 
 ## Snapshot tests
 
-For any structured output you'd otherwise verify with a hand-maintained 20-line assertion:
+An acceptance test is the recommended way to protect the output of a program. It fails when a promise breaks. A snapshot fails on each change of the text, a better wording included.
+
+Use a snapshot only for a large output that must stay the same and that an acceptance test cannot check well, such as a rendered table or a generated file:
 
 ```rust
 #[test]
@@ -325,13 +327,6 @@ def test_widget_report_renders(snapshot):
     report = make_test_report()
     snapshot.assert_match(report.to_yaml(), "widget_report.yaml")
 ```
-
-**When to use**:
-
-- JSON/YAML output from `--format json`.
-- Rendered tables.
-- Long error messages with chains.
-- CLI help text (catches accidental regressions in `--help`).
 
 **Review snapshot diffs as carefully as code diffs** — they're behavior, not implementation noise.
 
@@ -593,7 +588,7 @@ General:
 - **One giant integration test that runs every subcommand.** Hides which command broke. [Split it](#integration-tests).
 - **Mocking the filesystem.** Use a real tempdir.
 - **Mocking your own pure functions.** Test them directly.
-- **Letting `--help` text drift untested.** Snapshot it.
+- **Letting `--help` text drift untested.** Test what a spec promises of it, such as each command and flag.
 - **Skipping the integration test for "trivial" subcommands.** Trivial today, regression source tomorrow.
 - **Sleeping in tests.** Use the abstracted `Clock` instead.
 - **Over-DRY scenarios.** If a reader has to follow three helpers to learn what one test asserts, you've optimized for the wrong axis — see [DRY vs DAMP](#dry-vs-damp-in-tests).

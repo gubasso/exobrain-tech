@@ -82,7 +82,7 @@ Rules:
 
 ## Snapshot tests with `insta`
 
-For any structured output (JSON, YAML, rendered tables, long error messages):
+Only for a large output that must stay the same, such as a rendered table. [An acceptance test](../../../../programming/cli-design/09-testing-and-quality/testing-strategy.md#snapshot-tests) protects every other output:
 
 ```rust
 #[test]

@@ -101,7 +101,7 @@ What a project does about it belongs in the layers this shelf names:
 - Review refuses a test whose only assertion is a mock's call shape.
 - The mechanism surfaces mutation score beside coverage, because coverage alone is the signal that produced the problem.
 
-For the project's own agent-facing surfaces — the help output, the machine-output schema, and the exit-code matrix — a snapshot test is what holds them still. Those three are the agent's contract with the tool, and a silent change to any of them breaks every skill that reads it.
+The help output, the machine-output schema, and the exit-code matrix are the contract of the project with an agent. A silent change to any of them breaks every skill that reads it, so [an acceptance test](../cli-design/09-testing-and-quality/testing-strategy.md#snapshot-tests) proves each promise.
 
 ## Where an evaluation sits beside the test suite
 

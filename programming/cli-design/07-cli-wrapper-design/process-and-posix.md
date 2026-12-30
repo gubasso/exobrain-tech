@@ -299,7 +299,7 @@ Bake the seams in from day one:
 
 - **Hexagonal port for the exec layer.** Hide `fork/exec/wait` behind an interface (`Spawner`). Real impl in prod, in-memory stub in tests. Single biggest design payoff.
 - **Golden argv tests.** Replace the child with a stub script (or env var `MYWRAP_CHILD_BIN=./tests/echo-argv.sh`) that prints its argv as JSON. Snapshot the parent → child argv translation for every supported invocation. Catches regressions in flag handling instantly.
-- **Snapshot tests on `--help` and `--version`.** User-facing contracts and exercise option-discovery code paths.
+- **Acceptance tests on `--help` and `--version`.** User-facing contracts and exercise option-discovery code paths.
 - **Signal/exit-code matrix tests.** Stub child sleeps then exits N, or sleeps and gets SIGINT; assert wrapper exits N or 128+SIGINT.
 - **Config precedence tests.** Table-driven: flag-beats-env-beats-config for every overridable option.
 - **PATH-resolution / shim tests.** Drop fake binaries into a tmp PATH and assert the right one wins; assert recursion guard fires when the wrapper is `argv[0]`d as the child.
@@ -369,7 +369,7 @@ EXIT CODES
 
 TESTS
 [ ] Spawner abstraction + stub child (golden argv snapshots)
-[ ] --help / --version snapshot tests
+[ ] --help / --version acceptance tests
 [ ] Exit-code + signal-propagation matrix
 [ ] Config precedence table tests
 [ ] PATH-resolution + recursion-guard tests

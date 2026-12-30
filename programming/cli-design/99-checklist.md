@@ -86,7 +86,6 @@ One-page sanity check before declaring a CLI shippable. If a box is unchecked, f
 - [ ] An `init` subcommand (or equivalent) handles setup/scaffold/bootstrap and reuses `doctor` checks as the source of truth.
 - [ ] Bash completion is shipped.
 - [ ] Man pages are shipped and available through a subcommand.
-- [ ] `--help` and JSON output are snapshot-tested to catch accidental regressions.
 - [ ] Error messages include a stable `err.kind` an agent can pattern-match on.
 - [ ] The log-message format is documented in the README so an agent can reason about it.
 
@@ -124,8 +123,8 @@ The skill, its distribution, and the evals over it are checked in [agent-integra
 - [ ] Every test runs in an isolated tempdir with a cleared environment (`env_clear` + curated env).
 - [ ] Newtype constructors and parse-shape → runtime-shape projections are unit-tested.
 - [ ] Exit-code matrix is locked down by tests.
-- [ ] Structured output is snapshot-tested.
-- [ ] `--help` is snapshot-tested.
+- [ ] An acceptance test proves each output that a spec promises.
+- [ ] A snapshot covers only a large output that must stay the same and that an acceptance test cannot check well.
 - [ ] No tests share state, no tests share temp dirs, no tests modify global env or cwd.
 - [ ] Test runner is the parallel-default option for the language (`nextest` / `pytest -n auto` / `go test -parallel`).
 - [ ] Unit tests run in pre-commit (parallel, fast).

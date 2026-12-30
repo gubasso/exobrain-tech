@@ -167,25 +167,25 @@ The test mocks a collaborator that wasn't injected — patches it via module pat
 
 ### TR-015 — Brittle exact-match assertions
 
-Test uses exact-equality on long stdout / long strings, breaking on harmless whitespace/format changes. Snapshot tests exist for this.
+Test uses exact-equality on long stdout / long strings, breaking on harmless whitespace/format changes.
 
-**Fix:** use a `contains` matcher for prose; use a snapshot for structured output.
+**Fix:** use a `contains` matcher for prose. Parse structured output, and check the fields that a spec promises.
 
 **Principle:** `09-testing-and-quality/testing-strategy.md:#integration-tests` (string-contains predicates for stdout).
 
 ### TR-016 — Snapshot abuse
 
-Snapshot contains data that changes every run (timestamps, UUIDs, ANSI escapes, absolute paths). Test passes the first time and fails on every commit until someone updates the snapshot.
+Snapshot contains data that changes every run (timestamps, UUIDs, ANSI escapes, absolute paths). Test passes the first time and fails on every commit until someone updates the snapshot. Or the snapshot covers an output that an acceptance test can check well, and fails on a better wording.
 
-**Fix:** redact volatile fields before snapshotting; or pin clock / UUID generator / cwd / NO_COLOR in the fixture.
+**Fix:** redact volatile fields before snapshotting; or pin clock / UUID generator / cwd / NO_COLOR in the fixture. Replace a snapshot of a small or promised output with an acceptance test.
 
 **Principle:** `09-testing-and-quality/testing-strategy.md:#snapshot-tests`.
 
 ### TR-017 — Untested `--help`
 
-CLI changes pass review without the `--help` text being verified. Easy to break, easy to snapshot.
+CLI changes pass review without the `--help` text being verified. Easy to break.
 
-**Fix:** add a snapshot test on `--help` (and per-subcommand `--help`).
+**Fix:** test what a spec promises of the help, such as each command and flag.
 
 **Principle:** `09-testing-and-quality/testing-strategy.md:#anti-patterns`.
 

@@ -9,7 +9,7 @@
 - The default path is a well-designed CLI with a thin skill over it. A model is fluent in shell syntax, and `--help` is discovery that costs nothing until it is called.
 - A protocol server is the exception, not the rule. Reach for one where the target is stateful, multi-tenant, or has no CLI to ship.
 - Every output is a turn in a conversation. A silent exit code is a dead end for an agent.
-- The agent-facing surfaces are a contract: the help output, the machine-output schema, and the exit codes. Snapshot them.
+- The agent-facing surfaces are a contract: the help output, the machine-output schema, and the exit codes. Acceptance tests prove them.
 
 This chapter specializes the general [facing category and message type taxonomy](./00-architecture.md#facing-category--message-types) for machine-facing and agent-consumed CLIs.
 

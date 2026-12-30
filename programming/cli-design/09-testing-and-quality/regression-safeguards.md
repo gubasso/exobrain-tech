@@ -12,7 +12,7 @@ AI coding agents are non-deterministic. The same prompt can produce structurally
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | **Happy-path-only testing** | Agent writes tests that cover the golden path but miss edge cases, boundary inputs, and error branches.       | Property-based testing, mutation testing.                                       |
 | **Mock-only assertions**    | Tests stub every dependency and only assert on the mock's call shape. Project logic is never exercised.       | Mutation testing, third-party-library heuristics (see [08]).                    |
-| **Subtle output changes**   | Agent changes a CLI flag name, JSON field, error message, or help text without realizing it's a contract.     | Snapshot testing, golden file testing, contract tests.                          |
+| **Subtle output changes**   | Agent changes a CLI flag name, JSON field, error message, or help text without realizing it's a contract.     | Acceptance tests, contract tests.                                               |
 | **Complexity creep**        | Agent adds unnecessary abstractions, deep nesting, excessive generics, or over-parameterized functions.       | Complexity metrics, function-length lints, architectural boundary checks.       |
 | **Dependency bloat**        | Agent adds crates/packages that aren't needed, or duplicates functionality already in the dep tree.           | Unused-dependency detection, binary size tracking.                              |
 | **Leftover scaffolding**    | Agent leaves `todo!()`, `dbg!()`, `unwrap()`, or debug prints in production code.                             | Restriction lints (`clippy::todo`, `clippy::dbg_macro`, `clippy::unwrap_used`). |
@@ -31,8 +31,9 @@ Tests and checks that verify the program does what users expect. These lock down
 | ----------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Unit tests              | Individual functions and modules behave correctly.         | [09 § Unit tests](./testing-strategy.md#unit-tests)                                               |
 | Integration tests       | Subcommands produce correct output and side effects.       | [09 § Integration tests](./testing-strategy.md#integration-tests)                                 |
-| Snapshot / golden tests | Structured output (JSON, help text, error messages).       | [09 § Snapshot tests](./testing-strategy.md#snapshot-tests)                                       |
-| E2E / acceptance tests  | The binary works end-to-end against real dependencies.     | [09 § E2E tests](./testing-strategy.md#e2e-tests)                                                 |
+| Acceptance tests        | Each output that a spec promises.                          | [09 § Integration tests](./testing-strategy.md#integration-tests)                                 |
+| Snapshot / golden tests | A large output that must stay the same.                    | [09 § Snapshot tests](./testing-strategy.md#snapshot-tests)                                       |
+| E2E tests               | The binary works end-to-end against real dependencies.     | [09 § E2E tests](./testing-strategy.md#e2e-tests)                                                 |
 | Property-based tests    | Invariants hold for all inputs of a shape.                 | [09 § Property-based](./testing-strategy.md#property-based-testing)                               |
 | Mutation testing        | Tests actually detect changes in production code.          | [09 § Mutation testing](./testing-strategy.md#mutation-testing-as-quality-gate)                   |
 | Contract tests          | API / CLI output schemas remain stable across versions.    | [09a § Contract testing](./testing-tools.md#contract-testing)                                     |
