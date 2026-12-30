@@ -173,8 +173,9 @@ Limits:
     A deleted save does not come back.
     Only a schedule of your own runs it again. The second example is its call.
     The folder of a project can be gone because it moved, or because its disk is
-    not connected. So its saves stay without --gone, and `gone = false` in the
-    table of that project protects them for good.
+    not connected. So its saves stay without --gone. With `gone = true` in the
+    table [prune], `gone = false` in the table of a project still protects it.
+    The option --gone wins over both.
     The age of a save is its date, so after a wrong clock it can be wrong too.";
 
 /// Save the whole work of a git repository outside it, and give it back.

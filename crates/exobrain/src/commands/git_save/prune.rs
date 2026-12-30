@@ -188,15 +188,15 @@ impl Entry {
 
     /// The one line of a project.
     fn line(&self, is_plan: bool) -> String {
-        let (verb, about) = if is_plan {
-            ("will delete", "about ")
+        let (verb, about, keep) = if is_plan {
+            ("will delete", "about ", "keep")
         } else {
-            ("deleted", "")
+            ("deleted", "", "kept")
         };
         let gone = if self.gone { ", which is gone" } else { "" };
         let saves = if self.deleted == 1 { "save" } else { "saves" };
         format!(
-            "{}{gone}: {verb} {} {saves}, {about}{}, and {} stay",
+            "{}{gone}: {verb} {} {saves}, {about}{}, and {keep} {}",
             shown(self.project.as_ref().unwrap_or(&self.store)),
             self.deleted,
             megabytes(self.bytes),

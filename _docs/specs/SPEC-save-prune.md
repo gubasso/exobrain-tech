@@ -81,7 +81,7 @@ Where the folder of a project does not exist, `prune --all` MUST keep its saves 
 
 With `gone`, all saves of that project go, and with them its parallel repository. `keep` does not count there. `prune` looks for the folder again directly before it deletes. A folder that it cannot look at, for example with no permission, counts as an error of that project and not as gone.
 
-The folder of a project can be gone because it moved or because a disk is not connected. The help says so, and says that `gone = false` in the table of a project protects it.
+The folder of a project can be gone because it moved or because a disk is not connected. The help says so, and says that `gone = false` in the table of a project protects it from `gone = true` in `[prune]`, but not from the option `--gone`.
 
 #### Scenario: A disk is not connected
 
