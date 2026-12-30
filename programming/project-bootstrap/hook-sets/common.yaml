@@ -49,7 +49,8 @@ repos:
   #
   # The fixers rewrite files, so they skip the generated files: the locks, the
   # manifests of release-kit and sdd, the changelog of the release
-  # tool, and the skill packages that rk and sdd land. Trim the pattern to the
+  # tool, the SECURITY.md that rk writes, and the skill packages that rk and
+  # sdd land. Trim the pattern to the
   # files the project holds. check-useless-excludes refuses a pattern that
   # matches no file.
   - repo: builtin
@@ -59,15 +60,15 @@ repos:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
         stages: [pre-commit, pre-merge-commit]
-        exclude: '(^|/)(flake|Cargo|uv)\.lock$|\.py\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^CHANGELOG\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
+        exclude: '(^|/)(flake|Cargo|uv)\.lock$|\.py\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^(CHANGELOG|SECURITY)\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
       - id: end-of-file-fixer
         stages: [pre-commit, pre-merge-commit]
-        exclude: '(^|/)(flake|Cargo|uv)\.lock$|\.py\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^CHANGELOG\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
+        exclude: '(^|/)(flake|Cargo|uv)\.lock$|\.py\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^(CHANGELOG|SECURITY)\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
       # The default `auto` keeps the most frequent ending of a file, so a file
       # that holds only CRLF passes. `--fix=lf` holds every file to LF.
       - id: mixed-line-ending
         args: [--fix=lf]
-        exclude: '(^|/)(flake|Cargo|uv)\.lock$|\.py\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^CHANGELOG\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
+        exclude: '(^|/)(flake|Cargo|uv)\.lock$|\.py\.lock$|(^|/)package-lock\.json$|^\.release-kit/manifest\.json$|^\.spec-driven-docs/manifest\.json$|^(CHANGELOG|SECURITY)\.md$|^\.(claude|agents)/skills/(rk-setup|rk-release|sdd-setup|sdd-write-docs)/'
       # 2 MiB, the most common limit of the owned projects. A project that
       # tracks larger fixtures or documents raises it, or adds a second entry
       # with its own `files:` for that folder.
@@ -208,6 +209,57 @@ repos:
         groups: [local-only]
         types: [markdown]
         args: [--no-progress]
+
+  # --- Workflow files, for a project with GitHub Actions ---
+  #
+  # The arguments keep a balance: the hooks find real mistakes and do not slow
+  # the work down. actionlint checks the syntax and the expressions. It runs no
+  # other program, so each machine gives the same result. zizmor looks for
+  # security problems. It reports only a finding of high severity and high
+  # confidence, and it uses no network. A project relaxes the arguments or
+  # leaves a hook out when it blocks correct work.
+  #
+  # zizmor accepts a finding in a generated workflow only in its own
+  # configuration. A project whose release.yml comes from dist keeps this small
+  # .github/zizmor.yml:
+  #   # dist writes release.yml, so its accepted findings stand here.
+  #   rules:
+  #     excessive-permissions:
+  #       ignore: [release.yml]
+  #     template-injection:
+  #       ignore: [release.yml]
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        args: [-shellcheck=, -pyflakes=]
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.29.0
+    hooks:
+      - id: zizmor
+        args: [--no-progress, --offline, --min-severity, high, --min-confidence, high]
+
+  # --- The names of shipped skills, for a project that ships skills ---
+  #
+  # The skills of several tools stand in one folder, so each shipped skill
+  # starts with the name of its tool or a short alias of it, then a hyphen
+  # (programming/agent-integration/skill-distribution.md). The hook stays a
+  # comment, because it refuses every skill until the project fills in two
+  # values:
+  #   - `<tool>` in `entry`: the name or the alias, such as `rk`.
+  #   - `files`: the folder that holds the skills that the project ships.
+  # The exclude leaves out the folders that also hold the skills of other
+  # tools. Drop it where `files` matches nothing in them, because
+  # check-useless-excludes refuses it.
+  # - repo: local
+  #   hooks:
+  #     - id: shipped-skill-names
+  #       name: each shipped skill starts with the name of its tool
+  #       language: pygrep
+  #       entry: '^name:(?!\s*<tool>-)'
+  #       files: '(^|/)skills/[^/]+/SKILL\.md$'
+  #       exclude: '^\.(claude|agents)/'
+  #       stages: [pre-push]
 
   # --- Commit message ---
   #

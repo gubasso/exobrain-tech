@@ -31,6 +31,15 @@ A project with a flake also carries `no-path-flake-reference`, the hook that ref
 
 A project with an `.envrc` can enable `envrc-loads-no-secret`, the hook that refuses a load from the home of a user and a call of a secret tool. [Development secrets](../../infra/secrets-management/development-secrets.md) states the practice. Clean the `.envrc` first, because the hook fails on each such line.
 
+A project with GitHub Actions takes two hooks of the `common` set for its workflow files:
+
+- `actionlint` checks the syntax and the expressions of a workflow. It runs no other program, so each machine gives the same result.
+- `zizmor` looks for security problems. It uses no network, and it reports only a finding of high severity and high confidence.
+
+A project relaxes the arguments or leaves a hook out when it blocks correct work.
+
+A project that ships skills takes `shipped-skill-names`, a commented example in the same set. It refuses a skill whose name does not start with the name of its tool. [Skill distribution](../agent-integration/skill-distribution.md#one-name-one-owner) states the rule.
+
 ### A rule of the project itself
 
 Take the first tool that can state the rule, and write no parser for it:
@@ -205,6 +214,7 @@ The cases that come up:
 
 - A lock file (`flake.lock`, `Cargo.lock`, `package-lock.json`, `uv.lock`, `renv.lock`, the `<file>.py.lock` of a single script) is generated. The whitespace fixers, the formatters, the spell checker, and editorconfig-checker exclude it.
 - A changelog that a release tool writes, such as `CHANGELOG.md` from release-plz or git-cliff, is generated. The project excludes it from its Markdown formatter, its Markdown linter, and every prose gate. A content rule, such as naming an adopter's next step after a breaking change, goes into the commit body or the release request, never into a generator template.
+- The `SECURITY.md` that `rk` writes is generated. The three fixers of the `common` set exclude it, and so does each other hook that rewrites or judges it.
 - A check that judges the words of a generated file excludes it. A check that verifies the generator's input through its output keeps it.
 - A workflow file that the forge runs with its secrets, such as a generated release workflow, keeps its security linters. A finding is accepted only in the linter's own configuration, never by an edit to the generated file.
 - A generator that the project itself owns writes to the project's own conventions, and the project's drift check proves that no hook changed its output.

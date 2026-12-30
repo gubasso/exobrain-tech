@@ -20,6 +20,12 @@ repos:
   - repo: https://github.com/lycheeverse/lychee
     rev: lychee-v0.24.2
     ids: ["lychee","lychee-system","lychee-docker"]
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    ids: ["actionlint","actionlint-docker","actionlint-system"]
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.29.0
+    ids: ["zizmor"]
   - repo: https://github.com/crate-ci/committed
     rev: v1.1.12
     ids: ["committed","committed-src"]
