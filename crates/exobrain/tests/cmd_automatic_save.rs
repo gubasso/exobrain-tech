@@ -1343,6 +1343,7 @@ fn automatic_save_help_states_the_limits() {
         "alias",
         "`commands`",
         "while that file",
+        "another wrapper",
         "real path",
         "rm -rf",
     ] {

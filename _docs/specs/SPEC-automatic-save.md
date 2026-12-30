@@ -232,6 +232,8 @@ The help of `exobrain git-save run` MUST name each way past the automatic save:
 - a line in the user file with a path through a link, because only the real path of a folder matches
 - a command that is no git command, such as `rm -rf`
 
+The help MUST also name the call that hangs: another wrapper named `git` stands behind the script and starts `git` by its name, so the two start each other without end.
+
 #### Scenario: A user relies on an alias
 
 - GIVEN the alias `undo` for `reset --hard`, and no line for it

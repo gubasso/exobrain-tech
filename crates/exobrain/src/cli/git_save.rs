@@ -123,7 +123,9 @@ Limits:
     error.
     A line in the user file with a path through a link. Only the real path of
     a folder matches.
-    A command that is no git command, such as `rm -rf`.";
+    A command that is no git command, such as `rm -rf`.
+    And one call hangs: with another wrapper named `git` behind the script that
+    starts `git` by its name, the two start each other without end.";
 
 const CONFIG_HELP: &str = "\
 Example:
