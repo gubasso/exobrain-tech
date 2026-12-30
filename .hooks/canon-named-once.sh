@@ -44,7 +44,7 @@ done
 # (ADR-a-flake-pinned-tool-input-is-a-tool-dependency).
 stray=$(git grep -In -F -e "$name" -- \
   ":(exclude)$home" ':(exclude)_docs/decisions' ':(exclude).hooks/upstream-canon.txt' \
-  ':(exclude)flake.nix' ':(exclude)flake.lock' ':(exclude)CHANGELOG.md' \
+  ':(exclude)flake.nix' ':(exclude)flake.lock' ':(exclude)CHANGELOG.md' ':(exclude)SECURITY.md' \
   ":(exclude).$name" ':(exclude)_docs/.markdownlint-cli2.jsonc' \
   "$@" |
   sed -e "s/\.$name/PROJECTION/g" \
@@ -61,7 +61,7 @@ stray=$(git grep -In -F -e "$name" -- \
 
 pinned=$(git grep -In -F -e "$url/" -- \
   ':(exclude)_docs/decisions' ':(exclude).hooks/upstream-canon.txt' \
-  ":(exclude).$name" ':(exclude)CHANGELOG.md' \
+  ":(exclude).$name" ':(exclude)CHANGELOG.md' ':(exclude)SECURITY.md' \
   "$@") || true
 [ -z "$pinned" ] || {
   echo "FAIL $rule: an upstream link carries a version or a deep path"

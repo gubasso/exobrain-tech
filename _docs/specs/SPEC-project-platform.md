@@ -225,7 +225,7 @@ Verify: `for f in .github/workflows/*; do [ -e "$f" ] || continue; grep -Eq 'SKI
 The project MUST exclude every file that a tool generates from every hook that rewrites or judges it. It MUST place that exclusion in the configuration of the tool, where the tool has one. The project MUST keep the file under the hooks that only read it. These are the generated files, each with its generator:
 
 - `flake.lock` (nix)
-- `.release-kit/manifest.json`, `.github/workflows/release-plz.yml`, and `.github/workflows/pr-commits.yml` (rk)
+- `.release-kit/manifest.json`, `SECURITY.md`, `.github/workflows/release-plz.yml`, and `.github/workflows/pr-commits.yml` (rk)
 - `.spec-driven-docs/manifest.json` and `_docs/.markdownlint-cli2.jsonc` (sdd)
 - `Cargo.lock` (cargo)
 - `CHANGELOG.md` (release-plz)
@@ -239,7 +239,7 @@ The chapter that states the general rule is `programming/project-bootstrap/04-qu
 - WHEN the commit stage runs
 - THEN no formatter, fixer, spell check, or editorconfig check changes or rejects the file, and the JSON parser and the secret scan still read it
 
-Verify: `nix develop --command bash -c 'p="$(dprint output-file-paths)" || exit 1; printf "%s\n" "$p" | grep -qE "/(flake\.lock|\.release-kit/manifest\.json|\.spec-driven-docs/manifest\.json|_docs/\.markdownlint-cli2\.jsonc|Cargo\.lock|CHANGELOG\.md)$" && exit 1; for f in flake.lock .release-kit/manifest.json .spec-driven-docs/manifest.json _docs/.markdownlint-cli2.jsonc Cargo.lock CHANGELOG.md .github/workflows/release-plz.yml .github/workflows/pr-commits.yml .github/workflows/release.yml; do grep -qF "\"$f\"" _typos.toml && grep -qF "\"^${f//./\\\\.}\$\"" .editorconfig-checker.json || exit 1; done'`
+Verify: `nix develop --command bash -c 'p="$(dprint output-file-paths)" || exit 1; printf "%s\n" "$p" | grep -qE "/(flake\.lock|\.release-kit/manifest\.json|\.spec-driven-docs/manifest\.json|_docs/\.markdownlint-cli2\.jsonc|Cargo\.lock|CHANGELOG\.md|SECURITY\.md)$" && exit 1; for f in flake.lock .release-kit/manifest.json .spec-driven-docs/manifest.json _docs/.markdownlint-cli2.jsonc Cargo.lock CHANGELOG.md SECURITY.md .github/workflows/release-plz.yml .github/workflows/pr-commits.yml .github/workflows/release.yml; do grep -qF "\"$f\"" _typos.toml && grep -qF "\"^${f//./\\\\.}\$\"" .editorconfig-checker.json || exit 1; done'`
 
 ### `project-platform:a-flake-is-read-from-its-git-tree` — A flake reference reads the git tree
 

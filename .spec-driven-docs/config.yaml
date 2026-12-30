@@ -28,13 +28,14 @@ reserved: []
 gates:
   # One paragraph takes one line in every markdown document a person writes
   # here. Only generated files are left out: the CHANGELOG.md a release tool
-  # writes, the agent skills and templates that rk and sdd render, and build
+  # writes, the SECURITY.md that rk writes, the agent skills and templates that rk and sdd render, and build
   # output.
   prose-stays-unwrapped:
     include:
       - '**/*.md'
     exclude:
       - 'CHANGELOG.md'
+      - 'SECURITY.md'
       - 'target/**'
       - '.agents/skills/**'
       - '.claude/skills/**'

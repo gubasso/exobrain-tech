@@ -6,6 +6,7 @@
     "^_docs/\\.markdownlint-cli2\\.jsonc$",
     "^Cargo\\.lock$",
     "^CHANGELOG\\.md$",
+    "^SECURITY\\.md$",
     "^\\.github/workflows/release-plz\\.yml$",
     "^\\.github/workflows/pr-commits\\.yml$",
     "^\\.github/workflows/release\\.yml$",

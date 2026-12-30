@@ -146,7 +146,7 @@
     {
       "source": "instance/seeds/config.yaml",
       "destination": ".spec-driven-docs/config.yaml",
-      "sha256": "bdfc46e44d630a85ce32fd200e15666c8db243f035713312f75f625476764f0b",
+      "sha256": "8bc7ee338f4cc544922231e07f00f033a842cc5565cabc024916a8cdedb84ac5",
       "baseline_sha256": "5a597a0ea63ff26e23bf013a1e0e23e58ae1ede0b30d5e54805f23e5e1ff2680"
     },
     {
@@ -273,7 +273,7 @@
   "integration_blocks": [
     {
       "path": ".pre-commit-config.yaml",
-      "marker_hash": "0a77f5c36a2fe80274d81286590665fe214beacbc6b1a0f5f7d4620a3c743e7a"
+      "marker_hash": "fbfa988ddcddaff26b4aa96a367c82609c9aedf1ceb5c704720471ef5b758129"
     },
     {
       "path": "AGENTS.md",

@@ -22,6 +22,8 @@
     "_docs/.markdownlint-cli2.jsonc",
     // Written by release-plz (project-platform:hooks-exclude-generated-files).
     "CHANGELOG.md",
+    // Written by rk (project-platform:hooks-exclude-generated-files).
+    "SECURITY.md",
     // The agent skill packages that rk and sdd land byte for byte (project-platform:hooks-exclude-generated-files).
     ".claude/skills/rk-setup",
     ".claude/skills/rk-release",
