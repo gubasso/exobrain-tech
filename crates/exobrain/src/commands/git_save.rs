@@ -7,7 +7,7 @@
 //! two commands that write. This file reads the call and prints the result.
 //!
 //! `config` holds the rules of the automatic save, `run` saves by them and
-//! becomes git, and `show` prints them.
+//! becomes git, `show` prints them, and `setup` puts the script in place.
 
 mod config;
 mod create;
@@ -15,6 +15,7 @@ mod git;
 mod project;
 mod restore;
 mod run;
+mod setup;
 mod show;
 mod store;
 
@@ -132,6 +133,7 @@ pub fn run(args: &GitSaveArgs) -> Result<u8, Error> {
         GitSaveCommand::Path(args) => (path(args), args.source.json),
         GitSaveCommand::Run(args) => (run::run(args), args.json),
         GitSaveCommand::Config(args) => (show::config(args), args.json),
+        GitSaveCommand::Setup(args) => (setup::setup(args), args.json),
     };
     match result {
         Err(failure) if as_json => {

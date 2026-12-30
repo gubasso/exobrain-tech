@@ -281,7 +281,6 @@ fn exclusion(error: &str) -> String {
 
 /// VERIFIES automatic-save:run-saves-first
 #[test]
-#[ignore = "proves that a command that can lose work gets a save first, of the project that git uses; needs run and setup of git-save"]
 fn automatic_save_run_saves_first() {
     let host = Host::new();
     let a = host.scratch.full_repo("home/Projects/a");
@@ -322,7 +321,6 @@ fn automatic_save_run_saves_first() {
 
 /// VERIFIES automatic-save:run-saves-first
 #[test]
-#[ignore = "proves that a dry run says what a real run does, and starts no command; needs run of git-save"]
 fn automatic_save_run_saves_first_as_the_dry_run_says() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -393,7 +391,6 @@ fn half_solved(scratch: &Scratch, folder: &str, operation: &str) -> PathBuf {
 
 /// VERIFIES automatic-save:run-saves-first
 #[test]
-#[ignore = "proves that a half-solved conflict comes back after the command that ends it; needs run of git-save"]
 fn automatic_save_run_saves_first_before_a_conflict_ends() {
     for (operation, end) in [
         ("merge", "--abort"),
@@ -417,7 +414,6 @@ fn automatic_save_run_saves_first_before_a_conflict_ends() {
 
 /// VERIFIES automatic-save:a-failed-save-stops-the-command
 #[test]
-#[ignore = "proves that no command of a rule runs without its save, and that every other command runs; needs run of git-save"]
 fn automatic_save_a_failed_save_stops_the_command() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -457,7 +453,6 @@ fn automatic_save_a_failed_save_stops_the_command() {
 
 /// VERIFIES automatic-save:a-failed-save-stops-the-command
 #[test]
-#[ignore = "proves that a layout with no save stops each command of a rule and names the way out; needs run of git-save"]
 fn automatic_save_a_failed_save_stops_the_command_where_no_save_is_possible() {
     let host = Host::new();
     let source = host.scratch.full_repo("source");
@@ -493,7 +488,6 @@ fn automatic_save_a_failed_save_stops_the_command_where_no_save_is_possible() {
 
 /// VERIFIES automatic-save:a-failed-save-stops-the-command
 #[test]
-#[ignore = "proves that the line in the hint excludes the project, whatever its name holds; needs run of git-save"]
 fn automatic_save_a_failed_save_stops_the_command_with_a_hint_that_works() {
     let host = Host::new();
     let blocked = host.root().join("blocked");
@@ -516,7 +510,6 @@ fn automatic_save_a_failed_save_stops_the_command_with_a_hint_that_works() {
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-#[ignore = "proves that git gets the call as it is, in the process of the caller; needs run of git-save"]
 fn automatic_save_run_becomes_git() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -558,7 +551,6 @@ fn automatic_save_run_becomes_git() {
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-#[ignore = "proves that a command with no rule starts git once and nothing else; needs run of git-save"]
 fn automatic_save_run_becomes_git_at_once_with_no_rule() {
     let host = Host::new();
     let repo = host.scratch.repo("home/Projects/foo");
@@ -584,7 +576,6 @@ fn automatic_save_run_becomes_git_at_once_with_no_rule() {
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-#[ignore = "proves that no loop starts where the script stands on the PATH more than once; needs run of git-save"]
 fn automatic_save_run_becomes_git_past_each_copy_of_the_script() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -610,7 +601,6 @@ fn automatic_save_run_becomes_git_past_each_copy_of_the_script() {
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-#[ignore = "proves that the git of a save starts no second save; needs run of git-save"]
 fn automatic_save_run_becomes_git_with_no_second_save() {
     let host = Host::new();
     // A save itself runs each of these commands.
@@ -637,7 +627,6 @@ fn automatic_save_run_becomes_git_with_no_second_save() {
 
 /// VERIFIES automatic-save:one-line-names-the-save
 #[test]
-#[ignore = "proves that one line on stderr names the save, and that stdout is the one of git; needs run of git-save"]
 fn automatic_save_one_line_names_the_save() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -685,7 +674,6 @@ fn automatic_save_one_line_names_the_save() {
 
 /// VERIFIES automatic-save:one-line-names-the-save
 #[test]
-#[ignore = "proves that the line holds no argument of the command; needs run of git-save"]
 fn automatic_save_one_line_names_the_save_and_no_argument() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -702,7 +690,6 @@ fn automatic_save_one_line_names_the_save_and_no_argument() {
 
 /// VERIFIES automatic-save:rules-name-the-commands
 #[test]
-#[ignore = "proves which commands the built-in rules name; needs run of git-save"]
 fn automatic_save_rules_name_the_commands() {
     let host = Host::new();
     let repo = host.scratch.repo("home/Projects/foo");
@@ -716,7 +703,6 @@ fn automatic_save_rules_name_the_commands() {
 
 /// VERIFIES automatic-save:rules-name-the-commands
 #[test]
-#[ignore = "proves how the rules of a user add to the built-in ones and make exceptions; needs run of git-save"]
 fn automatic_save_rules_name_the_commands_of_the_user() {
     let host = Host::new();
     let foo = host.scratch.repo("home/Projects/foo");
@@ -765,7 +751,6 @@ commands = ["merge", "switch", "!commit"]
 
 /// VERIFIES automatic-save:folders-name-the-projects
 #[test]
-#[ignore = "proves in which projects the automatic save is on; needs run of git-save"]
 fn automatic_save_folders_name_the_projects() {
     let host = Host::new();
     let at = |path: &str| host.root().join(path);
@@ -838,7 +823,6 @@ fn automatic_save_folders_name_the_projects() {
 
 /// VERIFIES automatic-save:folders-name-the-projects
 #[test]
-#[ignore = "proves that one pattern means the same here and in a .gitignore; needs run of git-save"]
 fn automatic_save_folders_name_the_projects_as_git_reads_a_pattern() {
     let host = Host::new();
     let top = host.root().join("home/top");
@@ -889,7 +873,6 @@ fn automatic_save_folders_name_the_projects_as_git_reads_a_pattern() {
 
 /// VERIFIES automatic-save:one-user-file-holds-the-configuration
 #[test]
-#[ignore = "proves that an error in the user file stops only what can lose work, and names its place; needs run and config of git-save"]
 fn automatic_save_one_user_file_holds_the_configuration() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -927,7 +910,6 @@ fn automatic_save_one_user_file_holds_the_configuration() {
 
 /// VERIFIES automatic-save:one-user-file-holds-the-configuration
 #[test]
-#[ignore = "proves that no file and no setting of a repository switches a save off; needs run of git-save"]
 fn automatic_save_one_user_file_holds_the_configuration_and_no_repository_does() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -948,17 +930,16 @@ fn automatic_save_one_user_file_holds_the_configuration_and_no_repository_does()
     let config = ["run", "--dry-run", "--json", "--", "reset"];
     let mut run = host.git_save(&repo, &config);
     let out = expect(0, run.env_remove("XDG_CONFIG_HOME"));
-    assert!(stdout_of(&out).contains("\"saves\":false"), "{out:?}");
+    assert!(stdout_of(&out).contains("\"saves\": false"), "{out:?}");
     let home = host.root().join("home/.config/exobrain/git-save.toml");
     write(&home, &read(host.file()));
     let mut run = host.git_save(&repo, &config);
     let out = expect(0, run.env_remove("XDG_CONFIG_HOME"));
-    assert!(stdout_of(&out).contains("\"saves\":true"), "{out:?}");
+    assert!(stdout_of(&out).contains("\"saves\": true"), "{out:?}");
 }
 
 /// VERIFIES automatic-save:config-shows-what-is-in-use
 #[test]
-#[ignore = "proves that config shows each value with its level and its line; needs config of git-save"]
 fn automatic_save_config_shows_what_is_in_use() {
     let host = Host::new();
     let foo = host.scratch.repo("home/Projects/foo");
@@ -1042,7 +1023,6 @@ commands = ["merge"]
 
 /// VERIFIES automatic-save:setup-switches-it-on
 #[test]
-#[ignore = "proves that setup makes each change only after a yes, and once; needs setup of git-save"]
 fn automatic_save_setup_switches_it_on() {
     let host = Host::bare();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -1087,7 +1067,6 @@ fn automatic_save_setup_switches_it_on() {
 
 /// VERIFIES automatic-save:setup-switches-it-on
 #[test]
-#[ignore = "proves that one project alone can have the automatic save; needs setup of git-save"]
 fn automatic_save_setup_switches_it_on_in_one_project() {
     let host = Host::bare();
     let foo = host.scratch.repo("home/Projects/f[o]o");
@@ -1111,7 +1090,6 @@ fn automatic_save_setup_switches_it_on_in_one_project() {
 
 /// VERIFIES automatic-save:setup-switches-it-on
 #[test]
-#[ignore = "proves that setup leaves a user file as it is, and says whether it switches the save on; needs setup of git-save"]
 fn automatic_save_setup_switches_it_on_beside_a_user_file() {
     for (content, code) in [
         ("folders = [\"~/Projects/\"]\n", 0),
@@ -1150,7 +1128,29 @@ fn automatic_save_setup_switches_it_on_beside_a_user_file() {
 
 /// VERIFIES automatic-save:setup-switches-it-on
 #[test]
-#[ignore = "proves that the script finds its exobrain, or says what to delete; needs setup of git-save"]
+fn automatic_save_setup_switches_it_on_behind_a_link() {
+    let host = Host::bare();
+    let repo = host.scratch.repo("elsewhere/foo");
+    let real = host.root().join("elsewhere");
+    let through = host.root().join("home/work");
+    symlink(&real, &through).unwrap();
+    let args = ["--folder", through.to_str().unwrap(), "--yes"];
+    let line = format!("\"{}/\"", real.display());
+
+    host.setup(0, &args);
+    assert!(read(host.file()).contains(&line), "{line}");
+    assert!(host.saves(&repo, "reset"));
+    assert!(host.saves(&through.join("foo"), "reset"));
+
+    // A line with the link looks right, and it saves nothing.
+    host.configure("folders = [\"~/work/\"]\n");
+    assert!(!host.saves(&through.join("foo"), "reset"));
+    let out = stdout_of(&host.setup(1, &args));
+    assert!(out.contains(&line), "{line}: {out}");
+}
+
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
 fn automatic_save_setup_switches_it_on_with_the_exobrain_of_the_setup() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -1168,7 +1168,6 @@ fn automatic_save_setup_switches_it_on_with_the_exobrain_of_the_setup() {
 
 /// VERIFIES automatic-save:setup-switches-it-on
 #[test]
-#[ignore = "proves that the script never depends on a path that a clean-up of the Nix store deletes; needs setup of git-save"]
 fn automatic_save_setup_switches_it_on_with_no_path_of_the_nix_store() {
     let host = Host::bare();
     let bin = host.root().join("store/0-exobrain/bin");
@@ -1201,7 +1200,6 @@ fn automatic_save_setup_switches_it_on_with_no_path_of_the_nix_store() {
 
 /// VERIFIES automatic-save:remove-takes-back-only-its-own
 #[test]
-#[ignore = "proves that a removal leaves the home as it was, and keeps an edited file and each save; needs setup of git-save"]
 fn automatic_save_remove_takes_back_only_its_own() {
     let host = Host::bare();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -1235,7 +1233,6 @@ fn automatic_save_remove_takes_back_only_its_own() {
 
 /// VERIFIES automatic-save:remove-takes-back-only-its-own
 #[test]
-#[ignore = "proves that a removal for one project leaves the others alone; needs setup of git-save"]
 fn automatic_save_remove_takes_back_only_its_own_project() {
     let host = Host::bare();
     let foo = host.scratch.repo("home/Projects/foo");
@@ -1257,7 +1254,6 @@ fn automatic_save_remove_takes_back_only_its_own_project() {
 
 /// VERIFIES automatic-save:help-states-the-limits
 #[test]
-#[ignore = "proves that the help names each way past the automatic save; needs run, config, and setup of git-save"]
 fn automatic_save_help_states_the_limits() {
     let host = Host::bare();
     let dir = host.root();
@@ -1275,6 +1271,7 @@ fn automatic_save_help_states_the_limits() {
         "PATH",
         "alias",
         "`commands`",
+        "real path",
         "rm -rf",
     ] {
         assert!(help.contains(word), "{word}: {help}");

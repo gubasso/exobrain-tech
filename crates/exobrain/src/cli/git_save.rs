@@ -134,6 +134,20 @@ Exit codes:
 Limits:
     It shows the current project. To see another one, run it there.";
 
+const SETUP_HELP: &str = "\
+Example:
+    exobrain git-save setup --folder ~/Projects
+    exobrain git-save setup --remove
+
+Exit codes:
+    0  The user file switches the automatic save on for the folder
+    1  It does not, and the output names the line to add
+    2  An error, and nothing changed
+
+Limits:
+    It changes no user file that exists, and no profile of a shell.
+    `--remove` deletes no save.";
+
 /// Save the whole work of a git repository outside it, and give it back.
 ///
 /// A save holds each file that git would track, in every worktree, and the
@@ -178,6 +192,9 @@ pub enum GitSaveCommand {
     /// Show the rules of the automatic save in this project, and their origin.
     #[command(after_long_help = CONFIG_HELP)]
     Config(ConfigArgs),
+    /// Switch the automatic save on, or take it back.
+    #[command(after_long_help = SETUP_HELP)]
+    Setup(SetupArgs),
 }
 
 /// Arguments of `exobrain git-save run`.
@@ -197,6 +214,33 @@ pub struct RunArgs {
 /// Arguments of `exobrain git-save config`.
 #[derive(Debug, Args)]
 pub struct ConfigArgs {
+    /// Print one JSON object.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Arguments of `exobrain git-save setup`.
+#[derive(Debug, Args)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each one is an option of the call"
+)]
+pub struct SetupArgs {
+    /// The folder of the projects that get the automatic save.
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["local", "remove"])]
+    pub folder: Option<PathBuf>,
+    /// The current project alone.
+    #[arg(long)]
+    pub local: bool,
+    /// Take back what `setup` did.
+    #[arg(long)]
+    pub remove: bool,
+    /// Make the changes with no question.
+    #[arg(long)]
+    pub yes: bool,
+    /// Show the changes, and make none.
+    #[arg(long, conflicts_with = "yes")]
+    pub dry_run: bool,
     /// Print one JSON object.
     #[arg(long)]
     pub json: bool,
