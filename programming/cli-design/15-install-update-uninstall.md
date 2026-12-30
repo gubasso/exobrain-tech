@@ -114,11 +114,14 @@ The path unit stops and starts together with the service, so a service that the 
 # demo.path
 [Unit]
 PartOf=demo.service
+StartLimitIntervalSec=0
 
 [Path]
 PathChanged=%h/.cargo/bin/demo
 Unit=demo-restart.service
 ```
+
+Through `PartOf=`, each automatic restart of the service also restarts the path unit, and systemd counts each one. With its default start limit, the path unit fails after a bad program and watches nothing. `StartLimitIntervalSec=0` turns that limit off. The service keeps its own start limit, so nothing tries without end.
 
 A oneshot unit restarts the service. A path unit only starts its unit, and a start changes nothing where the service already runs:
 
@@ -129,12 +132,12 @@ Type=oneshot
 ExecStart=%h/.cargo/bin/demo service restart
 ```
 
-`<name> service restart` runs `systemctl --user reset-failed <name>.service` first, and then the restart, also where `reset-failed` fails. After too many failed starts, systemd refuses each new start until its start limit ends. `reset-failed` clears that limit, so a good program starts directly after a bad one. A missing program file is a failed start like a bad file. When the file comes back, the path unit restarts the service.
+`<name> service restart` runs `systemctl --user reset-failed` for all three units in one call. Then it restarts the service, also where `reset-failed` fails. After too many failed starts, systemd refuses each new start until its start limit ends. `reset-failed` clears that limit, so a good program starts directly after a bad one. A missing program file is a failed start like a bad file. When the file comes back, the path unit restarts the service.
 
 The path unit sees a file that a rename replaces and a file that is written in place. By their source, `cargo install` and the shell installer use a rename.
 
 The path unit does not see a link that gets a new target. A Nix profile updates a program that way. After such an update, the user runs `<name> service restart`, or their Nix configuration restarts the service.
 
-The new service then updates the skills once, at its start.
+The new service then updates the skills once, at its start. The service never writes its own program file, because each such change restarts it again.
 
 Install no such trigger for a program file that an agent can write, such as `target/debug/demo` in a project. The service runs that file again after each change, so the agent chooses what runs outside its sandbox.
