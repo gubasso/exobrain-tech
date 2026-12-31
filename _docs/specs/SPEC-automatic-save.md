@@ -199,7 +199,7 @@ Verify: `cargo nextest run -E 'test(automatic_save_config_shows_what_is_in_use)'
 3. It writes the list of created files and the uninstall script, as [`SPEC-uninstall.md`](./SPEC-uninstall.md) states. If an edited uninstall script stays, `setup` exits 1.
 4. It prints the line that puts the folder of the script first on the `PATH`. It changes no profile of a shell.
 
-Where the user file exists, `setup` leaves it as it is. If it already switches the save on for the folder, `setup` exits 0. If not, `setup` prints the exact lines to add and exits 1. A second run with the same answer changes no file. If a change fails, `setup` exits 2, the changes before it stay, and a second run makes the others. `--json` prints `schema_version`, `dry_run`, `on`, `changed`, `lines`, and `kept`. `on` says whether the user file switches the save on for the folder of the call, or with `--remove` and no `--local`, for any folder. An entry of `changed` holds `path` and `action`, which is `write`, `delete`, or `move`. With `move`, it also holds the new path in `to`. `lines` holds the lines to add or to take out. `kept` holds the `path` and the `reason` of an edited uninstall script, or of a user file with an error, that stays. Without `--json`, stderr names such a file.
+Where the user file exists, `setup` leaves it as it is. If it already switches the save on for the folder, `setup` exits 0. If not, `setup` prints the exact lines to add and exits 1. A second run with the same answer changes no file. If a change fails, `setup` exits 2, the changes before it stay, and a second run makes the others. `--json` prints `schema_version`, `dry_run`, `on`, `changed`, `lines`, and `kept`. `on` says whether the user file switches the save on for the folder of the call, or with `--remove` and no `--local`, for any folder. An entry of `changed` holds `path` and `action`, which is `write`, `delete`, or `move`. With `move`, it also holds the new path in `to`. `lines` holds the lines to add or to take out. `kept` holds the `path` and the `reason` of each file that stays and needs a look: an edited uninstall script, a user file with an error, or a file in place of the script `git` that `setup` did not write. Without `--json`, stderr names such a file.
 
 #### Scenario: Another program owns the user file
 
@@ -227,9 +227,9 @@ Verify: `cargo nextest run -E 'test(automatic_save_remove_takes_back_only_its_ow
 
 When `setup` or `setup --remove` replaces or takes away an edited script, it MUST first move the text to a free name in `${XDG_STATE_HOME:-$HOME/.local/state}/exobrain/`.
 
-The script cannot stay in its place: once `exobrain` is gone, it stops each git call. The name is `edited-git`, or `edited-git-2` and so on where that one exists, and the file is not executable. The output names it. The program writes a copy, makes sure that the copy is complete, and only then deletes the script. If that fails, the command exits 2, and the script stays as it is.
+The script cannot stay in its place: once `exobrain` is gone, it stops each git call. The name is `edited-git`, or `edited-git-2` and so on where that one exists, and the file is not executable. The output names it. The program writes a copy and makes sure that the copy is complete. Only then does `setup --remove` delete the script, and `setup` replace it with a rename, so each call of git finds a script. If a step fails, the command exits 2, and the script stays as it is.
 
-A script is unedited if it equals a text that a release wrote for the path of `exobrain` that stands in it. So a script of an older release, or one with another path, goes with no copy. A file without the mark of `setup` belongs to another program and stays.
+A script is unedited if it equals a text that a release wrote for the path of `exobrain` that stands in it. So a script of an older release, or one with another path, goes with no copy. A file without the mark of `setup` belongs to another program. `setup` then stops. `setup --remove` leaves the file, names it, and exits 0.
 
 #### Scenario: A host runs setup at each update
 

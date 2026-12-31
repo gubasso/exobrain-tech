@@ -1153,6 +1153,29 @@ fn automatic_save_setup_switches_it_on_beside_a_user_file() {
     }
 }
 
+/// VERIFIES automatic-save:an-edited-script-moves
+#[test]
+fn automatic_save_an_edited_script_moves_with_no_gap() {
+    let host = Host::new();
+    let edited = read(host.script()) + "# mine\n";
+    write_script(&host.script(), &edited);
+    let folder = host.projects();
+    let on = ["--folder", folder.to_str().unwrap(), "--yes"];
+    let bin = host.script().parent().unwrap().to_path_buf();
+    let mode = |mode| std::fs::set_permissions(&bin, Permissions::from_mode(mode)).unwrap();
+    // The copy works, and the write fails.
+    for _ in 0..2 {
+        mode(0o555);
+        host.setup(2, &on);
+        mode(0o755);
+        assert_eq!(read(host.script()), edited);
+    }
+    host.setup(0, &on);
+    assert_ne!(read(host.script()), edited);
+    let expected = BTreeMap::from([("edited-git".to_owned(), edited)]);
+    assert_eq!(host.moved(), expected);
+}
+
 /// The keys of the object that `setup --json` prints.
 const SETUP_KEYS: [&str; 6] = [
     "schema_version",
@@ -1333,8 +1356,16 @@ fn automatic_save_remove_takes_back_only_its_own() {
     assert!(error.contains("git-save.toml:1"), "{error}");
 
     // Another program that has the name of the script stays.
+    host.configure("");
     write_script(&host.script(), "#!/bin/sh\n");
-    host.setup(0, &["--remove", "--yes"]);
+    let error = stderr_of(&host.setup(0, &["--remove", "--yes"]));
+    assert!(error.contains(host.script().to_str().unwrap()), "{error}");
+    let out = host.setup(0, &["--remove", "--yes", "--json"]);
+    let object: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let [kept] = items(&object["kept"]) else {
+        panic!("{object}");
+    };
+    assert_eq!(kept["path"], host.script().to_str().unwrap());
     assert_eq!(read(host.script()), "#!/bin/sh\n");
 }
 

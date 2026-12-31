@@ -81,6 +81,9 @@ enum Action {
     Delete,
     /// Move the file to this new path.
     Move(PathBuf),
+    /// Copy the file to this new path. The next change replaces the file, so
+    /// each call of git finds a script.
+    Copy(PathBuf),
 }
 
 /// Run `exobrain git-save setup`.
@@ -163,7 +166,11 @@ fn install(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failu
         Vec::new(),
     )?;
     if std::fs::read_to_string(script).ok().as_ref() != Some(&text) {
-        changes.extend(move_edited(script)?);
+        let edited = free_name(script)?;
+        changes.extend(edited.map(|to| Change {
+            path: script.to_path_buf(),
+            action: Action::Copy(to),
+        }));
         changes.push(Change {
             path: script.to_path_buf(),
             action: Action::Write(text, 0o755),
@@ -246,7 +253,10 @@ fn remove(
         action: Action::Delete,
     };
     let created = if !others && is_script(script) {
-        changes.push(move_edited(script)?.unwrap_or_else(|| delete(script)));
+        changes.push(Change {
+            path: script.to_path_buf(),
+            action: free_name(script)?.map_or(Action::Delete, Action::Move),
+        });
         Some(Created::plan_removal(vec![script.to_path_buf()])?)
     } else {
         None
@@ -303,19 +313,43 @@ fn remove(
     if !others {
         after.push_str("take the line for the PATH out of the profile of your shell\n");
     }
-    let kept = fault.filter(|_| !unchanged).map(|fault| Kept {
-        path: file,
-        reason: [&fault.place, &fault.why]
-            .into_iter()
-            .flatten()
-            .fold(fault.message.clone(), |reason, part| {
-                format!("{reason}: {part}")
-            }),
-        note: format!("the user file stays, and its lines cannot be named: {fault}"),
-    });
-    let kept: Vec<Kept> = kept.into_iter().collect();
+    let kept: Vec<Kept> = [
+        fault
+            .filter(|_| !unchanged)
+            .map(|fault| faulty(file, fault)),
+        (!others && created.is_none() && script.symlink_metadata().is_ok())
+            .then(|| foreign(script)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     report(args, on, &changes, created.as_ref(), &lines, &kept, &after);
     Ok(0)
+}
+
+/// A user file with an error, which `--remove` leaves.
+fn faulty(path: PathBuf, fault: &Failure) -> Kept {
+    let parts = [&fault.place, &fault.why].into_iter().flatten();
+    Kept {
+        path,
+        reason: parts.fold(fault.message.clone(), |reason, part| {
+            format!("{reason}: {part}")
+        }),
+        note: format!("the user file stays, and its lines cannot be named: {fault}"),
+    }
+}
+
+/// A file in place of the script that `setup` did not write.
+fn foreign(script: &Path) -> Kept {
+    Kept {
+        path: script.to_path_buf(),
+        reason: "`setup` did not write it".to_owned(),
+        note: format!(
+            "{} stays, because `setup` did not write it; look at that file, and move it away if \
+            it calls exobrain",
+            script.display()
+        ),
+    }
 }
 
 fn another_file(path: &Path) -> Failure {
@@ -327,9 +361,9 @@ fn another_file(path: &Path) -> Failure {
     .next("look at that file, and move it away")
 }
 
-/// The change that keeps the text of an edited script. An unedited one equals
-/// a text of `TEXTS` for the path that stands in it.
-fn move_edited(script: &Path) -> Result<Option<Change>, Failure> {
+/// The new path for an edited script. An unedited one needs none, and equals a
+/// text of `TEXTS` for the path that stands in it.
+fn free_name(script: &Path) -> Result<Option<PathBuf>, Failure> {
     let bytes = match std::fs::read(script) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         bytes => bytes.map_err(|e| Failure::folder(script, &e))?,
@@ -344,14 +378,17 @@ fn move_edited(script: &Path) -> Result<Option<Change>, Failure> {
     let state = created::state_folder()?;
     let names = (2..).map(|number| format!("{EDITED}-{number}"));
     let mut names = std::iter::once(EDITED.to_owned()).chain(names);
-    let free = names.find_map(|name| {
+    // A run that stopped can have left the same text there.
+    Ok(names.find_map(|name| {
         let path = state.join(name);
-        path.symlink_metadata().is_err().then_some(path)
-    });
-    Ok(free.map(|to| Change {
-        path: script.to_path_buf(),
-        action: Action::Move(to),
+        let is_free = path.symlink_metadata().is_err() || holds(&path, &bytes);
+        is_free.then_some(path)
     }))
+}
+
+/// Whether the file at `path` has this content.
+fn holds(path: &Path, bytes: &[u8]) -> bool {
+    std::fs::read(path).is_ok_and(|found| found == bytes)
 }
 
 /// The path of exobrain that stands in a script.
@@ -462,7 +499,7 @@ impl Action {
         match self {
             Self::Write(..) => "write",
             Self::Delete => "delete",
-            Self::Move(_) => "move",
+            Self::Move(_) | Self::Copy(_) => "move",
         }
     }
 
@@ -470,7 +507,7 @@ impl Action {
         match self {
             Self::Write(..) => "wrote",
             Self::Delete => "deleted",
-            Self::Move(_) => "moved",
+            Self::Move(_) | Self::Copy(_) => "moved",
         }
     }
 }
@@ -480,7 +517,9 @@ impl Change {
     fn line(&self, verb: &str) -> String {
         let path = self.path.display();
         match &self.action {
-            Action::Move(to) => format!("{verb} {path}, which is edited, to {}", to.display()),
+            Action::Move(to) | Action::Copy(to) => {
+                format!("{verb} {path}, which is edited, to {}", to.display())
+            }
             _ => format!("{verb} {path}"),
         }
     }
@@ -489,8 +528,9 @@ impl Change {
         let done = match &self.action {
             Action::Write(text, mode) => self.write(text, *mode),
             Action::Delete => std::fs::remove_file(&self.path),
-            Action::Move(to) => {
-                move_file(&self.path, to).map_err(|e| {
+            Action::Move(to) | Action::Copy(to) => {
+                let deletes = matches!(self.action, Action::Move(_));
+                copy_file(&self.path, to, deletes).map_err(|e| {
                     Failure::new(Kind::StateFolder, "the edited script cannot move")
                         .at(&to.display())
                         .because(&e)
@@ -515,30 +555,31 @@ impl Change {
     }
 }
 
-/// Copy a file to a path where none is, and then delete it. A rename fails
-/// between two disks. The copy is not executable.
-fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
+/// Copy a file to a free path, and then delete it where `deletes` is set. A
+/// rename fails between two disks. The copy is not executable.
+fn copy_file(from: &Path, to: &Path, deletes: bool) -> std::io::Result<()> {
     let bytes = std::fs::read(from)?;
-    std::fs::create_dir_all(to.parent().unwrap_or(to))?;
-    let mut copy = std::fs::File::options()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(to)?;
-    let moved = copy
-        .write_all(&bytes)
-        .and_then(|()| copy.sync_all())
-        .and_then(|()| std::fs::read(to))
-        .and_then(|copied| {
-            if copied != bytes {
-                return Err(std::io::Error::other("the copy is not complete"));
-            }
-            std::fs::remove_file(from)
+    if !holds(to, &bytes) {
+        std::fs::create_dir_all(to.parent().unwrap_or(to))?;
+        let mut copy = std::fs::File::options()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(to)?;
+        let written = copy.write_all(&bytes).and_then(|()| copy.sync_all());
+        let whole = written.and_then(|()| {
+            let error = || std::io::Error::other("the copy is not complete");
+            holds(to, &bytes).then_some(()).ok_or_else(error)
         });
-    if moved.is_err() {
-        let _ = std::fs::remove_file(to);
+        if whole.is_err() {
+            let _ = std::fs::remove_file(to);
+            return whole;
+        }
     }
-    moved
+    if deletes {
+        std::fs::remove_file(from)?;
+    }
+    Ok(())
 }
 
 fn report(
@@ -559,7 +600,7 @@ fn report(
             path: &change.path,
             action: change.action.verb(),
             to: match &change.action {
-                Action::Move(to) => Some(to),
+                Action::Move(to) | Action::Copy(to) => Some(to),
                 _ => None,
             },
         });
