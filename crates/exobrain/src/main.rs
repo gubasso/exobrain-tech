@@ -28,6 +28,7 @@ fn main() -> ExitCode {
             };
         }
     };
+    commands::skill::name_an_old_host_landing(&cli.command);
     let result = match &cli.command {
         Commands::DenyScan(args) => commands::deny_scan::run(args),
         Commands::Doctor(args) => Ok(commands::doctor::run(args)),

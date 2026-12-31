@@ -264,6 +264,18 @@ fn read<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Option<T>, Error> {
     serde_json::from_str(&text).map(Some).map_err(broken)
 }
 
+/// The version of the host landing, where it is older than the running CLI.
+///
+/// It reads the record alone. A record that cannot be read is no answer
+/// here, because an inspection and the next run report it.
+#[must_use]
+pub fn older_host_landing() -> Option<semver::Version> {
+    let target = Target::of(Scope::Host).ok()?;
+    let record: Record = read(&target.record_path()).ok()??;
+    let running = semver::Version::parse(VERSION).ok()?;
+    (record.version < running).then_some(record.version)
+}
+
 /// What the record and the pending file say about one target.
 #[derive(Debug, Default)]
 struct Known {

@@ -8,9 +8,10 @@
 
 use std::collections::BTreeSet;
 
+use crate::cli::Commands;
 use crate::cli::skill::{InstallArgs, ShowArgs, SkillArgs, SkillCommand, UninstallArgs};
 use crate::error::{Error, USAGE};
-use crate::landing::{Plan, Scope, Session, SkillFile, Target, VERSION};
+use crate::landing::{Plan, Scope, Session, SkillFile, Target, VERSION, older_host_landing};
 use crate::output;
 
 /// The file that `show` prints when the call names none.
@@ -114,6 +115,32 @@ pub const SKILLS: &[Skill] = &[
         ],
     },
 ];
+
+/// Name a host landing that is older than the CLI, in one line on stderr.
+///
+/// The line has a condition, because a project can pin a newer CLI than the
+/// host runs. `skill-landing:names-an-old-host-landing` gives the reason of
+/// each silent command.
+pub fn name_an_old_host_landing(command: &Commands) {
+    let silent = match command {
+        Commands::GitSave(_) | Commands::DenyScan(_) => true,
+        Commands::Skill(args) => matches!(
+            args.command,
+            SkillCommand::Install(_) | SkillCommand::Uninstall(_)
+        ),
+        Commands::StoreGuard(args) => args.daily,
+        _ => false,
+    };
+    if silent {
+        return;
+    }
+    if let Some(version) = older_host_landing() {
+        output::note(&format!(
+            "exobrain: the skills in the home are from exobrain {version}, and this is {VERSION}; \
+            if the host runs {VERSION}, run `exobrain skill install --scope host`"
+        ));
+    }
+}
 
 /// Run one skill command, returning the exit code.
 ///

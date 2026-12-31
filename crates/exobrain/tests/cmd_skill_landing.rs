@@ -684,7 +684,6 @@ fn land_on_the_host(scratch: &Scratch, version: &str) {
 }
 
 #[test]
-#[ignore = "no command prints the line yet"]
 fn skill_landing_names_an_old_host_landing() {
     let running = env!("CARGO_PKG_VERSION");
     let line = format!(
