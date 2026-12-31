@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.2.0](https://github.com/gubasso/exobrain-tech/compare/v4.1.0...v4.2.0) - 2026-12-31
+
+### Added
+
+- *(exobrain/skill)* state when a mark stays
+- *(exobrain/skill)* run marked tests early
+- *(exobrain/skill)* name an old host landing
+- *(exobrain/skill)* loosen the git rules of an agent
+- *(exobrain/skill)* plan how old saves go
+- *(exobrain/git-save)* add prune for old saves
+- *(exobrain/git-save)* lock the saves while a call reads
+- *(exobrain/git-save)* save an old state again
+- *(exobrain/skill)* guide the setup of git-save
+- *(exobrain/git-save)* put a script in front of git
+- *(exobrain/git-save)* show the rules in use
+- *(exobrain/git-save)* save before a command of a rule
+- *(exobrain/git-save)* describe each folder of saves
+- *(exobrain/git-save)* name the place and the cause of an error
+- *(exobrain/git-save)* name the save that a restore used
+- *(exobrain/git-save)* save and restore the work of a repository
+
+### Fixed
+
+- *(exobrain/git-save)* free the space with any setting
+- *(exobrain/git-save)* say what protects a gone project
+- *(exobrain/git-save)* name the line that keeps saves on
+- *(exobrain/git-save)* say what a failed setup left
+- *(exobrain/git-save)* list the files of each save
+- *(exobrain/skill)* limit gaps in words and self-review
+- *(exobrain/skill)* name the hook for .envrc secrets
+- *(exobrain/skill)* give a repair a fresh judge
+- *(exobrain/git-save)* read saves of a folder with a colon
+- *(exobrain/git-save)* save a history with an old flaw
+
+### Other
+
+- *(exobrain)* keep each test out of the user's home
+- *(exobrain/skill)* state who names an old landing
+- *(exobrain/doctor)* cover a broken host record
+- *(exobrain/git-save)* let the reflog hold the file
+- *(exobrain/git-save)* find the saves before a move
+- *(exobrain/git-save)* cover a prune that meets a change
+- *(exobrain/git-save)* prove how old saves go
+- *(exobrain/git-save)* name the wrapper that hangs
+- *(exobrain/git-save)* start no maintenance in setup
+- *(exobrain/git-save)* name one more way past a save
+- *(exobrain/git-save)* cover braces, quotes, removal
+- *(exobrain/skill)* expect the git-save skill
+- *(exobrain/git-save)* add tests for the automatic save
+- *(exobrain/git-save)* run setup git with all tools
+- *(exobrain/git-save)* restore a file after git restore
+
 ## [4.1.0](https://github.com/gubasso/exobrain-tech/compare/v4.0.1...v4.1.0) - 2026-12-29
 
 ### Added
