@@ -23,8 +23,14 @@ pub enum HooksCommand {
     ///
     /// Each revision that differs prints one line on stdout, then one line
     /// names the fix, and the check exits 1. An error prints on stderr.
+    #[command(after_long_help = "\
+Example:
+    exobrain hooks check --sets-dir hook-sets --set common .pre-commit-config.yaml")]
     Check(CheckArgs),
     /// Move a config to the sets of an exobrain-tech tag.
+    #[command(after_long_help = "\
+Example:
+    exobrain hooks sync")]
     Sync(SyncArgs),
 }
 

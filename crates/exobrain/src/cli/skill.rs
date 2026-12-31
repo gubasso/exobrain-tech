@@ -16,8 +16,15 @@ pub struct SkillArgs {
 #[derive(Debug, Subcommand)]
 pub enum SkillCommand {
     /// List the skills that the binary carries.
+    #[command(after_long_help = "\
+Example:
+    exobrain skill list")]
     List,
     /// Print one skill's `SKILL.md`, or one file of its package.
+    #[command(after_long_help = "\
+Example:
+    exobrain skill show exobrain-hooks-setup
+    exobrain skill show exobrain-hooks-setup --file references/runner.md")]
     Show(ShowArgs),
     /// Land the skills of this version as plain files under
     /// `.claude/skills/` and `.agents/skills/`.
@@ -27,12 +34,19 @@ pub enum SkillCommand {
     /// edited one. Exits 0 when every file is the one of this version, 1
     /// when the run kept an edited file, and 2 when it stopped. A run that
     /// stops names each file that it changed.
+    #[command(after_long_help = "\
+Example:
+    exobrain skill install --scope host
+    exobrain skill install --scope project exobrain-hooks-setup")]
     Install(InstallArgs),
     /// Remove each landed file that nobody edited.
     ///
     /// Exits 0 when no landed file is left, 1 when the run kept an edited
     /// file, and 2 when it stopped. A run that stops names each file that it
     /// changed.
+    #[command(after_long_help = "\
+Example:
+    exobrain skill uninstall --scope host")]
     Uninstall(UninstallArgs),
 }
 

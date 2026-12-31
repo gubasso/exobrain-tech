@@ -16,6 +16,10 @@ use clap::{Parser, Subcommand};
 /// The exobrain-tech CLI: guards that enforce the rules of the knowledge base.
 #[derive(Debug, Parser)]
 #[command(name = "exobrain", version = env!("EXOBRAIN_VERSION"), about, propagate_version = true)]
+#[command(after_long_help = "\
+Example:
+    exobrain doctor
+    exobrain git-save create && git reset --hard")]
 pub struct Cli {
     /// Which subcommand to run.
     #[command(subcommand)]
@@ -26,6 +30,10 @@ pub struct Cli {
 #[derive(Debug, Subcommand)]
 pub enum Commands {
     /// Print the completion script of a shell.
+    #[command(after_long_help = "\
+Example:
+    source <(exobrain completion bash)
+    exobrain completion fish > ~/.config/fish/completions/exobrain.fish")]
     Completion(completion::CompletionArgs),
     /// Scan files for the strings of a deny list.
     ///
@@ -36,22 +44,39 @@ pub enum Commands {
     /// that the scan skips there prints one line on stderr. A path that gives
     /// nothing to read prints one line there too, and does not change the exit
     /// code.
+    #[command(after_long_help = "\
+Example:
+    exobrain deny-scan --list deny-list.txt --exclude CHANGELOG.md")]
     DenyScan(deny_scan::DenyScanArgs),
     /// Check the setup that the exobrain skills need, and change nothing.
     ///
     /// Every check runs before the command exits, and each finding prints one
     /// line on stdout. A failed one names its cause and the next action. Exits
     /// 0 when no check fails and 1 when one fails.
+    #[command(after_long_help = "\
+Example:
+    exobrain doctor
+    exobrain doctor skills --json")]
     Doctor(doctor::DoctorArgs),
     /// Save the whole work of a git repository outside it, and give it back.
     ///
     /// The usual form is one line: `exobrain git-save create && git reset --hard`.
     GitSave(git_save::GitSaveArgs),
     /// Check the host tools that host-requirements.toml lists.
+    #[command(after_long_help = "\
+Example:
+    exobrain host-check
+    exobrain host-check git")]
     HostCheck(host_check::HostCheckArgs),
     /// Hold the hook revisions of a project to its exobrain-tech tag.
+    #[command(after_long_help = "\
+Example:
+    exobrain hooks sync")]
     Hooks(hooks::HooksArgs),
     /// Print the man page, which names every command.
+    #[command(after_long_help = "\
+Example:
+    exobrain man | man -l -")]
     Man,
     /// Report what is behind, change nothing, and always exit 0 (for `.envrc`).
     ///
@@ -61,9 +86,20 @@ pub enum Commands {
     /// latest tag of each repository is read through `gh` once a week. A
     /// newer exobrain CLI, and the hook revisions of a newer exobrain-tech
     /// tag that `.pre-commit-config.yaml` selects, print one line each.
+    #[command(after_long_help = "\
+Example:
+    exobrain outdated --refresh")]
     Outdated(outdated::OutdatedArgs),
     /// Print and land the agent skills that the binary carries.
+    #[command(after_long_help = "\
+Example:
+    exobrain skill list
+    exobrain skill install --scope host")]
     Skill(skill::SkillArgs),
     /// Find copies of this checkout in the Nix store.
+    #[command(after_long_help = "\
+Example:
+    exobrain store-guard
+    exobrain store-guard --min-size 1G --json")]
     StoreGuard(store_guard::StoreGuardArgs),
 }

@@ -263,7 +263,6 @@ fn calls(line: &str) -> Vec<Vec<&str>> {
 
 /// VERIFIES cli-program:each-help-page-has-an-example
 #[test]
-#[ignore = "proves that each page has a call that the parser accepts; needs an example on each page"]
 fn cli_program_each_help_page_has_an_example_that_the_parser_accepts() {
     let mut pages = all_commands();
     for command in all_commands() {
