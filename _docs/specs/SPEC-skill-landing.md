@@ -179,7 +179,7 @@ The line changes no file, no exit code, and nothing on stdout. No record, the sa
 
 These commands print no line in any state:
 
-- `skill install` and `skill uninstall`, because they change the landing themselves.
+- `skill install`, `skill uninstall`, and `uninstall`, because they change the landing themselves.
 - Each command of `git-save`. `git-save run` stands behind each git call.
 - Each command with `--json`, because an error is then one object on stderr. `doctor --json` still reports each landed file that differs from the binary.
 - `store-guard --daily`, because it prints nothing where it finds nothing. The `.envrc` of a project can run `outdated` beside it, which prints the line.
