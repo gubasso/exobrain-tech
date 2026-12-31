@@ -20,7 +20,7 @@ The runner is the person or the session that follows this runbook. It opens each
 - The name and the email address that the commits of the new project carry.
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
-- The host tools `git`, `prek`, `curl`, `sdd` 0.20.2 or newer, Universal Ctags, and `exobrain` 4.0.0 or newer. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
+- The host tools `git`, `prek`, `curl`, `sdd` 0.20.3 or newer, Universal Ctags, and `exobrain` 4.0.0 or newer. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
 
   ```sh
   for t in git prek curl sdd exobrain; do command -v "$t" > /dev/null || echo "missing: $t"; done
@@ -421,7 +421,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     - If `_pending-plans/` has a queue, the build lead gives the text of the queue item, in the words of the new project. The runner adds the item to the queue. The build lead never opens the queue, because the items of other plans can name the source.
 
-    Expected: each slice lists its rule IDs as list items, and each item holds only one rule ID in backquotes. Each other line that states a behavior names its rule ID too. The last slice is the closing slice, which has no rule ID.
+    Expected: each slice lists its rule IDs as list items, and each item holds only one rule ID in backquotes. Each other line that states a behavior names its rule ID too.
 
 14. Open a fresh reviewer session for the plan. Repeat this step after each change of the plan, before the next slice starts.
 
@@ -469,7 +469,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: `git tag` prints `design-approved`. If the operator wants another design, return to step 12. If the operator wants another plan, return to step 13.
 
-16. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. The folder can exist already, if it is empty or a git repository with no commit. Give the acceptance tests their own command, outside the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
+16. Bootstrap the new repository at `<new-project>.ws/<new-project>/` by [project bootstrap](../project-bootstrap/runbook.md) and the overlay of the language. The folder can exist already, if it is empty or a git repository with no commit. Give the acceptance tests their own command, and add it to the hooks and CI. See [Tests and the source run](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
 
     - Make sure that the new repository has no commit yet:
 
@@ -580,7 +580,7 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the test writer of the clean-room migration in <new-project>.ws/.
     ```
 
-    Expected: the tests of the new repository run and fail, because no feature code exists. Each test names the rule ID that it checks. A rule whose `Verify:` line names a reviewer and no command has no test.
+    Expected: with the flag that also runs the marked tests, each test fails, because no feature code exists. The hooks pass, because each test has its mark. Each test names the rule ID that it checks. A rule whose `Verify:` line names a reviewer and no command has no test.
 
     - After the tests land on the trunk, the runner scans the new repository from the workspace:
 
@@ -595,7 +595,7 @@ The runner is the person or the session that follows this runbook. It opens each
       - A match inside the name of another program or of the stack, or in a license that keeps its filled-in copyright line: the spec auditor of step 20 [adds an exception](./contamination.md#allow-an-exact-name).
       - Another match of an entry below the line `# Source names`: the spec auditor of step 20 judges it first. The runner tells the test writer nothing about it before that.
 
-20. Open a fresh spec-auditor session for the source run. It fills the `Test` column of `parity-map.md`. It sets the one setting for the program under test to a wrapper of the source program, which applies the name map, and runs the new black-box tests. If the source commands live things on the host, the wrapper starts it in isolation, and the auditor [proves the isolation](./tests-and-the-source-run.md#the-isolation-of-the-source) before the first test. No proof, no run.
+20. Open a fresh spec-auditor session for the source run. It fills the `Test` column of `parity-map.md`. It sets the one setting for the program under test to a wrapper of the source program, which applies the name map, and runs the new black-box tests with the command of the source run in the stack sheet. That command includes the marked tests. If the source commands live things on the host, the wrapper starts it in isolation, and the auditor [proves the isolation](./tests-and-the-source-run.md#the-isolation-of-the-source) before the first test. No proof, no run.
 
     ```text
     You are the spec auditor of the clean-room migration in <new-project>.ws/. The source is <source>. Do the source run.
@@ -654,7 +654,7 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the builder of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Build the slice <slice>.
     ```
 
-    Expected: the tests of the slice pass on the slice branch. If the builder reports a wrong rule, a missing fact, or a wrong test, open the reviewer of step 22 for that report.
+    Expected: the tests of the slice pass on the slice branch, and none of them has a mark. If the builder reports a wrong rule, a missing fact, or a wrong test, open the reviewer of step 22 for that report.
 
 22. Open a fresh reviewer session, with the slice head checked out in the new repository. It judges the slice. See [Roles](./roles.md#reviewer).
 
@@ -665,12 +665,12 @@ The runner is the person or the session that follows this runbook. It opens each
     - Compare the test folder between the slice base and the slice head:
 
       ```sh
-      git -C ../<new-project> diff --stat <slice-base>...<slice-head> -- <test-folder>
+      git -C ../<new-project> diff <slice-base>...<slice-head> -- <test-folder>
       ```
 
-      Expected: no output.
+      Expected: the diff adds no line, and each line that it removes belongs to the mark of a test of this slice.
 
-    - Run the acceptance tests of the new repository. Expected: every test of this slice and of each merged slice passes, and none is a stub, a skip, or an ignored test. The reviewer names each test that still fails, with the later slice of the plan that owns its rule ID.
+    - Run the acceptance tests of the new repository. Expected: every test of this slice and of each merged slice passes, and none is a stub or has a mark. The reviewer names each marked test, with the later slice of the plan that owns its rule ID.
     - Confirm each rule of the slice whose `Verify:` line names a reviewer and no command. The verdict names the rule ID with what the reviewer confirmed. If the slice passes, the reviewer adds one line per rule to the workspace, in the form of [the reviewed rules](./contamination.md#the-reviewed-rules):
 
       ```sh
@@ -698,7 +698,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     If the slice fails, return to step 21 with the finding. If the finding is a wrong rule, a wrong test, or a word of the deny list, [Roles](./roles.md#who-fixes-each-finding) names the role that fixes it first.
 
-23. Merge the slice by the workflow of the new repository. A runner that is also the spec writer checks a slice by the verdict of the reviewer, never by the code. See [its limits](./roles.md#a-runner-that-is-also-the-spec-writer). Return to step 21 for the next slice, until every planned slice except the closing slice is merged.
+23. Merge the slice by the workflow of the new repository. A runner that is also the spec writer checks a slice by the verdict of the reviewer, never by the code. See [its limits](./roles.md#a-runner-that-is-also-the-spec-writer). Return to step 21 for the next slice, until every planned slice is merged.
 
     ```sh
     git -C ../<new-project> branch --no-merged
@@ -767,39 +767,31 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: the operator accepts the program. The workspace stays until then, because a late change of behavior needs the source side.
 
-27. Open a fresh builder session for the closing slice. It adds the command of the acceptance tests to the hooks and CI of the new repository.
+27. Open a fresh reviewer session to close the build. It reads the whole trunk of the new repository.
 
     ```text
-    You are the builder of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Build the closing slice: add the acceptance tests to the hooks and CI.
+    You are the reviewer of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Close the build.
     ```
 
-    Expected: the hooks run every acceptance test on the slice branch, and they pass.
+    - Search the tests for the mark that the stack sheet names, such as `#[ignore`:
 
-28. Open a fresh reviewer session for the closing slice. It repeats each check of step 22.
+      ```sh
+      git -C ../<new-project> grep -nF '<mark>' -- <test-folder>
+      ```
 
-    ```text
-    You are the reviewer of the clean-room migration in <new-project>.ws/. The plan is in <plan-folder>. Judge the closing slice <slice-base>...<slice-head>.
-    ```
+      Expected: no output, except for a mark that [can stay](./tests-and-the-source-run.md#the-tests-of-a-later-slice).
 
-    Expected: every test passes with no exception, and the two scan commands print nothing. If a check fails, return to step 27 with the finding.
+    - Run the close scan:
 
-29. Merge the closing slice by the workflow of the new repository.
+      ```sh
+      exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>
+      ```
 
-    ```sh
-    git -C ../<new-project> branch --no-merged
-    ```
+      Expected: no output, and the exit code is 0.
 
-    Expected: no output.
+    If a check fails, return to step 21 with the finding. Then repeat this step.
 
-30. Run the close scan over the whole trunk of the new repository, in the reviewer session of step 28.
-
-    ```sh
-    exobrain deny-scan --list deny-list.txt $(cat scan-excludes.txt) ../<new-project>
-    ```
-
-    Expected: no output, and the exit code is 0. If the scan prints a match, return to step 27 with the finding.
-
-31. Delete the plan of the build. Its work is merged, and the specs stay in the new repository. Make sure that step 30 passed first.
+28. Delete the plan of the build. Its work is merged, and the specs stay in the new repository. Make sure that step 27 passed first.
 
     - Delete the folder of the plan. `rm -rf` deletes it with no prompt. Make sure that the path ends in `<plan>`, because its parent holds the other plans.
 
@@ -818,7 +810,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
       Expected: no output. If it prints a line, correct that line by the `AGENTS.md` of the folder.
 
-32. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, the comparison with the source, the accepted limits, the reviewed rules, and both read logs with no prompt. Make sure that step 30 passed first.
+29. Delete the workspace from `<new-project>.ws/`. `rm -rf` deletes the deny list, the maps, the comparison with the source, the accepted limits, the reviewed rules, and both read logs with no prompt. Make sure that step 27 passed first.
 
     ```sh
     rm -rf clean-room
@@ -826,7 +818,7 @@ The runner is the person or the session that follows this runbook. It opens each
 
     Expected: no output. In a sandbox that mounts the folder itself, `rm` deletes the content and then prints `Device or resource busy`. In that case, run `rmdir clean-room` outside the sandbox.
 
-33. Verify the result from `<new-project>.ws/`.
+30. Verify the result from `<new-project>.ws/`.
 
     ```sh
     ls

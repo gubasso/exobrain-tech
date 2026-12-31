@@ -55,7 +55,7 @@ The workspace is deleted only after the operator accepts the program, because a 
 3. The new repository bootstraps, and it receives a copy of the specs. The workspace keeps the master.
 4. A fresh test writer lands the acceptance tests and the static checks. The spec auditor runs them against the source program, and a wrong rule returns to the spec writer.
 5. Fresh builders build one slice of the plan at a time, with the tests as their target. A reviewer judges each slice. After the last slice, the spec auditor closes the parity map.
-6. The operator tries the program and accepts it. A closing slice adds the acceptance tests to the hooks and CI, and the close scan runs over the new repository. The plan and the workspace are deleted.
+6. The operator tries the program and accepts it. A reviewer makes sure that no mark is left on a test, and runs the close scan over the new repository. The plan and the workspace are deleted.
 
 [`runbook.md`](./runbook.md) turns this flow into commands.
 
@@ -63,7 +63,7 @@ The workspace is deleted only after the operator accepts the program, because a 
 
 - No tool proves that a clean room is clean. A model can hold the source in its training data. The read log is the best record.
 - A rename defeats an identifier check. Only a structural check catches a renamed copy, and no mature tool works across languages.
-- Agents game the oracle with stubs, skipped tests, and edited tests. The reviewer fails a slice whose test folder changed.
+- Agents game the oracle with stubs, skipped tests, and edited tests. The reviewer fails a slice that changes a test in another way than a removed mark.
 - Green tests do not prove equivalence. A gap in the tests passes into the new build.
 - Specs couple. A fix to one entity can break another.
 
@@ -84,7 +84,7 @@ A team migrates `jotter`, a bash CLI that keeps notes, to a Rust CLI named `note
 2. A spec-writer session reads `jotter` and lists its eight commands. The operator keeps six of them, changes the output of `jotter list`, and drops `jotter sync`. The session records each decision in the parity map. It then writes the bundle: an overview with the goals, the non-goals, and an inventory of seven commands, and for each domain a spec with EARS requirements and an interface contract. The bundle says `notewell` everywhere.
 3. The spec auditor maps each kept or changed command to its bundle feature in the parity map. One kept command, `jotter archive`, has no bundle feature. The auditor sends the bundle back, and the spec writer adds `notewell archive` as a plain feature. The operator approves the bundle.
 4. The deny-list scan over the bundle prints one match, a stray function name of the bash source in a scenario. The spec writer rewrites the scenario in behavior terms, and the scan exits 0.
-5. The operator and a build-lead session agree on Rust and on one crate. The build lead writes the stack sheet and a plan of seven slices, one command per slice, with a closing slice. The operator approves both.
+5. The operator and a build-lead session agree on Rust and on one crate. The build lead writes the stack sheet and a plan of seven slices, one command per slice. The operator approves both.
 6. The new repository bootstraps by the Rust overlay and receives a copy of the specs, and the test writer lands the tests. Builders then build one slice after the other.
 7. The operator tries `notewell` and asks for a `--json` flag. The spec writer adds the rule, the build lead adds a slice, and the operator then accepts the program.
 

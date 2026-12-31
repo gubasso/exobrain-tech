@@ -4,12 +4,13 @@ The acceptance tests and the static checks of the new project are new, and they 
 
 ## The tests rule
 
+`sdd` owns the general rules of an acceptance test: what it is, how it comes from a rule, the `VERIFIES` marker, the mark of a test of unbuilt work, and the `Verify:` command. `sdd method acceptance-tests` prints them. This page adds only what a migration needs.
+
 Nobody reuses, ports, or mirrors a test of the source project, not even one to one. Every test is new:
 
 - It is written in the language of the new stack. A bash source with a Rust target gets Rust tests.
 - It comes from the English text of the spec bundle only: a requirement, with the interface contract that it links. The overview holds no rule, so no test comes from it. Only a fact of a program that the product calls can come from [its documentation](./contamination.md#the-facts-of-an-outside-program).
-- It checks high-level behavior and APIs only, at the public API line of [Spec bundle](./spec-bundle.md).
-- It names the sdd rule ID that it checks, with a `VERIFIES <rule-id>` marker.
+- It stays at the public API line of [Spec bundle](./spec-bundle.md).
 
 The test writer is a fresh session that never read the source. Its brief points only at the bundle and at the stack sheet.
 
@@ -17,17 +18,19 @@ No test captures output on the source side. A golden master or an HTTP recording
 
 ## Tests as the TDD target
 
-The test writer lands the tests in the new repository before the first build slice. They fail at first, because no code exists. Each builder takes one slice of the plan and writes code until the tests of that slice pass.
+The test writer lands the tests in the new repository before the first build slice. No code exists yet, so the test writer sets the mark of unbuilt work on each test. Each builder takes one slice of the plan, removes the marks from the tests of that slice, and writes code until they pass.
 
-Builders never change the tests. For each slice, the diff of the test folder between the slice base and the slice head must be empty. The reviewer enforces this rule by reading that diff, and no hook does it. A test that a builder finds wrong goes back to the test writer through the reviewer.
+Builders change nothing else in a test. For each slice, the diff of the test folder between the slice base and the slice head holds only removed marks, each on a test of this slice. The reviewer enforces this rule by reading that diff, and no hook does it. Any other change of a test goes back to the test writer through the reviewer.
 
 ## The tests of a later slice
 
-Every test lands before the first slice, so the tests of the later slices fail until their code exists. The reviewer requires a pass for each test of the slice under review and of each merged slice. The reviewer names each test that still fails, with the later slice that owns it. The plan of the build names the slice that owns each rule ID. A failure that no later slice owns rejects the slice.
+Every test lands before the first slice. The mark keeps the test of a later slice from blocking a push, and its reason names the missing work. The reason uses the words of the specs, because the deny-list scan reads it too.
 
-The acceptance tests have their own command. It stays outside the hooks and CI of the new repository, because they would otherwise refuse each push until the last slice. One closing slice adds the command to the hooks and CI. It runs after the operator accepts the program and before the workspace is deleted, because its review needs the deny list. The builder writes that slice, and the reviewer judges it with every test passing. No earlier slice adds the command, because the operator can still ask for a new slice after it, and the tests of that slice land before its code.
+The hooks and CI of the new repository run the acceptance tests from the scaffold on, so each merged slice stays protected. Until the first slice lands, every test has a mark. `cargo nextest run` fails when it runs no test, so its command in the hooks takes `--no-tests=pass`.
 
-The handbook refuses a skip marker on the tests of a later slice. The reviewer rejects a skip, and the builder cannot remove one.
+The reviewer refuses a mark on a test of the slice under review or of a merged slice. A mark on the test of a later slice is correct with its reason. The plan of the build names the slice that owns each rule ID, and the reviewer names each marked test with that slice. `sdd method acceptance-tests` states which mark can stay after the last slice.
+
+After the operator accepts the program and before the workspace is deleted, a reviewer makes sure that no other mark is left, and runs the close scan. If the operator asks for one more slice, that slice is the last one, and the close follows it.
 
 ## One setting for the program under test
 
@@ -43,7 +46,7 @@ The spec auditor runs the new black-box tests against the source program before 
 2. Where the source program carries an old name, the auditor applies the name map in the workspace, for example with a wrapper script that maps each new name to its old form.
 3. If the source program commands live things on the host, the wrapper starts it [in isolation](#the-isolation-of-the-source). The auditor proves the isolation before the first test.
 4. The auditor writes the test of each row in the `Test` column of the parity map. A row with no test returns to the test writer, who adds the test before the first build slice, unless [only a reviewer proves its rules](#a-row-that-only-a-reviewer-proves).
-5. The auditor runs the tests. If the wrapper is wrong, the auditor fixes it. Each row of a kept feature that has a test must end with [one of three ways](#the-ways-of-a-kept-row): its test passes, a command shows the behavior, or the auditor compares the rule with the source by reading.
+5. The auditor runs the whole suite, the marked tests included. The flag is `-- --include-ignored` for `cargo test` and `--run-ignored all` for `cargo nextest run`. Without it, a marked test proves nothing about the source. If the wrapper is wrong, the auditor fixes it. Each row of a kept feature that has a test must end with [one of three ways](#the-ways-of-a-kept-row): its test passes, a command shows the behavior, or the auditor compares the rule with the source by reading.
 6. The auditor lists each failed test of a changed or added feature as an expected difference, by its row in the parity map. The auditor makes sure that the failure is the decided difference. A test that stops before its assertion proves neither, so [the ways](#the-ways-of-a-kept-row) judge its row. Any other failure means a wrong rule or a wrong test, or [a difference on a kept row](#a-difference-on-a-kept-row) that the operator decides. A dropped feature has no bundle feature and no test.
 7. A wrong rule takes the return path below. A wrong test goes to the test writer. The auditor then runs the tests again.
 
@@ -126,10 +129,10 @@ A wrong rule takes the same path before the build and during it. A rule of a kep
 1. Before the build, the spec auditor returns the failed rule to the spec writer. During the build, the builder stops and reports the rule to the reviewer, and the reviewer returns it to the spec writer. The build side sends the gap as a question: the rule ID, the open case, what a user notices, and measured facts of outside programs. It never says what the program does or what is built. A recommendation gives a reason from the side of the user.
 2. The spec writer fixes the rule in the workspace. The answer comes from the source, a decision of the operator, or a common convention. "The program does it already" is no reason. The read log names the gap by its rule ID. For a change of behavior, the spec writer also records the decision in the parity map, in the same commit. If a feature or a rule ID is new or gone, the spec writer updates the feature inventory of `SPEC-program/overview.md` too. `sdd verify` and `exobrain deny-scan` pass there.
 3. The runner repeats the copy of the specs and the scan of the new repository, by [`runbook.md`](./runbook.md). The repeated copy also removes a spec file that the workspace no longer holds. If `reviewed-rules.txt` has a line for the changed rule, the runner removes it.
-4. The test writer fixes the test on the trunk from the new text of the rule. A rule that only a reviewer proves has no test to fix.
+4. The test writer fixes the test on the trunk from the new text of the rule. During the build, it also sets the mark on that test, because the program does not follow the new rule yet. A rule that only a reviewer proves has no test to fix.
 5. A fresh spec auditor asks for each rule: "Is a detail here that no decision, no source, no common convention, and no measured fact explains?" An example is a fixed order of a list that nobody asked for. The auditor judges the changed rule and each new exception of the deny list, updates its row in the parity map, takes the way out of its `Test` cell, sets the row to `open`, and repeats the source run.
 6. If a rule ID is new or gone, or a merged slice holds the changed rule, the build lead updates the plan. The changed rule moves to a new slice. The reviewer judges the plan again.
-7. During the build, the builder brings the new trunk into the slice branch, and continues from the new rule and the new test. The new base of the slice includes both, so the reviewer still finds no change of the test folder by the builder.
+7. During the build, the builder brings the new trunk into the slice branch, and continues from the new rule and the new test. The new base of the slice includes both, so the diff of the slice still holds only removed marks.
 
 A wrong test with a correct rule goes directly to step 4 of this path. In step 5, its row loses its way too.
 
@@ -153,7 +156,7 @@ The new project `notewell` is a Rust CLI. Its tests read the binary from `NOTEWE
 3. The auditor runs the suite against the source:
 
    ```sh
-   NOTEWELL_BIN="$PWD/bin/notewell" cargo test --manifest-path ../notewell/Cargo.toml --test cli
+   NOTEWELL_BIN="$PWD/bin/notewell" cargo test --manifest-path ../notewell/Cargo.toml --test spec_notes -- --include-ignored
    ```
 
 4. One test fails. The source sorts the notes by title, not by id. The rule is plainly a mistake of the spec writer, who fixes it in the workspace. The runner copies the specs again, the test writer fixes the test, and that test passes.
