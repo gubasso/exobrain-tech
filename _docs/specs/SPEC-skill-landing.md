@@ -20,6 +20,8 @@
     - [Scenario: A person keeps notes beside a landed skill](#scenario-a-person-keeps-notes-beside-a-landed-skill)
   - [`skill-landing:warns-about-the-other-scope` — A skill in both scopes gets a warning](#skill-landingwarns-about-the-other-scope--a-skill-in-both-scopes-gets-a-warning)
     - [Scenario: The host holds an older copy](#scenario-the-host-holds-an-older-copy)
+  - [`skill-landing:names-an-old-host-landing` — A command names a host landing older than the binary](#skill-landingnames-an-old-host-landing--a-command-names-a-host-landing-older-than-the-binary)
+    - [Scenario: The host updates exobrain and not its skills](#scenario-the-host-updates-exobrain-and-not-its-skills)
   - [`skill-landing:exit-codes` — A landing exits by what it did](#skill-landingexit-codes--a-landing-exits-by-what-it-did)
     - [Scenario: The disk refuses a write](#scenario-the-disk-refuses-a-write)
 
@@ -27,7 +29,7 @@
 
 ## Purpose
 
-These rules govern `exobrain skill install` and `exobrain skill uninstall`, the verbs of the `exobrain` binary that land its embedded agent skills where an agent discovers them. This spec owns the two scopes, the landing record, what a run changes and keeps, and the exit codes. `SPEC-cli.md` owns the skills that the binary carries, the verbs that print them, and the output streams. `programming/agent-integration/skills-follow-the-install-scope.md` states the practice for every tool that ships skills, and these rules follow it. `tools/claude-code/skills.md` and `tools/codex/skills.md` date the folders that each runtime reads.
+These rules govern how the embedded agent skills of the `exobrain` binary land where an agent discovers them, and how the user learns that a landing is old. `exobrain skill install` and `exobrain skill uninstall` change a landing. Most other commands compare the host landing with the binary. This spec owns the two scopes, the landing record, what a run changes and keeps, the exit codes, and the line about an old host landing. `SPEC-cli.md` owns the skills that the binary carries, the verbs that print them, and the output streams. `programming/agent-integration/skills-follow-the-install-scope.md` states the practice for every tool that ships skills, and these rules follow it. `tools/claude-code/skills.md` and `tools/codex/skills.md` date the folders that each runtime reads.
 
 ## Requirements
 
@@ -160,6 +162,33 @@ When `exobrain skill install` lands a skill that the other scope holds too, it M
 - THEN the landing succeeds, and the warning says that Claude Code reads the copy of the host
 
 Verify: `cargo nextest run -E 'test(skill_landing_warns_about_the_other_scope)'`
+
+### `skill-landing:names-an-old-host-landing` — A command names a host landing older than the binary
+
+When the record of the host scope names an older version than the running binary, each command MUST print this one line on stderr, before its own output:
+
+```text
+exobrain: the skills in the home are from exobrain <record>, and this is <binary>; if the host runs <binary>, run `exobrain skill install --scope host`
+```
+
+The line has a condition, because the binary cannot know who installed it. A project can pin a newer binary than the host runs, and the skills of the host follow the binary of the host.
+
+The line changes no file, no exit code, and nothing on stdout. No record, the same version, and a newer version print nothing. A record that does not parse prints nothing here either, because `exobrain doctor` and the next landing report it. An old landing in a project gets no line, because the change that moves the pin also moves its skills.
+
+These commands print no line in any state:
+
+- `skill install` and `skill uninstall`, because they change the landing themselves.
+- Each command of `git-save`. `git-save run` stands behind each git call, and an error under `--json` is one object on stderr.
+- `store-guard --daily`, because it prints nothing where it finds nothing. The `.envrc` of a project can run `outdated` beside it, which prints the line.
+- `deny-scan`, because stderr names only what the scan skipped or could not read.
+
+#### Scenario: The host updates exobrain and not its skills
+
+- GIVEN a host landing that exobrain 4.0.0 wrote, and a host that now runs 4.1.0
+- WHEN a person runs `exobrain doctor --json`
+- THEN stderr holds the one line with both versions, stdout holds one JSON object, and the exit code is the one of the doctor
+
+Verify: `cargo nextest run -E 'test(skill_landing_names_an_old_host_landing)'`
 
 ### `skill-landing:exit-codes` — A landing exits by what it did
 

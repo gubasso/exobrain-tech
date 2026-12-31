@@ -642,3 +642,132 @@ fn skill_landing_runs_one_at_a_time() {
     lock.unlock().unwrap();
     assert_code(&scratch.install_project(), 0);
 }
+
+/// Start of the line about an old host landing.
+const OLD: &str = "exobrain: the skills in the home are from exobrain ";
+
+/// A scratch folder whose `path` holds `git` and a `gh` that does nothing.
+fn with_tools() -> Scratch {
+    let scratch = Scratch::new();
+    let path = scratch.root().join("path");
+    std::fs::create_dir(&path).unwrap();
+    for (name, tool) in [("git", "git"), ("gh", "true")] {
+        symlink(support::which(tool).unwrap(), path.join(name)).unwrap();
+    }
+    scratch
+}
+
+/// Run any command of `exobrain` with those tools alone.
+fn exobrain(scratch: &Scratch, cwd: &Path, args: &[&str]) -> Output {
+    assert_cmd::Command::cargo_bin("exobrain")
+        .unwrap()
+        .current_dir(cwd)
+        .env("HOME", scratch.home())
+        .env("PATH", scratch.root().join("path"))
+        .env("XDG_STATE_HOME", scratch.root().join("state"))
+        .env("XDG_CONFIG_HOME", scratch.root().join("config"))
+        .env("XDG_CACHE_HOME", scratch.root().join("cache"))
+        .env("EXOBRAIN_STORE_GUARD", "0")
+        .env_remove("EXOBRAIN_TECH")
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+/// Land on the host, and make the record name `version`.
+fn land_on_the_host(scratch: &Scratch, version: &str) {
+    assert_code(&scratch.skill(&["install", "--scope", "host"]), 0);
+    let path = scratch.host_record();
+    let mut record: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    record["version"] = json!(version);
+    std::fs::write(&path, record.to_string()).unwrap();
+}
+
+#[test]
+#[ignore = "no command prints the line yet"]
+fn skill_landing_names_an_old_host_landing() {
+    let running = env!("CARGO_PKG_VERSION");
+    let line = format!(
+        "{OLD}0.1.0, and this is {running}; if the host runs {running}, \
+        run `exobrain skill install --scope host`\n"
+    );
+    let scratch = with_tools();
+    land_on_the_host(&scratch, running);
+    let commands: [&[&str]; 6] = [
+        &["skill", "list"],
+        &["skill", "show", "no-such-skill"],
+        &["doctor"],
+        &["doctor", "--json"],
+        &["host-check"],
+        &["outdated"],
+    ];
+    let run = |args: &[&str]| exobrain(&scratch, &scratch.project(), args);
+    let current = commands.map(|args| {
+        // The first run of `outdated` also fills its cache.
+        run(args);
+        run(args)
+    });
+    land_on_the_host(&scratch, "0.1.0");
+    let before = tree(&scratch.root());
+    for (args, current) in commands.into_iter().zip(current) {
+        let old = run(args);
+        assert_eq!(stderr(&old), line.clone() + &stderr(&current), "{args:?}");
+        assert_eq!(old.stdout, current.stdout, "{args:?}");
+        assert_eq!(old.status.code(), current.status.code(), "{args:?}");
+        if args.contains(&"--json") {
+            assert!(
+                serde_json::from_slice::<Value>(&old.stdout)
+                    .unwrap()
+                    .is_object()
+            );
+        }
+    }
+    assert_eq!(tree(&scratch.root()), before, "no command changes a file");
+}
+
+#[test]
+fn skill_landing_names_an_old_host_landing_and_no_other_state() {
+    let scratch = with_tools();
+    let silent = |state: &str| {
+        let out = exobrain(&scratch, &scratch.project(), &["skill", "list"]);
+        assert_code(&out, 0);
+        assert_eq!(stderr(&out), "", "{state}");
+    };
+    silent("no record");
+    for version in [env!("CARGO_PKG_VERSION"), "999.0.0"] {
+        land_on_the_host(&scratch, version);
+        silent(version);
+        std::fs::remove_file(scratch.host_record()).unwrap();
+        std::fs::remove_dir_all(scratch.home()).unwrap();
+        std::fs::create_dir(scratch.home()).unwrap();
+    }
+    for broken in ["{", r#"{"schema": 9, "version": "0.1.0", "skills": {}}"#] {
+        std::fs::write(scratch.host_record(), broken).unwrap();
+        silent(broken);
+    }
+    std::fs::remove_file(scratch.host_record()).unwrap();
+    assert_code(&scratch.install_project(), 0);
+    scratch.edit_record(|record| record["version"] = json!("0.1.0"));
+    silent("an old landing in the project");
+}
+
+#[test]
+fn skill_landing_names_an_old_host_landing_except_in_some_commands() {
+    let scratch = with_tools();
+    land_on_the_host(&scratch, "0.1.0");
+    let (project, home) = (scratch.project(), scratch.home());
+    let run = |cwd: &Path, args: &[&str]| stderr(&exobrain(&scratch, cwd, args));
+    assert_eq!(run(&project, &["git-save", "run", "--", "status"]), "");
+    let error: Value = serde_json::from_str(&run(&home, &["git-save", "list", "--json"])).unwrap();
+    assert_eq!(error["kind"], "NotARepository");
+    assert_eq!(run(&project, &["store-guard", "--daily"]), "");
+    for args in [
+        &["deny-scan"][..],
+        &["skill", "install", "--scope", "project", HOOKS],
+        &["skill", "uninstall", "--scope", "project"],
+        &["skill", "install", "--scope", "host"],
+    ] {
+        let text = run(&project, args);
+        assert!(!text.contains(OLD), "{args:?}: {text}");
+    }
+}
