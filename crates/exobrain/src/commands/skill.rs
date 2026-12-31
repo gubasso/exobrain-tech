@@ -211,7 +211,7 @@ fn install(args: &InstallArgs) -> Result<u8, Error> {
             let home = created::home().unwrap_or_default();
             let files = plan.recorded();
             let files = files.map(|(path, digest)| (home.join(path), digest.clone()));
-            Some(Created::open(files.collect(), &deleted(&plan))?)
+            Some(Created::plan(files.collect(), deleted(&plan))?)
         }
         Scope::Project => None,
     };
@@ -264,7 +264,7 @@ fn uninstall(args: &UninstallArgs) -> Result<u8, Error> {
     }
     let plan = session.plan_uninstall()?;
     let created = match target.scope {
-        Scope::Host => Created::open_to_remove(&deleted(&plan))?,
+        Scope::Host => Some(Created::plan_removal(deleted(&plan))?),
         Scope::Project => None,
     };
     announce(&target, &plan, created.as_ref());

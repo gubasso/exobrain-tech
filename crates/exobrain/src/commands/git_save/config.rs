@@ -214,6 +214,13 @@ pub(super) fn home() -> Option<PathBuf> {
     Some(home.canonicalize().unwrap_or(home))
 }
 
+/// The path of the user file, where a home folder is known.
+fn user_file() -> Option<PathBuf> {
+    folder_in("XDG_CONFIG_HOME")
+        .or_else(|| Some(folder_in("HOME")?.join(".config")))
+        .map(|folder| folder.join("exobrain/git-save.toml"))
+}
+
 /// The built-in rules.
 pub(super) fn built_in() -> Vec<Rule> {
     let value = |text: &&str| Entry::default((*text).to_owned());
@@ -222,11 +229,14 @@ pub(super) fn built_in() -> Vec<Rule> {
 }
 
 impl Config {
+    /// The configuration with no line of the user file.
+    pub(super) fn empty() -> Result<Self, Failure> {
+        Self::parse(user_file(), "", Path::new(""))
+    }
+
     /// Read the user file. Where none exists, only the built-in rules hold.
     pub(super) fn load() -> Result<Self, Failure> {
-        let file = folder_in("XDG_CONFIG_HOME")
-            .or_else(|| Some(folder_in("HOME")?.join(".config")))
-            .map(|folder| folder.join("exobrain/git-save.toml"));
+        let file = user_file();
         let text = match file.as_deref().map(std::fs::read_to_string) {
             None => String::new(),
             Some(Ok(text)) => text,

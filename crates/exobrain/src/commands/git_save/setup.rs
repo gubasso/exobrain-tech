@@ -1,26 +1,39 @@
 //! `setup`: put the script in front of git, and take it back.
 //!
 //! It owns the script and, until somebody edits it, the user file that it
-//! wrote. The first line of that file holds the checksum of the rest.
+//! wrote. The first line of that file holds the checksum of the rest. An
+//! edited script leaves its place too, because it stops each git call once
+//! exobrain is gone. Its text moves to the state folder.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs::Permissions;
 use std::io::{IsTerminal as _, Write as _};
-use std::os::unix::fs::PermissionsExt as _;
+use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use sha2::{Digest as _, Sha256};
 
-use super::config::{Config, Entry, folder_in, home, line_for, quoted};
+use super::config::{Config, Entry, home, line_for, quoted};
 use super::git::{SCRIPT_MARK, is_script, on_path};
 use super::run::locate;
 use crate::cli::git_save::SetupArgs;
+use crate::created::{self, Created};
 use crate::error::{Failure, Kind};
 use crate::output::{self, json};
 
-/// The exit code of a setup whose folder is still off.
-const OFF: u8 = 1;
+/// The exit code of a setup whose folder is still off, or that kept an edited
+/// uninstall script.
+const UNDONE: u8 = 1;
+
+/// Each text of the script that a release wrote, for the path of its exobrain.
+/// If a change of the text breaks the test that holds its bytes, keep the old
+/// text here as a second entry. An old script then still counts as unedited.
+const TEXTS: [fn(&Path) -> String; 1] = [script_text];
+
+/// The name of an edited script in the state folder.
+const EDITED: &str = "edited-git";
 
 /// The text of a new user file.
 const EXAMPLE: &str = include_str!("../../../git-save.example.toml");
@@ -41,30 +54,44 @@ struct Object<'a> {
 struct Changed<'a> {
     path: &'a Path,
     action: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    to: Option<&'a Path>,
 }
 
-/// A file to write, or to delete where there is no text.
+/// One change of a file.
 struct Change {
     path: PathBuf,
-    text: Option<String>,
-    mode: u32,
+    action: Action,
+}
+
+enum Action {
+    /// Write this text, with these permissions.
+    Write(String, u32),
+    Delete,
+    /// Move the file to this new path.
+    Move(PathBuf),
 }
 
 /// Run `exobrain git-save setup`.
 pub(super) fn setup(args: &SetupArgs) -> Result<u8, Failure> {
-    let script = folder_in("XDG_DATA_HOME")
-        .or_else(|| Some(folder_in("HOME")?.join(".local/share")))
-        .map(|folder| folder.join("exobrain/git-save/bin/git"));
+    let no_home = || Failure::new(Kind::BadUsage, "no home folder: HOME is not set");
+    let script = created::data_folder().map_err(|_| no_home())?;
+    let script = script.join("git-save/bin/git");
     let config = Config::load();
-    let file = config.as_ref().ok().and_then(|config| config.file.clone());
-    let (Some(script), false) = (script, config.is_ok() && file.is_none()) else {
-        let message = "no home folder: HOME is not set";
-        return Err(Failure::new(Kind::BadUsage, message));
-    };
-    if args.remove {
-        remove(args, &script, &config?)
-    } else {
-        install(args, &script, &config?)
+    if config.as_ref().is_ok_and(|config| config.file.is_none()) {
+        return Err(no_home());
+    }
+    match config {
+        // A fault in the user file does not keep the script in its place.
+        Err(failure) if args.remove && !args.local => {
+            let code = remove(args, &script, &Config::empty()?)?;
+            output::note(&format!(
+                "exobrain git-save: the user file stays, and its lines cannot be named: {failure}"
+            ));
+            Ok(code)
+        }
+        config if args.remove => remove(args, &script, &config?),
+        config => install(args, &script, &config?),
     }
 }
 
@@ -124,11 +151,15 @@ fn install(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failu
     }
     let mut changes = Vec::new();
     let text = script_text(&program);
+    let created = Created::plan(
+        BTreeMap::from([(script.to_path_buf(), checksum(&text))]),
+        Vec::new(),
+    )?;
     if std::fs::read_to_string(script).ok().as_ref() != Some(&text) {
+        changes.extend(move_edited(script)?);
         changes.push(Change {
             path: script.to_path_buf(),
-            text: Some(text),
-            mode: 0o755,
+            action: Action::Write(text, 0o755),
         });
     }
     let file = config.file.clone().unwrap_or_default();
@@ -137,8 +168,7 @@ fn install(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failu
     if is_absent {
         changes.push(Change {
             path: file.clone(),
-            text: Some(file_text(&line)),
-            mode: 0o644,
+            action: Action::Write(file_text(&line), 0o644),
         });
     }
     let lines = match (on, config.folders.is_empty()) {
@@ -146,7 +176,7 @@ fn install(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failu
         (false, true) => vec![format!("folders = [{}]", quoted(&line))],
         (false, false) => vec![format!("{},", quoted(&line))],
     };
-    apply(args, &changes)?;
+    apply(args, &changes, Some(&created))?;
     let mut after = String::new();
     if let Some(line) = lines.first() {
         let place = if config.folders.is_empty() {
@@ -167,8 +197,16 @@ fn install(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failu
         export PATH=\"{}:$PATH\"",
         in_double_quotes(&bin)
     );
-    report(args, on, &changes, &lines, &after);
-    Ok(if on { 0 } else { OFF })
+    report(args, on, &changes, Some(&created), &lines, &after);
+    if let Some(path) = created.kept() {
+        output::note(&format!(
+            "exobrain git-save: {} is edited and stays; to take the current one, move it away \
+            and run the command again",
+            path.display()
+        ));
+    }
+    let done = on && created.kept().is_none();
+    Ok(if done { 0 } else { UNDONE })
 }
 
 fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failure> {
@@ -187,20 +225,20 @@ fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failur
         .iter()
         .any(|line| line.value.adds() && !is_own(&line.value.value));
     let mut changes = Vec::new();
-    let mut delete = |path: &Path| {
-        changes.push(Change {
-            path: path.to_path_buf(),
-            text: None,
-            mode: 0,
-        });
+    let delete = |path: &Path| Change {
+        path: path.to_path_buf(),
+        action: Action::Delete,
     };
-    if !others && is_script(script) {
-        delete(script);
-    }
+    let created = if !others && is_script(script) {
+        changes.push(move_edited(script)?.unwrap_or_else(|| delete(script)));
+        Some(Created::plan_removal(vec![script.to_path_buf()])?)
+    } else {
+        None
+    };
     let file = config.file.clone().unwrap_or_default();
     let unchanged = !others && is_unchanged(&file);
     if unchanged {
-        delete(&file);
+        changes.push(delete(&file));
     }
     let on = !unchanged
         && match &own {
@@ -218,7 +256,7 @@ fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failur
         None if unchanged => Vec::new(),
         None => values().filter(|value| is_own(value)).map(quoted).collect(),
     };
-    apply(args, &changes)?;
+    apply(args, &changes, created.as_ref())?;
     if !args.dry_run {
         // Each of these folders goes only where it is empty.
         for folder in script.ancestors().skip(1).take(3).chain(file.parent()) {
@@ -249,7 +287,7 @@ fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failur
     if !others {
         after.push_str("take the line for the PATH out of the profile of your shell\n");
     }
-    report(args, on, &changes, &lines, &after);
+    report(args, on, &changes, created.as_ref(), &lines, &after);
     Ok(0)
 }
 
@@ -260,6 +298,40 @@ fn another_file(path: &Path) -> Failure {
     )
     .at(&path.display())
     .next("look at that file, and move it away")
+}
+
+/// The change that keeps the text of an edited script. An unedited one equals
+/// a text of `TEXTS` for the path that stands in it.
+fn move_edited(script: &Path) -> Result<Option<Change>, Failure> {
+    let bytes = match std::fs::read(script) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        bytes => bytes.map_err(|e| Failure::folder(script, &e))?,
+    };
+    let is_unedited = std::str::from_utf8(&bytes).is_ok_and(|text| {
+        let program = program_in(text).unwrap_or_default();
+        TEXTS.iter().any(|known| known(&program) == text)
+    });
+    if is_unedited {
+        return Ok(None);
+    }
+    let state = created::state_folder()?;
+    let names = (2..).map(|number| format!("{EDITED}-{number}"));
+    let mut names = std::iter::once(EDITED.to_owned()).chain(names);
+    let free = names.find_map(|name| {
+        let path = state.join(name);
+        path.symlink_metadata().is_err().then_some(path)
+    });
+    Ok(free.map(|to| Change {
+        path: script.to_path_buf(),
+        action: Action::Move(to),
+    }))
+}
+
+/// The path of exobrain that stands in a script.
+fn program_in(script: &str) -> Option<PathBuf> {
+    let (_, rest) = script.split_once("\nexobrain='")?;
+    let (program, _) = rest.split_once("'\nif ")?;
+    Some(PathBuf::from(program.replace(r"'\''", "'")))
 }
 
 /// The script. It names itself where its exobrain is gone.
@@ -329,17 +401,20 @@ pub(super) fn ask(question: &str) -> Option<String> {
 }
 
 /// Make the changes after a yes.
-fn apply(args: &SetupArgs, changes: &[Change]) -> Result<(), Failure> {
-    if args.dry_run || changes.is_empty() {
+fn apply(args: &SetupArgs, changes: &[Change], created: Option<&Created>) -> Result<(), Failure> {
+    let lists: Vec<&Path> = created
+        .iter()
+        .flat_map(|created| created.writes())
+        .collect();
+    if args.dry_run || (changes.is_empty() && lists.is_empty()) {
         return Ok(());
     }
     if !args.yes {
         for change in changes {
-            output::note(&format!(
-                "will {} {}",
-                change.action(),
-                change.path.display()
-            ));
+            output::note(&format!("will {}", change.line(change.action.verb())));
+        }
+        for path in lists {
+            output::note(&format!("will write {}", path.display()));
         }
         let answer = ask("Make these changes? [y/N] ").unwrap_or_default();
         if !matches!(answer.as_str(), "y" | "Y" | "yes") {
@@ -350,42 +425,121 @@ fn apply(args: &SetupArgs, changes: &[Change]) -> Result<(), Failure> {
         }
     }
     for change in changes {
-        change.make().map_err(|e| {
-            Failure::folder(&change.path, &e)
-                .next("make sure that you can write there, and run the command again")
-        })?;
+        change.make()?;
     }
-    Ok(())
+    created.map_or(Ok(()), |created| Ok(created.finish()?))
 }
 
-impl Change {
-    const fn action(&self) -> &'static str {
-        if self.text.is_some() {
-            "write"
-        } else {
-            "delete"
+impl Action {
+    const fn verb(&self) -> &'static str {
+        match self {
+            Self::Write(..) => "write",
+            Self::Delete => "delete",
+            Self::Move(_) => "move",
         }
     }
 
-    fn make(&self) -> std::io::Result<()> {
-        let Some(text) = &self.text else {
-            return std::fs::remove_file(&self.path);
+    const fn past(&self) -> &'static str {
+        match self {
+            Self::Write(..) => "wrote",
+            Self::Delete => "deleted",
+            Self::Move(_) => "moved",
+        }
+    }
+}
+
+impl Change {
+    /// The change in one line, which starts with `verb`.
+    fn line(&self, verb: &str) -> String {
+        let path = self.path.display();
+        match &self.action {
+            Action::Move(to) => format!("{verb} {path}, which is edited, to {}", to.display()),
+            _ => format!("{verb} {path}"),
+        }
+    }
+
+    fn make(&self) -> Result<(), Failure> {
+        let done = match &self.action {
+            Action::Write(text, mode) => self.write(text, *mode),
+            Action::Delete => std::fs::remove_file(&self.path),
+            Action::Move(to) => {
+                move_file(&self.path, to).map_err(|e| {
+                    Failure::new(Kind::StateFolder, "the edited script cannot move")
+                        .at(&to.display())
+                        .because(&e)
+                        .next("make sure that you can write there, and run the command again")
+                })?;
+                Ok(())
+            }
         };
+        done.map_err(|e| {
+            Failure::folder(&self.path, &e)
+                .next("make sure that you can write there, and run the command again")
+        })
+    }
+
+    fn write(&self, text: &str, mode: u32) -> std::io::Result<()> {
         std::fs::create_dir_all(self.path.parent().unwrap_or(&self.path))?;
         // A rename replaces the file at once, so each call of git finds one.
         let new = self.path.with_extension("new");
         std::fs::write(&new, text)?;
-        std::fs::set_permissions(&new, Permissions::from_mode(self.mode))?;
+        std::fs::set_permissions(&new, Permissions::from_mode(mode))?;
         std::fs::rename(&new, &self.path)
     }
 }
 
-fn report(args: &SetupArgs, on: bool, changes: &[Change], lines: &[String], after: &str) {
+/// Copy a file to a path where none is, and then delete it. A rename fails
+/// between two disks. The copy is not executable.
+fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    let bytes = std::fs::read(from)?;
+    std::fs::create_dir_all(to.parent().unwrap_or(to))?;
+    let mut copy = std::fs::File::options()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(to)?;
+    let moved = copy
+        .write_all(&bytes)
+        .and_then(|()| copy.sync_all())
+        .and_then(|()| std::fs::read(to))
+        .and_then(|copied| {
+            if copied != bytes {
+                return Err(std::io::Error::other("the copy is not complete"));
+            }
+            std::fs::remove_file(from)
+        });
+    if moved.is_err() {
+        let _ = std::fs::remove_file(to);
+    }
+    moved
+}
+
+fn report(
+    args: &SetupArgs,
+    on: bool,
+    changes: &[Change],
+    created: Option<&Created>,
+    lines: &[String],
+    after: &str,
+) {
+    let lists: Vec<&Path> = created
+        .iter()
+        .flat_map(|created| created.writes())
+        .collect();
     if args.json {
         let made = changes.iter().map(|change| Changed {
             path: &change.path,
-            action: change.action(),
+            action: change.action.verb(),
+            to: match &change.action {
+                Action::Move(to) => Some(to),
+                _ => None,
+            },
         });
+        let made = made.chain(lists.iter().map(|path| Changed {
+            path,
+            action: "write",
+            to: None,
+        }));
         output::result(&json(Object {
             dry_run: args.dry_run,
             on,
@@ -396,14 +550,17 @@ fn report(args: &SetupArgs, on: bool, changes: &[Change], lines: &[String], afte
     }
     let mut text = String::new();
     for change in changes {
-        let done = match (args.dry_run, &change.text) {
-            (true, _) => format!("will {}", change.action()),
-            (false, Some(_)) => "wrote".to_owned(),
-            (false, None) => "deleted".to_owned(),
+        let _ = if args.dry_run {
+            writeln!(text, "will {}", change.line(change.action.verb()))
+        } else {
+            writeln!(text, "{}", change.line(change.action.past()))
         };
-        let _ = writeln!(text, "{done} {}", change.path.display());
     }
-    if changes.is_empty() && lines.is_empty() {
+    let write = if args.dry_run { "will write" } else { "wrote" };
+    for path in &lists {
+        let _ = writeln!(text, "{write} {}", path.display());
+    }
+    if changes.is_empty() && lists.is_empty() && lines.is_empty() {
         text.push_str("nothing to change\n");
     }
     output::result(&(text + after));

@@ -161,6 +161,33 @@ impl Host {
         self.root().join("data/exobrain/git-save/bin/git")
     }
 
+    /// The uninstall script and the list of created files. They stay after
+    /// `setup --remove`, because the script can still remove exobrain.
+    fn of_the_uninstall(&self) -> [PathBuf; 2] {
+        let script = self.root().join("data/exobrain/uninstall.sh");
+        [script, self.scratch.state().join("exobrain/created-files")]
+    }
+
+    /// The files, without the uninstall script and its folder.
+    fn own_files(&self) -> BTreeMap<PathBuf, String> {
+        let mut files = self.files();
+        let script = &self.of_the_uninstall()[0];
+        files.remove(script);
+        files.remove(script.parent().unwrap());
+        files
+    }
+
+    /// Each file with the start `edited-git` in the state folder, by its name.
+    fn moved(&self) -> BTreeMap<String, String> {
+        let entries = std::fs::read_dir(self.scratch.state().join("exobrain"));
+        let paths = entries.into_iter().flatten().map(|e| e.unwrap().path());
+        paths
+            .map(|path| (path.file_name().unwrap().to_str().unwrap().to_owned(), path))
+            .filter(|(name, _)| name.starts_with("edited-git"))
+            .map(|(name, path)| (name, read(path)))
+            .collect()
+    }
+
     fn configure(&self, text: &str) {
         write(&self.file(), text);
     }
@@ -1112,9 +1139,11 @@ fn automatic_save_setup_switches_it_on_beside_a_user_file() {
         assert_eq!(keys(&object), documented.into());
         assert_eq!(object["on"], code == 0, "{object}");
         let changed = items(&object["changed"]);
-        assert_eq!(changed.len(), 1, "{object}");
-        assert_eq!(changed[0]["path"], host.script().to_str().unwrap());
-        assert_eq!(changed[0]["action"], "write");
+        let script = host.script();
+        let [tool, list] = host.of_the_uninstall();
+        let written = [script, tool, list]
+            .map(|path| serde_json::json!({"path": path.to_str().unwrap(), "action": "write"}));
+        assert_eq!(changed, written, "{object}");
         let lines = items(&object["lines"]);
         assert_eq!(lines.is_empty(), code == 0, "{object}");
         if code == 1 {
@@ -1238,7 +1267,7 @@ fn automatic_save_remove_takes_back_only_its_own() {
     host.setup(2, &["--remove"]);
     assert!(host.script().is_file());
     host.setup(0, &["--remove", "--yes"]);
-    assert_eq!(host.files(), before);
+    assert_eq!(host.own_files(), before);
     assert_eq!(host.scratch.ids(&repo), [saved]);
     host.setup(0, &["--remove", "--yes"]);
 
@@ -1251,10 +1280,118 @@ fn automatic_save_remove_takes_back_only_its_own() {
     assert!(out.contains("~/Projects/"), "{out}");
     assert!(out.contains("line for the PATH"), "{out}");
 
+    assert_eq!(host.moved(), BTreeMap::new());
+
+    // A file with an error keeps no script in its place, and stays.
+    host.setup(0, &on);
+    host.configure("folder = []\n");
+    let error = stderr_of(&host.setup(0, &["--remove", "--yes"]));
+    assert!(!host.script().exists());
+    assert_eq!(read(host.file()), "folder = []\n");
+    assert!(error.contains("git-save.toml:1"), "{error}");
+
     // Another program that has the name of the script stays.
     write_script(&host.script(), "#!/bin/sh\n");
     host.setup(0, &["--remove", "--yes"]);
     assert_eq!(read(host.script()), "#!/bin/sh\n");
+}
+
+/// The script of release 4.2.0, for the path `@PATH@` in the form of a shell.
+/// If a change of the text breaks a test, put the old text into `TEXTS` of
+/// `setup.rs`, and a second constant with the new one here.
+const SCRIPT_4_2_0: &str = r#"#!/bin/sh
+# exobrain git-save setup wrote this script.
+# It makes a save before a git command that can lose work.
+exobrain='@PATH@'
+if [ -x "$exobrain" ]; then
+    exec "$exobrain" git-save run -- "$@"
+fi
+{
+    echo "exobrain git-save: $exobrain is gone, so git did not run"
+    echo "  where: $0"
+    echo "  hint:  install exobrain again, or delete the file above"
+} >&2
+exit 127
+"#;
+
+/// VERIFIES automatic-save:an-edited-script-moves
+#[test]
+fn automatic_save_an_edited_script_moves_and_an_old_one_does_not() {
+    let host = Host::bare();
+    let folder = host.projects();
+    let on = ["--folder", folder.to_str().unwrap(), "--yes"];
+    let own = host.root().join("path/exobrain");
+    let current = SCRIPT_4_2_0.replace("@PATH@", own.to_str().unwrap());
+    for path in ["/old/exobrain", r"/it'\''s a home/exobrain"] {
+        let old = SCRIPT_4_2_0.replace("@PATH@", path);
+        write_script(&host.script(), &old);
+        host.setup(0, &on);
+        assert_eq!(read(host.script()), current);
+        write_script(&host.script(), &old);
+        host.setup(0, &["--remove", "--yes"]);
+        assert!(!host.script().exists());
+        assert_eq!(host.moved(), BTreeMap::new(), "{path}");
+    }
+}
+
+/// VERIFIES automatic-save:an-edited-script-moves
+#[test]
+fn automatic_save_an_edited_script_moves() {
+    let host = Host::new();
+    let folder = host.projects();
+    let on = ["--folder", folder.to_str().unwrap()];
+    let current = read(host.script());
+    let edited = |word: &str| format!("{current}# {word}\n");
+    let to = |name: &str| host.scratch.state().join("exobrain").join(name);
+
+    // `setup` keeps the edit before it writes its own text.
+    write_script(&host.script(), &edited("first"));
+    let shown = stdout_of(&host.setup(0, &[&on[..], &["--dry-run"]].concat()));
+    assert_eq!(read(host.script()), edited("first"));
+    assert_eq!(host.moved(), BTreeMap::new());
+    let out = stdout_of(&host.setup(0, &[&on[..], &["--yes"]].concat()));
+    for text in [shown, out] {
+        assert!(text.contains(to("edited-git").to_str().unwrap()), "{text}");
+    }
+    assert_eq!(read(host.script()), current);
+
+    // `--remove` does the same, and replaces no file.
+    write_script(&host.script(), &edited("second"));
+    let out = host.setup(0, &["--remove", "--yes", "--json"]);
+    let object: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let moved = serde_json::json!({
+        "path": host.script().to_str().unwrap(),
+        "action": "move",
+        "to": to("edited-git-2").to_str().unwrap(),
+    });
+    assert!(items(&object["changed"]).contains(&moved), "{object}");
+    assert!(!host.script().exists());
+    let expected = [("edited-git", "first"), ("edited-git-2", "second")];
+    let expected = expected.map(|(name, word)| (name.to_owned(), edited(word)));
+    assert_eq!(host.moved(), BTreeMap::from(expected));
+    let mode = std::fs::metadata(to("edited-git-2")).unwrap().permissions();
+    assert_eq!(mode.mode() & 0o777, 0o600);
+}
+
+/// VERIFIES automatic-save:an-edited-script-moves
+#[test]
+fn automatic_save_an_edited_script_moves_or_stays() {
+    let host = Host::new();
+    let edited = read(host.script()) + "# mine\n";
+    write_script(&host.script(), &edited);
+    let before = host.files();
+    let state = host.scratch.state().join("exobrain");
+    let mode = |mode| std::fs::set_permissions(&state, Permissions::from_mode(mode)).unwrap();
+    let folder = host.projects();
+    for args in [&["--remove"][..], &["--folder", folder.to_str().unwrap()]] {
+        mode(0o555);
+        let error = stderr_of(&host.setup(2, &[args, &["--yes"]].concat()));
+        mode(0o755);
+        assert!(error.contains("edited-git"), "{error}");
+        assert!(error.contains("Permission denied"), "{error}");
+        assert_eq!(host.files(), before);
+        assert_eq!(host.moved(), BTreeMap::new());
+    }
 }
 
 /// VERIFIES automatic-save:remove-takes-back-only-its-own
@@ -1265,7 +1402,7 @@ fn automatic_save_remove_takes_back_only_its_own_project() {
     let before = host.files();
     host.exits(0, &foo, &["setup", "--local", "--yes"]);
     host.exits(0, &foo, &["setup", "--local", "--remove", "--yes"]);
-    assert_eq!(host.files(), before);
+    assert_eq!(host.own_files(), before);
 
     let both = "folders = [\"~/Projects/foo/\", \"~/Projects/bar/\"]\n";
     host.configure(both);

@@ -22,6 +22,8 @@ const SKILL: &str = ".claude/skills/exobrain-hooks-setup/SKILL.md";
 const LIST: &str = ".local/state/exobrain/created-files";
 const RECORD: &str = ".local/state/exobrain/skills.json";
 const SCRIPT: &str = ".local/share/exobrain/uninstall.sh";
+const GIT: &str = ".local/share/exobrain/git-save/bin/git";
+const USER_FILE: &str = ".config/exobrain/git-save.toml";
 const TEMPLATE: &str = "../../programming/cli-design/templates/uninstall/uninstall.sh";
 const EDIT: &str = "an edit of a person\n";
 
@@ -184,6 +186,82 @@ fn uninstall_the_list_names_each_created_file_after_an_edit() {
     let script_sum = sum(&std::fs::read(&script).unwrap());
     let expected = BTreeMap::from([(path, own), (script, script_sum)]);
     assert_eq!(host.list(), expected);
+}
+
+/// VERIFIES uninstall:the-list-names-each-created-file
+#[test]
+fn uninstall_the_list_names_each_created_file_of_the_automatic_save() {
+    let host = Host::new();
+    let folder = host.home.to_str().unwrap();
+    let on = ["git-save", "setup", "--yes", "--folder", folder];
+    let off = ["git-save", "setup", "--yes", "--remove"];
+    host.exits(0, &on);
+    let sums = |paths: &[&str]| -> BTreeMap<String, String> {
+        let files = host.files();
+        let paths = paths.iter().map(|path| host.at(path));
+        let line = |path: PathBuf| files.get_key_value(path.to_str().unwrap()).unwrap();
+        paths
+            .map(line)
+            .map(|(path, sum)| (path.clone(), sum.clone()))
+            .collect()
+    };
+    assert_eq!(host.list(), sums(&[GIT, SCRIPT]));
+    assert!(host.at(USER_FILE).is_file());
+
+    // A script with no list, and a second run with nothing to do.
+    std::fs::remove_file(host.at(LIST)).unwrap();
+    host.exits(0, &on);
+    assert_eq!(host.list(), sums(&[GIT, SCRIPT]));
+    let time = || std::fs::metadata(host.at(LIST)).unwrap().modified();
+    let before = (host.files(), time().unwrap());
+    host.exits(0, &on);
+    assert_eq!((host.files(), time().unwrap()), before);
+
+    // `--local` keeps the script, and then its line stays.
+    let project = host.scratch.repo("home/project");
+    let mut local = host.command(assert_cmd::cargo::cargo_bin!("exobrain"));
+    local.current_dir(project).args(off).arg("--local");
+    assert!(local.output().unwrap().status.success());
+    assert_eq!(host.list(), sums(&[GIT, SCRIPT]));
+
+    host.exits(0, &["skill", "install", "--scope", "host"]);
+    let mut rest = host.list();
+    host.exits(0, &off);
+    rest.remove(host.at(GIT).to_str().unwrap()).unwrap();
+    assert_eq!(host.list(), rest);
+    assert!(host.at(SCRIPT).is_file());
+}
+
+/// VERIFIES uninstall:the-list-names-each-created-file
+#[test]
+fn uninstall_the_list_names_each_created_file_of_two_runs_at_once() {
+    let host = Host::new();
+    let state = host.at(".local/state/exobrain");
+    std::fs::create_dir_all(&state).unwrap();
+    let lock = std::fs::File::open(&state).unwrap();
+    lock.lock().unwrap();
+    let folder = host.home.to_str().unwrap();
+    let calls = [
+        &["skill", "install", "--scope", "host"][..],
+        &["git-save", "setup", "--yes", "--folder", folder],
+    ];
+    let runs = calls.map(|args| {
+        let mut command = host.command(assert_cmd::cargo::cargo_bin!("exobrain"));
+        command.args(args).stdout(Stdio::null()).spawn().unwrap()
+    });
+    // Each run read the list before it wrote its own last file.
+    support::wait_for(&host.at(RECORD));
+    support::wait_for(&host.at(USER_FILE));
+    assert!(!host.at(LIST).exists());
+    lock.unlock().unwrap();
+    for mut run in runs {
+        assert!(run.wait().unwrap().success());
+    }
+    let mut created = host.files();
+    for path in [LIST, RECORD, USER_FILE] {
+        created.remove(host.at(path).to_str().unwrap()).unwrap();
+    }
+    assert_eq!(host.list(), created);
 }
 
 /// VERIFIES uninstall:the-list-names-each-created-file

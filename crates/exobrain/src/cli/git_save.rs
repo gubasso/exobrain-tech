@@ -150,11 +150,13 @@ Exit codes:
     0  The user file switches the automatic save on for the folder
     1  It does not, and the output names the line to add
     2  An error
+    An edited uninstall script that stays gives 1 too.
     If a change failed, the ones before it stay. A second run makes the others.
 
 Limits:
     It changes no user file that exists, and no profile of a shell.
-    `--remove` deletes no save.";
+    `--remove` deletes no save.
+    It moves an edited script to the state folder, and names the new path.";
 
 const PRUNE_HELP: &str = "\
 Example:

@@ -4,9 +4,9 @@
 //! of `sha256sum`. The script comes from the template that the crate embeds.
 //! It reads the list and nothing else, so its form binds both.
 //!
-//! [`Created::open`] holds the lock of the state folder and works out what
-//! changes. The caller then makes its own changes, and [`Created::finish`]
-//! writes the script and the list.
+//! [`Created::plan`] works out what changes, for the output. The caller then
+//! makes its own changes, and [`Created::finish`] writes the script and the
+//! list under the lock of the state folder.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -27,18 +27,28 @@ const TEMPLATE: &str = include_str!("../uninstall.template");
 const TEMPORARY: &str = ".created-files.tmp";
 
 /// Each listed file with its checksum.
-type Lines = BTreeMap<PathBuf, String>;
+pub type Lines = BTreeMap<PathBuf, String>;
 
-/// The list and the script, under the lock, with the changes to come.
+/// The files that a run creates and deletes, and what that changes in the
+/// list and the script.
 #[derive(Debug)]
 pub struct Created {
+    new: Lines,
+    gone: Vec<PathBuf>,
+    /// Whether the run creates files, and with them the script.
+    installs: bool,
+    changes: Changes,
+}
+
+/// What a run changes in the list and the script.
+#[derive(Debug)]
+struct Changes {
     list: PathBuf,
     script: PathBuf,
     /// The new text of the list, where it changes.
     text: Option<String>,
     writes_script: bool,
     keeps_script: bool,
-    _lock: fs::File,
 }
 
 /// The home as the environment names it. The script compares each path of the
@@ -67,125 +77,151 @@ fn script_text() -> String {
     TEMPLATE.replacen("{{name}}", NAME, 1)
 }
 
+/// The folder in the state folder, which also holds the saves.
+pub(crate) fn state_folder() -> Result<PathBuf, Error> {
+    own_folder("XDG_STATE_HOME", ".local/state")
+}
+
+/// The folder in the data folder.
+pub(crate) fn data_folder() -> Result<PathBuf, Error> {
+    own_folder("XDG_DATA_HOME", ".local/share")
+}
+
 impl Created {
-    /// Work out the list after a run that writes each file of `new` and
-    /// deletes each one of `gone`. It changes neither the list nor the script.
+    /// Plan the list for a run that writes each file of `new` and deletes
+    /// each one of `gone`. It changes nothing.
     ///
     /// # Errors
     ///
-    /// A list with another form, or a folder that cannot be used.
-    pub fn open(new: Lines, gone: &[PathBuf]) -> Result<Self, Error> {
-        let state = own_folder("XDG_STATE_HOME", ".local/state")?;
-        fs::create_dir_all(&state).map_err(|e| failed("create", &state, e))?;
-        let script = own_folder("XDG_DATA_HOME", ".local/share")?.join("uninstall.sh");
-        Self::read(&state, script, new, gone, true)
-    }
-
-    /// Work out the list after a run that deletes each file of `gone`. There
-    /// is nothing to do where no list exists.
-    ///
-    /// # Errors
-    ///
-    /// The same as for [`Created::open`].
-    pub fn open_to_remove(gone: &[PathBuf]) -> Result<Option<Self>, Error> {
-        let state = own_folder("XDG_STATE_HOME", ".local/state")?;
-        let script = own_folder("XDG_DATA_HOME", ".local/share")?.join("uninstall.sh");
-        if state.join("created-files").symlink_metadata().is_err() {
-            return Ok(None);
-        }
-        Self::read(&state, script, Lines::new(), gone, false).map(Some)
-    }
-
-    fn read(
-        state: &Path,
-        script: PathBuf,
-        new: Lines,
-        gone: &[PathBuf],
-        installs: bool,
-    ) -> Result<Self, Error> {
-        let lock = fs::File::open(state)
-            .and_then(|lock| lock.lock().map(|()| lock))
-            .map_err(|e| failed("lock", state, e))?;
-        let list = state.join("created-files");
-        let before = match fs::read_to_string(&list) {
-            Ok(text) => Some(text),
-            Err(e) if e.kind() == ErrorKind::NotFound => None,
-            Err(e) => return Err(failed("read", &list, e)),
-        };
-        let mut lines = parse(before.as_deref().unwrap_or_default()).ok_or_else(|| {
-            Error::Landing(format!(
-                "{} is no list of created files; move it away, and run the command again",
-                list.display()
-            ))
-        })?;
-        let (mut writes_script, mut keeps_script) = (false, false);
-        if installs {
-            let wanted = digest(script_text().as_bytes());
-            let found = match fs::symlink_metadata(&script) {
-                Ok(meta) if meta.is_file() => {
-                    let bytes = fs::read(&script).map_err(|e| failed("read", &script, e))?;
-                    Some(digest(&bytes))
-                }
-                Ok(_) => Some(String::new()),
-                Err(e) if e.kind() == ErrorKind::NotFound => None,
-                Err(e) => return Err(failed("read", &script, e)),
-            };
-            let is_wanted = found.as_ref() == Some(&wanted);
-            keeps_script = !is_wanted && found.is_some() && found.as_ref() != lines.get(&script);
-            writes_script = !is_wanted && !keeps_script;
-            if !keeps_script {
-                lines.insert(script.clone(), wanted);
-            }
-        }
-        // A listed file that is absent has nothing left to remove.
-        lines.retain(|path, _| {
-            !gone.contains(path)
-                && (path.symlink_metadata().is_ok() || (writes_script && *path == script))
-        });
-        lines.extend(new);
-        let text = render(&lines)?;
+    /// A list with another form, or a file that cannot be read.
+    pub fn plan(new: Lines, gone: Vec<PathBuf>) -> Result<Self, Error> {
+        let changes = Changes::find(&new, &gone, true)?;
         Ok(Self {
-            list,
-            script,
-            text: (before.as_ref() != Some(&text)).then_some(text),
-            writes_script,
-            keeps_script,
-            _lock: lock,
+            new,
+            gone,
+            installs: true,
+            changes,
+        })
+    }
+
+    /// Plan the list for a run that only deletes each file of `gone`. Where no
+    /// list exists, it makes none.
+    ///
+    /// # Errors
+    ///
+    /// The same as for [`Created::plan`].
+    pub fn plan_removal(gone: Vec<PathBuf>) -> Result<Self, Error> {
+        let new = Lines::new();
+        let changes = Changes::find(&new, &gone, false)?;
+        Ok(Self {
+            new,
+            gone,
+            installs: false,
+            changes,
         })
     }
 
     /// Each file that [`Created::finish`] writes.
     pub fn writes(&self) -> impl Iterator<Item = &Path> {
-        let script = self.writes_script.then_some(self.script.as_path());
-        let list = self.text.as_ref().map(|_| self.list.as_path());
+        let changes = &self.changes;
+        let script = changes.writes_script.then_some(changes.script.as_path());
+        let list = changes.text.as_ref().map(|_| changes.list.as_path());
         script.into_iter().chain(list)
     }
 
     /// The script, where somebody edited it and it stays.
     #[must_use]
     pub fn kept(&self) -> Option<&Path> {
-        self.keeps_script.then_some(self.script.as_path())
+        let changes = &self.changes;
+        changes.keeps_script.then_some(changes.script.as_path())
     }
 
-    /// Write the script, and then the list that names it.
+    /// Write the script, and then the list that names it. The caller made its
+    /// own changes before.
+    ///
+    /// Another command can change the list at the same time. So this takes the
+    /// lock of the state folder and reads the list again.
     ///
     /// # Errors
     ///
     /// The first write that fails. The next run repeats it.
-    pub fn finish(self) -> Result<(), Error> {
-        if self.writes_script {
-            let temporary = self.script.with_extension("tmp");
-            write_whole(&self.script, &temporary, &script_text(), 0o755)?;
+    pub fn finish(&self) -> Result<(), Error> {
+        if self.writes().next().is_none() {
+            return Ok(());
         }
-        if let Some(text) = &self.text {
-            write_whole(
-                &self.list,
-                &self.list.with_file_name(TEMPORARY),
-                text,
-                0o644,
-            )?;
+        let state = state_folder()?;
+        fs::create_dir_all(&state).map_err(|e| failed("create", &state, e))?;
+        let _lock = fs::File::open(&state)
+            .and_then(|lock| lock.lock().map(|()| lock))
+            .map_err(|e| failed("lock", &state, e))?;
+        let changes = Changes::find(&self.new, &self.gone, self.installs)?;
+        if changes.writes_script {
+            let temporary = changes.script.with_extension("tmp");
+            write_whole(&changes.script, &temporary, &script_text(), 0o755)?;
+        }
+        if let Some(text) = &changes.text {
+            let temporary = changes.list.with_file_name(TEMPORARY);
+            write_whole(&changes.list, &temporary, text, 0o644)?;
         }
         Ok(())
+    }
+}
+
+impl Changes {
+    fn find(new: &Lines, gone: &[PathBuf], installs: bool) -> Result<Self, Error> {
+        let list = state_folder()?.join("created-files");
+        let script = data_folder()?.join("uninstall.sh");
+        let mut changes = Self {
+            list,
+            script,
+            text: None,
+            writes_script: false,
+            keeps_script: false,
+        };
+        let before = match fs::read_to_string(&changes.list) {
+            Ok(text) => Some(text),
+            Err(e) if e.kind() == ErrorKind::NotFound && !installs => return Ok(changes),
+            Err(e) if e.kind() == ErrorKind::NotFound => None,
+            Err(e) => return Err(failed("read", &changes.list, e)),
+        };
+        let mut lines = parse(before.as_deref().unwrap_or_default()).ok_or_else(|| {
+            Error::Landing(format!(
+                "{} is no list of created files; move it away, and run the command again",
+                changes.list.display()
+            ))
+        })?;
+        if installs {
+            let wanted = digest(script_text().as_bytes());
+            let found = checksum(&changes.script)?;
+            let is_own = [Some(&wanted), lines.get(&changes.script)].contains(&found.as_ref());
+            changes.keeps_script = found.is_some() && !is_own;
+            changes.writes_script = !changes.keeps_script && found.as_ref() != Some(&wanted);
+            if !changes.keeps_script {
+                lines.insert(changes.script.clone(), wanted);
+            }
+        }
+        // A listed file that is absent has nothing left to remove.
+        lines.retain(|path, _| {
+            let is_there = path.symlink_metadata().is_ok();
+            !gone.contains(path) && (is_there || changes.writes_script && *path == changes.script)
+        });
+        lines.extend(new.clone());
+        let text = render(&lines)?;
+        changes.text = (before.as_ref() != Some(&text)).then_some(text);
+        Ok(changes)
+    }
+}
+
+/// The checksum of the file at `path`, or nothing where there is none. The
+/// one of a link or a folder is empty, so it matches no other.
+fn checksum(path: &Path) -> Result<Option<String>, Error> {
+    match fs::symlink_metadata(path) {
+        Ok(about) if about.is_file() => fs::read(path)
+            .map(|bytes| Some(digest(&bytes)))
+            .map_err(|e| failed("read", path, e)),
+        Ok(_) => Ok(Some(String::new())),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(failed("read", path, e)),
     }
 }
 
