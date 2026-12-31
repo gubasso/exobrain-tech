@@ -14,7 +14,7 @@ use clap::{Parser, Subcommand};
 
 /// The exobrain-tech CLI: guards that enforce the rules of the knowledge base.
 #[derive(Debug, Parser)]
-#[command(name = "exobrain", version, about, propagate_version = true)]
+#[command(name = "exobrain", version = env!("EXOBRAIN_VERSION"), about, propagate_version = true)]
 pub struct Cli {
     /// Which subcommand to run.
     #[command(subcommand)]

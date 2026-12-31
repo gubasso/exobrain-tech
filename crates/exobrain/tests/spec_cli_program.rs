@@ -4,14 +4,22 @@
 
 #![allow(clippy::unwrap_used, reason = "a test aborts on a broken fixture")]
 
+#[expect(
+    dead_code,
+    clippy::print_stdout,
+    reason = "`main` of the build script runs only in a build, where cargo reads its output"
+)]
+#[path = "../build.rs"]
+mod build;
 mod support;
 
+use std::path::Path;
 use std::process::Output;
 
 use clap::CommandFactory as _;
 use serde_json::Value;
 
-use support::World;
+use support::{World, git, run_git, write_script};
 
 const KEYS: [&str; 6] = [
     "schema_version",
@@ -121,4 +129,68 @@ fn cli_program_an_error_with_json_is_one_object_only_before_the_dashes() {
         assert_eq!(out.status.code(), Some(2), "{out:?}");
         assert!(out.stderr.starts_with(b"error: "), "{out:?}");
     }
+}
+
+/// VERIFIES cli-program:the-version-names-the-commit
+#[test]
+fn cli_program_the_version_names_the_commit_of_the_right_repository() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("source");
+    let inner = root.join("vendor/exobrain");
+    std::fs::create_dir_all(&inner).unwrap();
+    let given = || Some(("0123456789abcdef".to_owned(), "2020-01-02".to_owned()));
+    let from = |folder: &Path, given| build::version("1.2.3", folder, given);
+
+    assert_eq!(from(&root, None), "1.2.3", "no git");
+    assert_eq!(from(&root, given()), "1.2.3 (0123456 2020-01-02)");
+    let empty = Some((String::new(), String::new()));
+    assert_eq!(from(&root, empty), "1.2.3", "empty variables");
+
+    run_git(&root, &["init", "-q"]);
+    assert_eq!(from(&root, None), "1.2.3", "no commit");
+    let late = "2026-12-30T23:30:00-03:00";
+    let commit = git(&root)
+        .env("GIT_COMMITTER_DATE", late)
+        .args(["commit", "-q", "--allow-empty", "-m", "one"])
+        .status()
+        .unwrap();
+    assert!(commit.success());
+    let head = git(&root).args(["rev-parse", "HEAD"]).output().unwrap();
+    let head = String::from_utf8(head.stdout).unwrap();
+    let line = format!("1.2.3 ({} 2026-12-31)", &head[..7]);
+    assert_eq!(from(&root, None), line, "the day in UTC");
+    assert_eq!(from(&root, given()), line, "git comes first");
+
+    // A copy inside another repository.
+    assert_eq!(from(&inner, None), "1.2.3");
+    assert_eq!(from(&inner, given()), "1.2.3 (0123456 2020-01-02)");
+}
+
+/// VERIFIES cli-program:the-version-names-the-commit
+#[test]
+fn cli_program_the_version_names_the_commit_after_the_version() {
+    let version = env!("CARGO_PKG_VERSION");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = exobrain(&["--version"]);
+    let line = String::from_utf8(out.stdout).unwrap();
+    let words = build::version(version, &root, build::given());
+    assert_eq!(line, format!("exobrain {words}\n"));
+    assert_eq!(line.split_whitespace().nth(1), Some(version));
+
+    // Another program reads the version there.
+    let dir = tempfile::tempdir().unwrap();
+    let program = assert_cmd::cargo::cargo_bin!("exobrain");
+    let call = format!("#!/bin/sh\nexec '{}' \"$@\"\n", program.display());
+    write_script(&dir.path().join("exobrain"), &call);
+    let file = format!("schema = 1\n\n[tools.exobrain]\nversion = \"={version}\"\n");
+    std::fs::write(dir.path().join("host-requirements.toml"), file).unwrap();
+    let check = std::process::Command::new(program)
+        .env_clear()
+        .env("PATH", dir.path())
+        .env("XDG_CACHE_HOME", dir.path().join("cache"))
+        .arg("host-check")
+        .current_dir(dir.path())
+        .output()
+        .unwrap();
+    assert!(check.status.success(), "{check:?}");
 }

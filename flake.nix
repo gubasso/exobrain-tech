@@ -56,6 +56,13 @@
         overlays = [ (import rust-overlay) ];
       };
       toolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
+      # A tree with a change that no commit holds has no `rev`.
+      commit = self.rev or "";
+      date =
+        let
+          part = start: length: builtins.substring start length self.lastModifiedDate;
+        in
+        "${part 0 4}-${part 4 2}-${part 6 2}";
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -125,6 +132,7 @@
       # The `exobrain` binary, built under Nix from the committed lock with
       # the toolchain that rust-toolchain.toml pins.
       packages.${system}.default = pkgs.callPackage ./nix/package.nix {
+        inherit commit date;
         rustPlatform = pkgs.makeRustPlatform {
           cargo = toolchain;
           rustc = toolchain;
@@ -134,8 +142,13 @@
         package = self.packages.${system}.default;
         # The built binary answers at all. nix flake check builds only the
         # checks output, so the package is named there as well.
+        # It names the commit (`cli-program:the-version-names-the-commit`).
         smoke = pkgs.runCommand "exobrain-smoke" { } ''
-          ${pkgs.lib.getExe self.packages.${system}.default} --version
+          line="$(${pkgs.lib.getExe self.packages.${system}.default} --version)"
+          echo "$line"
+          test "$line" = "exobrain ${self.packages.${system}.default.version}${
+            pkgs.lib.optionalString (commit != "") " (${builtins.substring 0 7 commit} ${date})"
+          }"
           touch $out
         '';
       };

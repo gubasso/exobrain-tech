@@ -1,6 +1,10 @@
 {
   lib,
   rustPlatform,
+  # The commit of the source and its day, which `--version` prints. The source
+  # of a flake has no `.git`, so the build script reads them here.
+  commit,
+  date,
 }:
 
 let
@@ -28,6 +32,10 @@ rustPlatform.buildRustPackage {
   };
   cargoLock.lockFile = ../Cargo.lock;
   buildAndTestSubdir = "crates/exobrain";
+  env = {
+    EXOBRAIN_BUILD_COMMIT = commit;
+    EXOBRAIN_BUILD_DATE = date;
+  };
 
   # The integration tests drive git and a stub nix in temporary folders,
   # which the build sandbox does not offer. `just test` runs them, and
