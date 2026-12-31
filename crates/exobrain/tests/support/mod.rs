@@ -349,6 +349,7 @@ impl World {
             .env("EXOBRAIN_STORE_DIR", self.store())
             .env("EXOBRAIN_NIX_BIN", self.root().join("bin/nix"))
             .env("XDG_STATE_HOME", self.state())
+            .env("XDG_DATA_HOME", self.root().join("data"))
             .env("HOME", self.root().join("home"))
             .current_dir(cwd)
             .arg("store-guard");

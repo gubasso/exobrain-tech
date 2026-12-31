@@ -7,9 +7,11 @@
 //! holds the table below equal to the folder.
 
 use std::collections::BTreeSet;
+use std::path::PathBuf;
 
 use crate::cli::Commands;
 use crate::cli::skill::{InstallArgs, SkillArgs, SkillCommand, UninstallArgs, ViewArgs};
+use crate::created::{self, Created};
 use crate::error::{Error, USAGE};
 use crate::landing::{Plan, Scope, Session, SkillFile, Target, VERSION, older_host_landing};
 use crate::output;
@@ -204,9 +206,24 @@ fn install(args: &InstallArgs) -> Result<u8, Error> {
     let target = Target::of(scope)?;
     let session = Session::open(target.clone())?;
     let plan = session.plan_install(&named)?;
-    announce(&target, &plan);
+    let created = match scope {
+        Scope::Host => {
+            let home = created::home().unwrap_or_default();
+            let files = plan.recorded();
+            let files = files.map(|(path, digest)| (home.join(path), digest.clone()));
+            Some(Created::open(files.collect(), &deleted(&plan))?)
+        }
+        Scope::Project => None,
+    };
+    announce(&target, &plan, created.as_ref());
     apply(session, &plan)?;
-    for path in &plan.kept {
+    let script = created
+        .as_ref()
+        .and_then(|created| Some(created.kept()?.display().to_string()));
+    if let Some(created) = created {
+        created.finish()?;
+    }
+    for path in plan.kept.iter().chain(&script) {
         output::note(&format!(
             "exobrain: {path} is edited and stays; to take the file of exobrain {VERSION}, \
             move it away and run the command again"
@@ -231,7 +248,8 @@ fn install(args: &InstallArgs) -> Result<u8, Error> {
         "landed at exobrain {VERSION}: {}\n",
         plan.skills.join(", ")
     ));
-    Ok(if plan.kept.is_empty() { 0 } else { KEPT })
+    let kept = !plan.kept.is_empty() || script.is_some();
+    Ok(if kept { KEPT } else { 0 })
 }
 
 fn uninstall(args: &UninstallArgs) -> Result<u8, Error> {
@@ -245,8 +263,15 @@ fn uninstall(args: &UninstallArgs) -> Result<u8, Error> {
         return Ok(0);
     }
     let plan = session.plan_uninstall()?;
-    announce(&target, &plan);
+    let created = match target.scope {
+        Scope::Host => Created::open_to_remove(&deleted(&plan))?,
+        Scope::Project => None,
+    };
+    announce(&target, &plan, created.as_ref());
     apply(session, &plan)?;
+    if let Some(created) = created {
+        created.finish()?;
+    }
     for path in &plan.kept {
         output::note(&format!(
             "exobrain: {path} is edited and stays; no record lists it now"
@@ -259,13 +284,24 @@ fn uninstall(args: &UninstallArgs) -> Result<u8, Error> {
     Ok(if plan.kept.is_empty() { 0 } else { KEPT })
 }
 
+/// The path of each file that `plan` deletes at the host scope, as the list of
+/// created files names it.
+fn deleted(plan: &Plan) -> Vec<PathBuf> {
+    let home = created::home().unwrap_or_default();
+    let files = plan.deletes.iter();
+    files.map(|file| home.join(&file.destination)).collect()
+}
+
 /// Print the target and each change, before the first one.
-fn announce(target: &Target, plan: &Plan) {
+fn announce(target: &Target, plan: &Plan, created: Option<&Created>) {
     let mut text = format!("{} scope: {}\n", target.scope.word(), target.root.display());
     for (verb, files) in [("delete", &plan.deletes), ("write", &plan.writes)] {
         for file in files {
             text.extend([verb, " ", &file.destination, "\n"]);
         }
+    }
+    for path in created.iter().flat_map(|created| created.writes()) {
+        text.extend(["write ", &path.display().to_string(), "\n"]);
     }
     output::result(&text);
 }

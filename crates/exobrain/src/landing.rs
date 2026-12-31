@@ -23,6 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{ErrorKind, Write as _};
+use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{Path, PathBuf};
 
 use rustix::fs::FlockOperation;
@@ -381,7 +382,7 @@ fn on_disk(target: &Target, destination: &str) -> Result<OnDisk, Error> {
     Ok(OnDisk::Other)
 }
 
-fn digest(bytes: &[u8]) -> String {
+pub(crate) fn digest(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
         .fold(String::new(), |mut hex, byte| {
@@ -573,6 +574,16 @@ pub struct Plan {
     pub kept: Vec<String>,
     /// The record that the run ends with.
     record: Option<Record>,
+}
+
+impl Plan {
+    /// Each file that the record names after the run, by its path below the
+    /// target, with its digest.
+    pub fn recorded(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.record
+            .iter()
+            .flat_map(|record| record.skills.values().flatten())
+    }
 }
 
 impl Session {
@@ -801,6 +812,7 @@ impl Session {
             &self.target.root.join(&file.destination),
             &self.target.root.join(root).join(TEMPORARY),
             text,
+            0o666,
         )
     }
 
@@ -811,6 +823,7 @@ impl Session {
             path,
             &self.target.folder.join(TEMPORARY),
             &format!("{text}\n"),
+            0o666,
         )
     }
 
@@ -828,13 +841,22 @@ impl Session {
 
 /// Write `text` at `path` through `temporary` and a rename, so a reader sees
 /// the old file or the new one, and a link at either path is never followed.
-fn write_whole(path: &Path, temporary: &Path, text: &str) -> Result<(), Error> {
+pub(crate) fn write_whole(
+    path: &Path,
+    temporary: &Path,
+    text: &str,
+    mode: u32,
+) -> Result<(), Error> {
     let failed = |source| io(format!("write {}", path.display()), source);
     for folder in [path.parent(), temporary.parent()].into_iter().flatten() {
         fs::create_dir_all(folder).map_err(failed)?;
     }
     remove(temporary)?;
-    let written = fs::File::create_new(temporary)
+    let written = fs::File::options()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(temporary)
         .and_then(|mut file| {
             file.write_all(text.as_bytes())
                 .and_then(|()| file.sync_all())

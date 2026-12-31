@@ -96,6 +96,7 @@ impl Scratch {
             .env("PATH", self.root().join("path"))
             .env("HOME", self.home())
             .env("XDG_STATE_HOME", self.root().join("state"))
+            .env("XDG_DATA_HOME", self.root().join("data"))
             .env("XDG_CONFIG_HOME", self.root().join("config"))
             .env("XDG_CACHE_HOME", self.root().join("cache"));
         if let Some(source) = &self.source {

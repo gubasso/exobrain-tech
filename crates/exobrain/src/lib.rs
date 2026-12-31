@@ -9,12 +9,14 @@
 //! lock, `switch` the off switches, `manifest` the parse of
 //! `host-requirements.toml`, `probe` the lookup of a host tool and the
 //! version cache of `host-check`, `landing` the landing of the embedded skills and its
-//! record, `release_cache` the latest tags that `outdated` reads
+//! record, `created` the list of created files and the uninstall script,
+//! `release_cache` the latest tags that `outdated` reads
 //! through `gh`, `output` the one place that prints, and `error` the
 //! exit codes.
 
 pub mod cli;
 pub mod commands;
+pub mod created;
 pub mod error;
 pub mod landing;
 pub mod manifest;

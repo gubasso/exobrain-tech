@@ -1,0 +1,316 @@
+//! The list of created files and the uninstall script, in a scratch home.
+//! `_docs/specs/SPEC-uninstall.md` owns the rules.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    reason = "a test aborts on a broken fixture"
+)]
+
+mod support;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write as _;
+use std::os::unix::fs::{PermissionsExt as _, symlink};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+use sha2::{Digest as _, Sha256};
+use support::scratch::{Scratch, read, stderr_of, stdout_of, write};
+
+const SKILL: &str = ".claude/skills/exobrain-hooks-setup/SKILL.md";
+const LIST: &str = ".local/state/exobrain/created-files";
+const RECORD: &str = ".local/state/exobrain/skills.json";
+const SCRIPT: &str = ".local/share/exobrain/uninstall.sh";
+const TEMPLATE: &str = "../../programming/cli-design/templates/uninstall/uninstall.sh";
+const EDIT: &str = "an edit of a person\n";
+
+/// The tools that the script calls, and no package manager.
+const TOOLS: [&str; 10] = [
+    "awk",
+    "bash",
+    "env",
+    "grep",
+    "head",
+    "readlink",
+    "rm",
+    "rmdir",
+    "sed",
+    "sha256sum",
+];
+
+/// A home whose XDG folders are the default ones, because the script deletes
+/// nothing outside the home.
+struct Host {
+    scratch: Scratch,
+    /// The value of `HOME`.
+    home: PathBuf,
+}
+
+impl Host {
+    fn new() -> Self {
+        let scratch = Scratch::new();
+        let home = scratch.root().join("home");
+        let tools = scratch.root().join("tools");
+        std::fs::create_dir(&tools).unwrap();
+        for tool in TOOLS {
+            symlink(support::which(tool).unwrap(), tools.join(tool)).unwrap();
+        }
+        Self { scratch, home }
+    }
+
+    /// A home with the skills in it.
+    fn landed() -> Self {
+        let host = Self::new();
+        host.exits(0, &["skill", "install", "--scope", "host"]);
+        host
+    }
+
+    fn at(&self, path: &str) -> PathBuf {
+        self.home.join(path)
+    }
+
+    fn command(&self, program: &Path) -> Command {
+        let mut command = self.scratch.command(program, &self.scratch.root());
+        command.env("HOME", &self.home);
+        for name in ["XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME"] {
+            command.env_remove(name);
+        }
+        command
+    }
+
+    #[track_caller]
+    fn exits(&self, code: i32, args: &[&str]) -> Output {
+        let mut command = self.command(assert_cmd::cargo::cargo_bin!("exobrain"));
+        let out = command.args(args).output().unwrap();
+        assert_eq!(out.status.code(), Some(code), "{args:?}: {out:?}");
+        out
+    }
+
+    /// Run the uninstall script with a yes. `PATH` holds only its tools.
+    fn run_script(&self) -> Output {
+        let mut command = self.command(&self.scratch.root().join("tools/bash"));
+        command
+            .env("PATH", self.scratch.root().join("tools"))
+            .arg(self.at(SCRIPT))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let mut child = command.spawn().unwrap();
+        child.stdin.take().unwrap().write_all(b"y\n").unwrap();
+        child.wait_with_output().unwrap()
+    }
+
+    /// The list, as the checksum of each path.
+    fn list(&self) -> BTreeMap<String, String> {
+        let text = read(self.at(LIST));
+        let line = |line: &str| {
+            let (sum, path) = line.split_once("  ").unwrap();
+            (path.to_owned(), sum.to_owned())
+        };
+        text.lines().map(line).collect()
+    }
+
+    /// Each file of the home with its checksum.
+    fn files(&self) -> BTreeMap<String, String> {
+        let mut files = BTreeMap::new();
+        let mut folders = vec![self.home.clone()];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else {
+                    let sum = sum(&std::fs::read(&path).unwrap());
+                    files.insert(path.to_str().unwrap().to_owned(), sum);
+                }
+            }
+        }
+        files
+    }
+
+    /// The paths of the home, as a set to compare.
+    fn left(&self) -> BTreeSet<PathBuf> {
+        self.files().into_keys().map(PathBuf::from).collect()
+    }
+}
+
+fn sum(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    digest
+        .iter()
+        .fold(String::new(), |hex, byte| format!("{hex}{byte:02x}"))
+}
+
+/// VERIFIES uninstall:the-list-names-each-created-file
+#[test]
+fn uninstall_the_list_names_each_created_file() {
+    let host = Host::new();
+    let first = host.exits(0, &["skill", "install", "--scope", "host"]);
+    let mut created = host.files();
+    // The list names neither itself nor the record.
+    for path in [LIST, RECORD] {
+        assert_eq!(stdout_of(&first).contains(path), path == LIST);
+        created.remove(host.at(path).to_str().unwrap()).unwrap();
+    }
+    assert_eq!(host.list(), created);
+    assert!(created.contains_key(host.at(SKILL).to_str().unwrap()));
+    assert!(created.contains_key(host.at(SCRIPT).to_str().unwrap()));
+
+    let times = || {
+        [LIST, SCRIPT].map(|path| {
+            let about = std::fs::metadata(host.at(path)).unwrap();
+            about.modified().unwrap()
+        })
+    };
+    let before = times();
+    let second = host.exits(0, &["skill", "install", "--scope", "host"]);
+    assert_eq!(times(), before);
+    assert!(!stdout_of(&second).contains("write "), "{second:?}");
+}
+
+/// VERIFIES uninstall:the-list-names-each-created-file
+#[test]
+fn uninstall_the_list_names_each_created_file_after_an_edit() {
+    let host = Host::landed();
+    let path = host.at(SKILL).to_str().unwrap().to_owned();
+    let own = host.list()[&path].clone();
+    write(&host.at(SKILL), EDIT);
+    host.exits(1, &["skill", "install", "--scope", "host"]);
+    assert_eq!(host.list()[&path], own);
+
+    host.exits(1, &["skill", "uninstall", "--scope", "host"]);
+    let script = host.at(SCRIPT).to_str().unwrap().to_owned();
+    let script_sum = sum(&std::fs::read(&script).unwrap());
+    let expected = BTreeMap::from([(path, own), (script, script_sum)]);
+    assert_eq!(host.list(), expected);
+}
+
+/// VERIFIES uninstall:the-list-names-each-created-file
+#[test]
+fn uninstall_the_list_names_each_created_file_of_an_old_landing() {
+    let host = Host::landed();
+    let whole = host.list();
+    for path in [LIST, SCRIPT] {
+        std::fs::remove_file(host.at(path)).unwrap();
+    }
+    host.exits(0, &["skill", "install", "--scope", "host"]);
+    assert_eq!(host.list(), whole);
+
+    // With no list, a removal makes none.
+    for path in [LIST, SCRIPT] {
+        std::fs::remove_file(host.at(path)).unwrap();
+    }
+    host.exits(0, &["skill", "uninstall", "--scope", "host"]);
+    assert!(host.left().is_empty(), "{:?}", host.left());
+}
+
+/// VERIFIES uninstall:the-list-names-each-created-file
+#[test]
+fn uninstall_the_list_names_each_created_file_and_keeps_other_lines() {
+    let host = Host::landed();
+    let other = host.at("other");
+    write(&other, "another part\n");
+    let line = |path: &Path| format!("{}  {}\n", sum(b"another part\n"), path.display());
+    let text = read(host.at(LIST)) + &line(&other) + &line(&host.at("absent"));
+    write(&host.at(LIST), &text);
+    host.exits(0, &["skill", "uninstall", "--scope", "host"]);
+    let left: Vec<PathBuf> = host.list().into_keys().map(PathBuf::from).collect();
+    assert_eq!(left, [host.at(SCRIPT), other]);
+}
+
+/// VERIFIES uninstall:the-list-names-each-created-file
+#[test]
+fn uninstall_the_list_names_each_created_file_or_the_run_stops() {
+    let host = Host::landed();
+    for broken in ["no checksum\n", "\n", "00  /a\n"] {
+        write(&host.at(LIST), broken);
+        let before = host.files();
+        for verb in ["install", "uninstall"] {
+            let out = host.exits(2, &["skill", verb, "--scope", "host"]);
+            assert!(stderr_of(&out).contains(LIST), "{out:?}");
+        }
+        assert_eq!(host.files(), before);
+    }
+}
+
+/// VERIFIES uninstall:the-list-names-each-created-file
+#[test]
+fn uninstall_the_list_names_each_created_file_of_the_host_only() {
+    let host = Host::new();
+    let project = host.scratch.repo("project");
+    let mut install = host.command(assert_cmd::cargo::cargo_bin!("exobrain"));
+    install.current_dir(project);
+    install.args(["skill", "install", "--scope", "project"]);
+    let out = install.arg("exobrain-hooks-setup").output().unwrap();
+    assert!(out.status.success(), "{out:?}");
+    assert!(host.left().is_empty(), "{:?}", host.left());
+}
+
+/// VERIFIES uninstall:the-script-comes-from-the-template
+#[test]
+fn uninstall_the_script_comes_from_the_template() {
+    let host = Host::landed();
+    let mode = std::fs::metadata(host.at(SCRIPT)).unwrap().permissions();
+    assert_eq!(mode.mode() & 0o700, 0o700);
+    let template = read(Path::new(env!("CARGO_MANIFEST_DIR")).join(TEMPLATE));
+    let script = read(host.at(SCRIPT));
+    assert_eq!(script.lines().count(), template.lines().count());
+    let changed: Vec<_> = script
+        .lines()
+        .zip(template.lines())
+        .filter(|(new, old)| new != old)
+        .collect();
+    assert_eq!(changed, [("name='exobrain'", "name='{{name}}'")]);
+
+    write(&host.at(SKILL), EDIT);
+    let out = host.run_script();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let named = format!("This file stays: {}", host.at(SKILL).display());
+    assert!(stdout_of(&out).contains(&named), "{out:?}");
+    // The record of the skills is in no list, so only the program deletes it.
+    let expected = [host.at(SKILL), host.at(RECORD)];
+    assert_eq!(host.left(), BTreeSet::from(expected));
+}
+
+/// VERIFIES uninstall:the-script-comes-from-the-template
+#[test]
+fn uninstall_the_script_comes_from_the_template_with_a_linked_home() {
+    let mut host = Host::new();
+    let link = host.scratch.root().join("link");
+    symlink(&host.home, &link).unwrap();
+    host.home = link;
+    host.exits(0, &["skill", "install", "--scope", "host"]);
+    let out = host.run_script();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert_eq!(host.left(), BTreeSet::from([host.at(RECORD)]), "{out:?}");
+}
+
+/// VERIFIES uninstall:the-script-comes-from-the-template
+#[test]
+fn uninstall_the_script_comes_from_the_template_after_an_update() {
+    let host = Host::landed();
+    let current = read(host.at(SCRIPT));
+    let older = "the script of an older release\n";
+    let list = read(host.at(LIST));
+    write(&host.at(SCRIPT), older);
+    let old_list = list.replace(&sum(current.as_bytes()), &sum(older.as_bytes()));
+    write(&host.at(LIST), &old_list);
+    host.exits(0, &["skill", "install", "--scope", "host"]);
+    assert_eq!(read(host.at(SCRIPT)), current);
+    assert_eq!(read(host.at(LIST)), list);
+
+    // An edited one stays, whether a list names it or not.
+    write(&host.at(SCRIPT), EDIT);
+    for is_listed in [true, false] {
+        if !is_listed {
+            std::fs::remove_file(host.at(LIST)).unwrap();
+        }
+        let out = host.exits(1, &["skill", "install", "--scope", "host"]);
+        assert!(stderr_of(&out).contains(SCRIPT), "{out:?}");
+        assert_eq!(read(host.at(SCRIPT)), EDIT);
+        let path = host.at(SCRIPT).to_str().unwrap().to_owned();
+        let own = is_listed.then(|| sum(current.as_bytes()));
+        assert_eq!(host.list().get(&path), own.as_ref());
+    }
+}
