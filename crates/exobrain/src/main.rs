@@ -11,10 +11,11 @@ use exobrain::error::Failure;
 use exobrain::{commands, output};
 
 fn main() -> ExitCode {
+    let json = wants_json();
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(err) => {
-            if err.exit_code() != 0 && wants_error_object() {
+            if err.exit_code() != 0 && json {
                 output::error_object(&Failure::usage(&err));
                 return ExitCode::from(exobrain::error::USAGE);
             }
@@ -28,7 +29,9 @@ fn main() -> ExitCode {
             };
         }
     };
-    commands::skill::name_an_old_host_landing(&cli.command);
+    if !json {
+        commands::skill::name_an_old_host_landing(&cli.command);
+    }
     let result = match &cli.command {
         Commands::DenyScan(args) => commands::deny_scan::run(args),
         Commands::Doctor(args) => Ok(commands::doctor::run(args)),
@@ -42,15 +45,20 @@ fn main() -> ExitCode {
     match result {
         Ok(code) => ExitCode::from(code),
         Err(e) => {
-            output::error(&e);
-            ExitCode::from(e.exit_code())
+            let code = e.exit_code();
+            if json {
+                output::error_object(&e.into());
+            } else {
+                output::error(&e);
+            }
+            ExitCode::from(code)
         }
     }
 }
 
-/// Whether a call that clap refused asks for its error as one object. Only
-/// `git-save` prints that object.
-fn wants_error_object() -> bool {
+/// Whether the call asks for its error as one object. The raw arguments also
+/// answer for a call that clap refused.
+fn wants_json() -> bool {
     let mut args = std::env::args_os().skip(1).take_while(|arg| arg != "--");
-    args.next().is_some_and(|verb| verb == "git-save") && args.any(|arg| arg == "--json")
+    args.any(|arg| arg == "--json")
 }

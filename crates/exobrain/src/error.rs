@@ -14,6 +14,9 @@ pub enum Error {
     /// The working folder is not inside a git work tree.
     #[error("not inside a git work tree: {0}")]
     NotGit(String),
+    /// git did not run.
+    #[error("not inside a git work tree: git did not run: {0}")]
+    NoGit(std::io::Error),
     /// A filesystem read failed.
     #[error("{what}: {source}")]
     Io {
@@ -71,10 +74,13 @@ pub enum Kind {
     ConfigInvalid,
     /// A git command failed, or git did not run.
     GitFailed,
+    /// A nix command failed, or nix did not run.
+    NixFailed,
+    /// Another file or folder cannot be read or written.
+    IoFailed,
 }
 
-/// An error of `git-save` with a stable kind, which `--json` prints as one
-/// object.
+/// An error with a stable kind, which `--json` prints as one object.
 #[derive(Debug, Error, Serialize)]
 pub struct Failure {
     /// The stable name of the cause.
@@ -88,6 +94,27 @@ pub struct Failure {
     pub why: Option<String>,
     /// What the caller can do, where it is known.
     pub next_step: Option<String>,
+}
+
+impl From<Error> for Failure {
+    fn from(error: Error) -> Self {
+        match error {
+            Error::Failed(failure) => failure,
+            Error::NotGit(why) => Self::new(Kind::NotARepository, "not inside a git work tree")
+                .because(&why)
+                .next("run the command in a worktree of a git repository"),
+            Error::NoGit(why) => Self::new(Kind::GitFailed, "git did not run")
+                .because(&why)
+                .next("make sure that git is on the PATH"),
+            Error::GitFiles { path, reason } => Self::new(Kind::GitFailed, "git ls-files failed")
+                .at(&path)
+                .because(&reason),
+            Error::Nix(why) => Self::new(Kind::NixFailed, "nix path-info failed").because(&why),
+            Error::Io { what, source } => Self::new(Kind::IoFailed, what).because(&source),
+            Error::Landing(message) => Self::new(Kind::IoFailed, message),
+            Error::DenyList(_) => Self::new(Kind::BadUsage, error.to_string()),
+        }
+    }
 }
 
 impl std::fmt::Display for Failure {

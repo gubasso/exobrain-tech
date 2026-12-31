@@ -34,7 +34,7 @@ use crate::cli::git_save::{
     CreateArgs, DiffArgs, GitSaveArgs, GitSaveCommand, ListArgs, PathArgs, RestoreArgs, SourceArgs,
     ViewArgs,
 };
-use crate::error::{Error, Failure, USAGE};
+use crate::error::{Error, Failure};
 use crate::output::{self, json};
 
 /// The exit code of a restore that left something out.
@@ -123,28 +123,20 @@ impl<'a> From<&'a Saved> for WorktreeObject<'a> {
 ///
 /// # Errors
 ///
-/// The [`Failure`] of the command. With `--json`, its object is on stderr
-/// already, and the exit code says the rest.
+/// The [`Failure`] of the command.
 pub fn run(args: &GitSaveArgs) -> Result<u8, Error> {
-    let (result, as_json) = match &args.command {
-        GitSaveCommand::Create(args) => (create(args), args.json),
-        GitSaveCommand::List(args) => (list(args), args.source.json),
-        GitSaveCommand::View(args) => (view(args), args.source.json),
-        GitSaveCommand::Diff(args) => (diff(args), args.source.json),
-        GitSaveCommand::Restore(args) => (restore(args), args.source.json),
-        GitSaveCommand::Path(args) => (path(args), args.source.json),
-        GitSaveCommand::Run(args) => (run::run(args), args.json),
-        GitSaveCommand::Prune(args) => (prune::prune(args), args.json),
-        GitSaveCommand::Config(args) => (show::config(args), args.json),
-        GitSaveCommand::Setup(args) => (setup::setup(args), args.json),
-    };
-    match result {
-        Err(failure) if as_json => {
-            output::error_object(&failure);
-            Ok(USAGE)
-        }
-        result => Ok(result?),
-    }
+    Ok(match &args.command {
+        GitSaveCommand::Create(args) => create(args),
+        GitSaveCommand::List(args) => list(args),
+        GitSaveCommand::View(args) => view(args),
+        GitSaveCommand::Diff(args) => diff(args),
+        GitSaveCommand::Restore(args) => restore(args),
+        GitSaveCommand::Path(args) => path(args),
+        GitSaveCommand::Run(args) => run::run(args),
+        GitSaveCommand::Prune(args) => prune::prune(args),
+        GitSaveCommand::Config(args) => show::config(args),
+        GitSaveCommand::Setup(args) => setup::setup(args),
+    }?)
 }
 
 /// The store of the current project, or of the one that `--of` names, which

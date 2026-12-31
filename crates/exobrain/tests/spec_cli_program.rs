@@ -59,7 +59,6 @@ fn commands(command: &clap::Command, path: &[String], found: &mut Vec<Vec<String
 
 /// VERIFIES cli-program:an-error-with-json-is-one-object
 #[test]
-#[ignore = "proves that each command gives a refused call as one object; needs the errors of every verb with --json"]
 fn cli_program_an_error_with_json_is_one_object_for_a_refused_call() {
     let mut all = Vec::new();
     commands(&exobrain::cli::Cli::command(), &[], &mut all);
@@ -78,7 +77,6 @@ fn cli_program_an_error_with_json_is_one_object_for_a_refused_call() {
 
 /// VERIFIES cli-program:an-error-with-json-is-one-object
 #[test]
-#[ignore = "proves that a failure of store-guard has a kind and a cause; needs the errors of every verb with --json"]
 fn cli_program_an_error_with_json_is_one_object_for_a_failure() {
     let world = World::new();
     let repo = world.repo("repo", None);

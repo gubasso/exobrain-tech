@@ -764,7 +764,6 @@ fn skill_landing_names_an_old_host_landing_except_in_some_commands() {
 }
 
 #[test]
-#[ignore = "proves that no line stands beside an object; needs the errors of every verb with --json"]
 fn skill_landing_names_an_old_host_landing_only_without_json() {
     let scratch = with_tools();
     land_on_the_host(&scratch, "0.1.0");

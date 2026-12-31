@@ -55,7 +55,8 @@ pub(crate) fn without_repository(mut command: Command) -> Command {
 ///
 /// # Errors
 ///
-/// [`Error::NotGit`] when the folder is not inside a git work tree.
+/// [`Error::NotGit`] when the folder is not inside a git work tree, and
+/// [`Error::NoGit`] when git does not run.
 pub fn checkout() -> Result<Checkout, Error> {
     checkout_at(Path::new("."))
 }
@@ -64,7 +65,8 @@ pub fn checkout() -> Result<Checkout, Error> {
 ///
 /// # Errors
 ///
-/// [`Error::NotGit`] when the folder is not inside a git work tree.
+/// [`Error::NotGit`] when the folder is not inside a git work tree, and
+/// [`Error::NoGit`] when git does not run.
 pub fn checkout_at(dir: &Path) -> Result<Checkout, Error> {
     let output = git()
         .current_dir(dir)
@@ -75,7 +77,7 @@ pub fn checkout_at(dir: &Path) -> Result<Checkout, Error> {
             "--show-toplevel",
         ])
         .output()
-        .map_err(|e| Error::NotGit(format!("git did not run: {e}")))?;
+        .map_err(Error::NoGit)?;
     let text = String::from_utf8_lossy(&output.stdout);
     let mut lines = text.lines();
     let (Some(common), Some(root), true) = (lines.next(), lines.next(), output.status.success())
