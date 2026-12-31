@@ -17,6 +17,9 @@
 # again directly before each delete. A small gap stays between that look and the
 # delete, so end each agent session before you run the script.
 #
+# If the command of the program ends with exit code 3, the program must stay, and
+# the script stops before it changes anything.
+#
 # Exit codes: 0 finished, 1 stopped before the end, 64 wrong call.
 set -u
 export LC_ALL=C
@@ -197,7 +200,7 @@ main() {
   # the current folder upward. So every program below starts in the folder /.
   cd / || exit 1
 
-  local config_home state_home data_home list script program copy i answer
+  local config_home state_home data_home list script program copy i answer code
   local systemctl reload='' script_at='' source='' receipt='' real_program real_receipt
   local -a sums=() paths=() reals=() kept=() reasons=() copies=() remove=() tool_call=()
   local -a units=() services=() running=() leftovers=()
@@ -281,8 +284,11 @@ main() {
   say ""
   [[ $answer == [yY] || $answer == [yY][eE][sS] ]] || stop "Nothing changed."
 
-  if [[ -n $program ]] && ! "$program" uninstall --yes </dev/null; then
-    say "The command of $name failed. The script goes on with the list." >&2
+  if [[ -n $program ]]; then
+    "$program" uninstall --yes </dev/null
+    code=$?
+    ((code != 3)) || stop "" "Nothing was removed. $name must stay, for the reason above."
+    ((code == 0)) || say "The command of $name failed. The script goes on with the list." >&2
   fi
   # A service can run on after its program is gone, so stop the units first. If
   # one does not stop, its unit file is the only way left to stop it.

@@ -305,6 +305,29 @@ case_the_package_manager_fails() {
     bad 'a deleted file counts as one that stays'
 }
 
+case_the_program_must_stay() {
+  install "$case"
+  with_cargo
+  with_units 0
+  stub "$bin/demo" <<< 'echo "the wrapper cannot move" >&2; exit 3'
+  run
+  exits 1
+  stays "$bin/demo" "$list" "$script" "$skill/SKILL.md" "$units/demo.service"
+  says $'the wrapper cannot move\n\nNothing was removed. demo must stay, for the reason above.'
+  ! grep 'systemctl\|cargo uninstall' "$home/log" || bad 'it went on although the program must stay'
+}
+
+case_the_command_of_the_program_fails() {
+  install "$case"
+  with_cargo
+  stub "$bin/demo" <<< 'exit 2'
+  run
+  exits 0
+  all_gone
+  gone "$bin/demo"
+  says 'The command of demo failed. The script goes on with the list.'
+}
+
 case_a_project_with_its_own_cargo_files() {
   install "$case"
   with_cargo

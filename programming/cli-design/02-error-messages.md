@@ -132,7 +132,7 @@ A process supervised by systemd or launchd is a further case: the manager's beha
 
 ### Codes are program-wide categories, not per-subcommand namespaces
 
-One taxonomy for the whole program. `78` means "config error" whether it came from `start`, `init`, or `config` — the code identifies the _kind_ of failure, not the command that raised it. Do **not** mint a fresh code space per subcommand ("exit 3 means X for `push`, Y for `pull`"). That is API surface that rots, it collides as commands multiply, and it tempts consumers to branch on implementation detail that should have stayed diagnostic text.
+One taxonomy for the whole program. `78` means "config error" whether it came from `start`, `init`, or `config` — the code identifies the _kind_ of failure, not the command that raised it. Do **not** mint a fresh code space per subcommand ("exit 3 means X for `push`, Y for `pull`"). That is API surface that rots, it collides as commands multiply, and it tempts consumers to branch on implementation detail that should have stayed diagnostic text. Code 3 of [the removal command](./15-install-update-uninstall.md#the-removal-command) is a contract with the uninstall script, the same in every program, and so no code of one subcommand.
 
 So is "one specific code per failure case, per subcommand" the goal? No — that is the cumbersome anti-pattern. The per-command view is a **mapping onto the fixed set**, not a new code space. For a multi-subcommand CLI, express it as **one central command × code matrix** (single source of truth); each subcommand's own docs describe its failure _conditions_ in prose and point at the matrix, rather than carrying a competing code table.
 

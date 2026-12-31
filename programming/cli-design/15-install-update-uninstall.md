@@ -4,11 +4,11 @@ A package manager removes only the files of its package. This chapter is for eac
 
 ## What each program gives
 
-| Part                                   | Contract                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------------- |
-| `<name> uninstall --yes`               | Asks nothing, removes what the program created, leaves the program, and exits 0 |
-| `$XDG_STATE_HOME/<name>/created-files` | The list of every created file, in the form of `sha256sum`                      |
-| `$XDG_DATA_HOME/<name>/uninstall.sh`   | The uninstall script, which the list names too                                  |
+| Part                                   | Contract                                                                                                       |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `<name> uninstall --yes`               | Asks nothing, removes what the program created, leaves the program, and exits 0, or 3 if the program must stay |
+| `$XDG_STATE_HOME/<name>/created-files` | The list of every created file, in the form of `sha256sum`                                                     |
+| `$XDG_DATA_HOME/<name>/uninstall.sh`   | The uninstall script, which the list names too                                                                 |
 
 ## The list of created files
 
@@ -32,7 +32,9 @@ A program that lands only skills can carry a record of its own format, as [Skill
 
 The program has the command `<name> uninstall`. It stops the services of the program and deletes the files that the list proves. It can also delete secrets that the program itself stored. It does not remove the program, the list, or the script. Without `--yes`, it names what it stops and deletes, such secrets included, and it asks. With `--yes`, it asks nothing. The script always calls it with `--yes`, because the program knows best how to stop itself.
 
-The script expects the exit code 0, also where the files are gone already, because a second run calls the command again. With another one, it prints one line and goes on with the list. If the program is already gone, it works from the list alone.
+The script expects the exit code 0, also where the files are gone already, because a second run calls the command again. With another one except 3, it prints one line and goes on with the list. If the program is already gone, it works from the list alone.
+
+Exit code 3 means that the program must stay. A program needs it where a file that calls the program cannot go, such as a wrapper that stands in front of another command. The program removes that file first, so that nothing is gone at this point, and it prints the reason. The script then says that nothing was removed, and stops with exit code 1.
 
 ## The uninstall script
 
