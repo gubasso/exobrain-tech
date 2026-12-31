@@ -24,7 +24,7 @@
   },
   "capabilities": {
     "nix_packaging": true,
-    "reporting_policy": false,
+    "reporting_policy": true,
     "scorecard": false,
     "workflow_guards": false
   },
@@ -246,6 +246,11 @@
       "kind": "rendered",
       "sha256": "14ea4ce1c67a9a8242f4c90361b30fa5748322c1eef24fa6b41c2f39bc23051b",
       "placement": "region"
+    },
+    {
+      "destination": "SECURITY.md",
+      "kind": "rendered",
+      "sha256": "f137bf3fcbbd8eea2237797368a4ac948352d8a3115c627705318b6352e5d2e9"
     },
     {
       "destination": "dist-workspace.toml",

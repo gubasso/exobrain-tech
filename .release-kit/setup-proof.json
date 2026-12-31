@@ -1,11 +1,11 @@
 {
   "schema": "rk.setup-proof/1",
-  "rk_version": "0.12.1",
-  "verified_at": "2026-11-28T19:01:29Z",
+  "rk_version": "0.12.5",
+  "verified_at": "2026-12-31T01:05:20Z",
   "subject": {
     "target": {
       "bot_app_id": "4383445",
-      "capabilities": "{\"nix_packaging\":true,\"reporting_policy\":false,\"scorecard\":false,\"workflow_guards\":false}",
+      "capabilities": "{\"nix_packaging\":true,\"reporting_policy\":true,\"scorecard\":false,\"workflow_guards\":false}",
       "forge": "github",
       "host": "github.com",
       "integration": "\"local\"",
@@ -131,12 +131,11 @@
         "name": "private-vulnerability-reporting",
         "proves": "a vulnerability report has a private intake path, with the forge's limits named",
         "prerequisites": [],
-        "stance": "not-applicable",
-        "reason": "capabilities.reporting_policy is false"
+        "stance": "applicable"
       }
     ]
   },
-  "subject_digest": "98392c38a882714a2db44c26bf19c3608e15274e8269e7d2453140533b1f21db",
+  "subject_digest": "3243a6e4fdc44dde3d362eba701be53d0790ed9aa047078bf85543dce1c2c27c",
   "steps": [
     {
       "name": "package-check",
@@ -168,8 +167,7 @@
     },
     {
       "name": "bot-secrets",
-      "state": "satisfied-with-limitation",
-      "limitation": "RELEASE_BOT_APP_ID and RELEASE_BOT_APP_PRIVATE_KEY remain repository secrets until master runs the upgraded release workflow; push it, then rk setup --apply removes them"
+      "state": "satisfied"
     },
     {
       "name": "forge-version",
@@ -197,12 +195,11 @@
     },
     {
       "name": "protections-check",
-      "state": "satisfied-with-limitation",
-      "limitation": "bot-secrets: RELEASE_BOT_APP_ID and RELEASE_BOT_APP_PRIVATE_KEY remain repository secrets until master runs the upgraded release workflow; push it, then rk setup --apply removes them"
+      "state": "satisfied"
     },
     {
       "name": "private-vulnerability-reporting",
-      "state": "not-applicable"
+      "state": "satisfied"
     }
   ]
 }

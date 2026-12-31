@@ -2,6 +2,8 @@
 
 [`AGENTS.md`](./AGENTS.md) holds the rules of this repository, for people and for coding agents. [`_docs/specs/`](./_docs/specs/) holds what binds in each domain. Read the specs of the domain that you change.
 
+If you have no push right, open an issue first, and describe the change. To report a vulnerability, follow [`SECURITY.md`](./SECURITY.md), and open no public issue.
+
 ## Setup
 
 Install the [host requirements](./README.md#host-requirements) first. Then run these commands in your clone:
