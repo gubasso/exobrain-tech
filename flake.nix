@@ -151,6 +151,34 @@
           }"
           touch $out
         '';
+        # Each installed completion loads in its shell and completes, and the
+        # man page has no fault that groff names
+        # (`cli-program:completion-and-man-follow-the-commands`).
+        shells =
+          pkgs.runCommand "exobrain-shells"
+            {
+              nativeBuildInputs = [
+                pkgs.bashInteractive
+                pkgs.fish
+                pkgs.groff
+                pkgs.zsh
+              ];
+            }
+            ''
+              share=${self.packages.${system}.default}/share
+              export HOME=$TMPDIR
+              bash --norc -c "source $share/bash-completion/completions/exobrain.bash
+                COMP_WORDS=(exobrain git-save cr); COMP_CWORD=2
+                _exobrain exobrain cr git-save; echo \"\''${COMPREPLY[*]}\"" | grep -x create
+              zsh -f -c "autoload -U compinit; fpath+=($share/zsh/site-functions)
+                compinit -u; autoload +X _exobrain; echo \$_comps[exobrain]" | grep -x _exobrain
+              fish -N -c "source $share/fish/vendor_completions.d/exobrain.fish
+                complete -C 'exobrain git-save cr'" | grep ^create
+              zcat $share/man/man1/exobrain.1.gz > page
+              test -z "$(groff -man -ww -z page 2>&1)"
+              groff -man -Tascii -P-cbou page | grep 'exobrain git-save create'
+              touch $out
+            '';
       };
       formatter.${system} = pkgs.nixfmt-rfc-style;
     };

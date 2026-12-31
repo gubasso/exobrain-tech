@@ -33,11 +33,16 @@ fn main() -> ExitCode {
         commands::skill::name_an_old_host_landing(&cli.command);
     }
     let result = match &cli.command {
+        Commands::Completion(args) => {
+            commands::completion::run(args);
+            Ok(0)
+        }
         Commands::DenyScan(args) => commands::deny_scan::run(args),
         Commands::Doctor(args) => Ok(commands::doctor::run(args)),
         Commands::GitSave(args) => commands::git_save::run(args),
         Commands::HostCheck(args) => commands::host_check::run(args),
         Commands::Hooks(args) => commands::hooks::run(args),
+        Commands::Man => commands::man::run().map(|()| 0),
         Commands::Outdated(args) => commands::outdated::run(args),
         Commands::Skill(args) => commands::skill::run(args),
         Commands::StoreGuard(args) => commands::store_guard::run(args),

@@ -1,5 +1,6 @@
 {
   lib,
+  installShellFiles,
   rustPlatform,
   # The commit of the source and its day, which `--version` prints. The source
   # of a flake has no `.git`, so the build script reads them here.
@@ -32,6 +33,7 @@ rustPlatform.buildRustPackage {
   };
   cargoLock.lockFile = ../Cargo.lock;
   buildAndTestSubdir = "crates/exobrain";
+  nativeBuildInputs = [ installShellFiles ];
   env = {
     EXOBRAIN_BUILD_COMMIT = commit;
     EXOBRAIN_BUILD_DATE = date;
@@ -41,6 +43,16 @@ rustPlatform.buildRustPackage {
   # which the build sandbox does not offer. `just test` runs them, and
   # checks.smoke carries the Nix-side signal.
   doCheck = false;
+
+  # The program prints its own completions and its man page.
+  postInstall = ''
+    for shell in bash zsh fish; do
+      $out/bin/exobrain completion $shell > exobrain.$shell
+    done
+    installShellCompletion exobrain.{bash,zsh,fish}
+    $out/bin/exobrain man > exobrain.1
+    installManPage exobrain.1
+  '';
 
   meta = {
     description = "The exobrain-tech CLI: guards that enforce the rules of the knowledge base";

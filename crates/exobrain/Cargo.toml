@@ -19,6 +19,8 @@ path = "src/main.rs"
 aho-corasick = "1.1.5"
 camino = { version = "1.2.5", features = ["serde1"] }
 clap = { version = "4.6.6", features = ["derive", "wrap_help"] }
+clap_complete = "4.6.12"
+clap_mangen = "0.3.4"
 globset = { version = "0.4.22", default-features = false }
 jiff = "0.2.35"
 kache-fs = "=2.1.1"

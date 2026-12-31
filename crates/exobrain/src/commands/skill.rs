@@ -123,7 +123,9 @@ pub const SKILLS: &[Skill] = &[
 /// each silent command.
 pub fn name_an_old_host_landing(command: &Commands) {
     let silent = match command {
-        Commands::GitSave(_) | Commands::DenyScan(_) => true,
+        Commands::Completion(_) | Commands::DenyScan(_) | Commands::GitSave(_) | Commands::Man => {
+            true
+        }
         Commands::Skill(args) => matches!(
             args.command,
             SkillCommand::Install(_) | SkillCommand::Uninstall(_)

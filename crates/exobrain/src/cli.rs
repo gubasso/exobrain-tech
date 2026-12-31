@@ -1,6 +1,7 @@
 //! Command-line surface: clap derive types only, one module per
 //! subcommand's arguments. No behavior lives here.
 
+pub mod completion;
 pub mod deny_scan;
 pub mod doctor;
 pub mod git_save;
@@ -24,6 +25,8 @@ pub struct Cli {
 /// Every subcommand the binary offers.
 #[derive(Debug, Subcommand)]
 pub enum Commands {
+    /// Print the completion script of a shell.
+    Completion(completion::CompletionArgs),
     /// Scan files for the strings of a deny list.
     ///
     /// Each match prints one line on stdout, and the scan then exits 1. The
@@ -48,6 +51,8 @@ pub enum Commands {
     HostCheck(host_check::HostCheckArgs),
     /// Hold the hook revisions of a project to its exobrain-tech tag.
     Hooks(hooks::HooksArgs),
+    /// Print the man page, which names every command.
+    Man,
     /// Report what is behind, change nothing, and always exit 0 (for `.envrc`).
     ///
     /// Each lock whose nixpkgs pin is over 30 days old prints one line on

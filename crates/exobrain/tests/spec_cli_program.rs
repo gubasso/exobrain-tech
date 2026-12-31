@@ -224,7 +224,6 @@ fn text_of(args: &[&str]) -> String {
 
 /// VERIFIES cli-program:completion-and-man-follow-the-commands
 #[test]
-#[ignore = "proves that each script holds every command; needs completion"]
 fn cli_program_completion_and_man_follow_the_commands_in_each_shell() {
     for (shell, mark) in [
         ("bash", "complete -F"),
@@ -242,7 +241,6 @@ fn cli_program_completion_and_man_follow_the_commands_in_each_shell() {
 
 /// VERIFIES cli-program:completion-and-man-follow-the-commands
 #[test]
-#[ignore = "proves that the page names every command; needs man"]
 fn cli_program_completion_and_man_follow_the_commands_on_the_page() {
     // A hyphen of roff has a backslash.
     let page = text_of(&["man"]).replace("\\-", "-");
