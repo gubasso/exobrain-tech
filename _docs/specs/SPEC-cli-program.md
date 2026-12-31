@@ -43,3 +43,24 @@ A `kind` never changes its meaning. The kinds are these:
 - THEN stderr parses as one object with the kind `BadUsage`, stdout is empty, and the exit code is 2
 
 Verify: `cargo nextest run -E 'test(cli_program_an_error_with_json_is_one_object)'`
+
+### `cli-program:the-version-names-the-commit` — The version names the commit of the build
+
+`exobrain --version` MUST print `exobrain <version> (<commit> <date>)` where the build knows its commit, and `exobrain <version>` where it does not.
+
+`<commit>` is the first 7 digits of the commit, and `<date>` is the day of the commit in UTC, such as `2026-12-30`. So two builds of one commit print the same line. The version is always the second word, because other programs read it there.
+
+The build takes both values from the first of these sources that has them:
+
+1. git, only where the top folder of the repository is the folder of this project. A copy of the source inside another repository never names the commit of that one.
+2. The variables `EXOBRAIN_BUILD_COMMIT` and `EXOBRAIN_BUILD_DATE`, for a build whose source has no `.git`, such as the Nix build.
+
+A changed file that no commit holds does not show in the line. A Nix build of such a tree has no commit, so it prints only the version.
+
+#### Scenario: A distribution builds from an unpacked archive
+
+- GIVEN the source of exobrain in a folder of a packaging repository, with none of the two variables
+- WHEN the build ends and a user runs `exobrain --version`
+- THEN the line holds the version alone, and not the commit of the packaging repository
+
+Verify: `cargo nextest run -E 'test(cli_program_the_version_names_the_commit)'`
