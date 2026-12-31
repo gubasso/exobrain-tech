@@ -20,11 +20,11 @@ The runner is the person or the session that follows this runbook. It opens each
 - The name and the email address that the commits of the new project carry.
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
-- The host tools `git`, `prek`, `curl`, `sdd` 0.20.3 or newer, Universal Ctags, and `exobrain` 4.0.0 or newer. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
+- The host tools `git`, `prek`, `curl`, `sdd` 0.20.3 or newer, Universal Ctags, and `exobrain` 4.2.0 or newer. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
 
   ```sh
   for t in git prek curl sdd exobrain; do command -v "$t" > /dev/null || echo "missing: $t"; done
-  printf '%s\n' 4.0.0 "$(exobrain --version 2> /dev/null | cut -d' ' -f2)" | sort -CV || echo "missing: exobrain 4.0.0 or newer"
+  printf '%s\n' 4.2.0 "$(exobrain --version 2> /dev/null | cut -d' ' -f2)" | sort -CV || echo "missing: exobrain 4.2.0 or newer"
   ctags --version 2> /dev/null | grep -q '^Universal Ctags' || echo "missing: Universal Ctags"
   ```
 
@@ -711,7 +711,7 @@ The runner is the person or the session that follows this runbook. It opens each
     - If the operator changes the code or the design, the build lead changes the plan in step 13, and the stack sheet where it states the choice.
     - If the operator changes the behavior, follow [the return path](./tests-and-the-source-run.md#the-return-path-of-a-wrong-rule). The plan changes after the specs.
 
-24. Open a fresh spec-auditor session to close the parity map. It runs every test of the new repository on the new program, and sets the `State` of each row with passing tests to `proven`. A rule that only a reviewer proves counts only when this command prints its line:
+24. Open a fresh spec-auditor session to close the parity map. It runs every test of the new repository on the new program, and sets the `State` of each row with passing tests to `proven`. A marked test proves no row. A row whose mark can stay after the last slice stays `open` and starts no slice. A rule that only a reviewer proves counts only when this command prints its line:
 
     ```sh
     grep -F '`<rule-id>`:' reviewed-rules.txt
@@ -721,7 +721,7 @@ The runner is the person or the session that follows this runbook. It opens each
     You are the spec auditor of the clean-room migration in <new-project>.ws/. Close the parity map.
     ```
 
-    Expected: `grep -cE '[^\\]\| *open *\|' parity-map.md` prints `0`. If a row stays `open`, the build lead adds a slice for its rule in step 13. Repeat step 14, and continue from step 21.
+    Expected: `grep -cE '[^\\]\| *open *\|' parity-map.md` prints the number of rows whose mark [can stay](./tests-and-the-source-run.md#the-tests-of-a-later-slice), which is `0` in most builds. If another row stays `open`, the build lead adds a slice for its rule in step 13. Repeat step 14, and continue from step 21.
 
 25. Run the similarity audit if the source and the new project share a language. Skip this step for a new language. If the runner is also the spec writer, the operator or a fresh session with no role does this whole step, and hands back only the files of the new project above the threshold. See [Contamination](./contamination.md#the-similarity-audit).
 

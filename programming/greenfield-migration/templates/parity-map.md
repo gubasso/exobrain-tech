@@ -19,7 +19,7 @@ Write a pipe inside a cell as `\|`, also inside backquotes, such as `list \| hea
 - A test ID alone, or `reviewer` alone in a row of a kept feature, means that no way judged the row. After the source run, that is correct only for a row that the operator accepted and that `accepted-limits.md` records. When the rule or the test changes, the auditor takes the way out again.
 - After the last slice, a fresh spec-auditor session runs every test on the new program, and sets `State` to `proven` where the tests of the row pass. Each rule that only a reviewer proves also needs its line in `reviewed-rules.txt`.
 
-The workspace is deleted only when no row is `open`.
+The workspace is deleted only when no row is `open`, except a row whose test keeps its mark for a later release.
 
 | Source feature          | Decision                     | Bundle feature   | Rule ID                | Test        | State            |
 | ----------------------- | ---------------------------- | ---------------- | ---------------------- | ----------- | ---------------- |
