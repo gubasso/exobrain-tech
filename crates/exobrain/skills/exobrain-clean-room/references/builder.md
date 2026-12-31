@@ -27,7 +27,7 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 ## Execution
 
 1. Take the slice that the brief names, and read its rules, the interface contracts that they link, and its tests. The merged rules of `SPEC-program.md` hold for the code of the slice too. Build nothing that the overview names as a non-goal. When the plan disagrees with the specs, follow the specs and report the difference to the build lead.
-2. Remove the mark of unbuilt work from each test of the slice, and change nothing else in a test. Write code until these tests pass. Follow the idioms, the layout, and the tools of the new stack.
+2. Remove the mark of unbuilt work from each test of the slice, and change nothing else in a test. Write code until these tests pass. If the command of the hooks has `--no-tests=pass`, the first slice removes this option. Follow the idioms, the layout, and the tools of the new stack.
 3. Add no behavior that has no rule ID in the specs. The documentation of an outside program gives facts, never a behavior. Implement each behavior in full. Never stub a function, and never skip or mark a test to pass.
 4. Name each item by the specs and the idioms of the new stack.
 5. When a rule or a test looks wrong, or a fact of an outside program is missing, stop and report it to the reviewer, in the words of the specs. Never change it.
