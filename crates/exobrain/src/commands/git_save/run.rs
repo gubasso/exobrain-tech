@@ -7,13 +7,12 @@ use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use serde::Serialize;
 
 use super::config::{Call, Config, Entry, built_in, deciding, home, line_for, quoted};
 use super::create::{Created, create};
-use super::git::{REAL, path};
+use super::git::{path, real_git};
 use super::of_option;
 use super::project::{Project, checkout};
 use super::store::{Store, short};
@@ -33,7 +32,8 @@ pub(super) struct Located {
 /// Ask git which project a call with these options is in. Outside a
 /// repository, there is none.
 pub(super) fn locate(options: &[OsString]) -> Option<Located> {
-    let found = Command::new(REAL.program.as_deref()?)
+    let found = real_git()
+        .ok()?
         .args(options)
         .args(["rev-parse", "--path-format=absolute"])
         .args(["--git-common-dir", "--show-toplevel"])
@@ -75,13 +75,10 @@ pub(super) fn run(args: &RunArgs) -> Result<u8, Failure> {
     if let Some(call) = call {
         save_first(&call)?;
     }
-    let Some(git) = &REAL.program else {
-        let message = "there is no git behind the script on the PATH";
-        return Err(Failure::new(Kind::GitFailed, message));
-    };
-    let error = Command::new(git).args(&args.args).exec();
+    let mut git = real_git()?;
+    let error = git.args(&args.args).exec();
     Err(Failure::new(Kind::GitFailed, "git did not run")
-        .at(&git.display())
+        .at(&git.get_program().display())
         .because(&error))
 }
 

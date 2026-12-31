@@ -16,7 +16,7 @@ use serde::Serialize;
 use sha2::{Digest as _, Sha256};
 
 use super::config::{Config, Entry, home, line_for, quoted, user_file};
-use super::git::{SCRIPT_MARK, is_script, on_path};
+use super::git::{Places, SCRIPT_MARK, is_script, on_path};
 use super::run::locate;
 use crate::cli::git_save::SetupArgs;
 use crate::created::{self, Created};
@@ -27,10 +27,11 @@ use crate::output::{self, json};
 /// uninstall script.
 const UNDONE: u8 = 1;
 
-/// Each text of the script that a release wrote, for the path of its exobrain.
+/// Each text of the script that a release wrote, for the paths of its exobrain
+/// and of its git.
 /// If a change of the text breaks the test that holds its bytes, keep the old
 /// text here as a second entry. An old script then still counts as unedited.
-const TEXTS: [fn(&Path) -> String; 1] = [script_text];
+const TEXTS: [fn(&Path, &Path) -> String; 2] = [script_text, script_text_4_2_0];
 
 /// The name of an edited script in the state folder.
 const EDITED: &str = "edited-git";
@@ -105,7 +106,7 @@ pub(super) fn setup(args: &SetupArgs) -> Result<u8, Failure> {
 }
 
 /// The path of the script.
-fn script_path() -> Result<PathBuf, Failure> {
+pub(super) fn script_path() -> Result<PathBuf, Failure> {
     created::data_folder()
         .map(|folder| folder.join("git-save/bin/git"))
         .map_err(|_| Failure::new(Kind::BadUsage, "no home folder: HOME is not set"))
@@ -194,7 +195,14 @@ fn install(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failu
             .next("install exobrain in a profile, and put the profile first on the PATH"));
     }
     let mut changes = Vec::new();
-    let text = script_text(&program);
+    let git = Places::find(true).git_to_record();
+    if git.is_none() {
+        output::note(
+            "exobrain git-save: the script names no git, because the PATH holds none that stays; \
+            git then fails where the PATH holds only the script",
+        );
+    }
+    let text = script_text(&program, &git.unwrap_or_default());
     let created = Created::plan(
         BTreeMap::from([(script.to_path_buf(), checksum(&text))]),
         Vec::new(),
@@ -403,8 +411,9 @@ fn free_name(script: &Path) -> Result<Option<PathBuf>, Failure> {
         bytes => bytes.map_err(|e| Failure::folder(script, &e))?,
     };
     let is_unedited = std::str::from_utf8(&bytes).is_ok_and(|text| {
-        let program = program_in(text).unwrap_or_default();
-        TEXTS.iter().any(|known| known(&program) == text)
+        let program = path_in(text, "exobrain").unwrap_or_default();
+        let git = path_in(text, "git").unwrap_or_default();
+        TEXTS.iter().any(|known| known(&program, &git) == text)
     });
     if is_unedited {
         return Ok(None);
@@ -435,23 +444,49 @@ fn holds(path: &Path, bytes: &[u8]) -> bool {
     std::fs::read(path).is_ok_and(|found| found == bytes)
 }
 
-/// The path of exobrain that stands in a script.
-fn program_in(script: &str) -> Option<PathBuf> {
-    let (_, rest) = script.split_once("\nexobrain='")?;
-    let (program, _) = rest.split_once("'\nif ")?;
-    Some(PathBuf::from(program.replace(r"'\''", "'")))
+/// The git that a script names.
+pub(super) fn git_in(script: &str) -> Option<PathBuf> {
+    path_in(script, "git").filter(|git| git.is_absolute())
 }
 
-/// The script. It names itself where its exobrain is gone.
-fn script_text(program: &Path) -> String {
-    let program = program.to_string_lossy().replace('\'', r"'\''");
+/// The path in the line `<name>='<path>'` of a script.
+fn path_in(script: &str, name: &str) -> Option<PathBuf> {
+    let (_, rest) = script.split_once(&format!("\n{name}='"))?;
+    let (path, _) = rest.split_once("'\n")?;
+    Some(PathBuf::from(path.replace(r"'\''", "'")))
+}
+
+/// A path inside single quotes of a shell.
+fn in_quotes(path: &Path) -> String {
+    path.to_string_lossy().replace('\'', r"'\''")
+}
+
+/// The script. It holds the path of a git, and names itself to exobrain.
+fn script_text(program: &Path, git: &Path) -> String {
+    let git = format!(
+        "# exobrain reads this path where the PATH holds no other git.\ngit='{}'\n",
+        in_quotes(git)
+    );
+    let name = "    export EXOBRAIN_GIT_SAVE_SCRIPT=\"$0\"\n";
+    script_with(program, &git, name)
+}
+
+/// The script of release 4.2.0.
+fn script_text_4_2_0(program: &Path, _: &Path) -> String {
+    script_with(program, "", "")
+}
+
+/// The script with these lines about git. It says so where its exobrain is
+/// gone.
+fn script_with(program: &Path, git: &str, name: &str) -> String {
+    let program = in_quotes(program);
     format!(
         r#"#!/bin/sh
 {SCRIPT_MARK}
 # It makes a save before a git command that can lose work.
 exobrain='{program}'
-if [ -x "$exobrain" ]; then
-    exec "$exobrain" git-save run -- "$@"
+{git}if [ -x "$exobrain" ]; then
+{name}    exec "$exobrain" git-save run -- "$@"
 fi
 {{
     echo "exobrain git-save: $exobrain is gone, so git did not run"

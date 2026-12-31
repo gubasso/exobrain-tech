@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::git::{fields, git_in, line, path, run};
+use super::git::{REAL, fields, git_in, line, path, run};
 use crate::error::{Failure, Kind};
 
 /// What git says about one checkout.
@@ -55,7 +55,7 @@ pub(super) fn checkout(dir: &Path) -> Result<Checkout, Failure> {
         "--shared-index-path",
     ]))
     .map_err(|e| {
-        if e.message.contains("did not run") {
+        if REAL.program.is_none() || e.message.contains("did not run") {
             return e;
         }
         Failure::new(

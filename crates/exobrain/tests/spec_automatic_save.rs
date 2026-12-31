@@ -4,17 +4,23 @@
 //! `Verify:` filter selects its test. No repository here has a hook or a
 //! setting that starts a command.
 
-#![allow(clippy::unwrap_used, reason = "a test aborts on a broken fixture")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    reason = "a test aborts on a broken fixture"
+)]
 
 mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::fs::Permissions;
-use std::io::Write as _;
+use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 use std::os::unix::fs::{PermissionsExt as _, symlink};
+use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
@@ -645,13 +651,15 @@ fn automatic_save_run_becomes_git_with_no_second_save() {
     assert_eq!(stores.count(), 1, "a save got a save of its own");
 }
 
-/// A git that logs its `PATH`, and then becomes the real one.
+/// A git that logs its `PATH` and the variable of the script, and then becomes the real one.
 #[track_caller]
 fn logging_git(host: &Host, folder: &str) -> PathBuf {
     let log = host.root().join(format!("{folder}.log"));
     let git = support::which("git").unwrap();
     let (at, git) = (log.display(), git.display());
-    let text = format!("#!/bin/sh\necho \"<$PATH>\" >> '{at}'\nexec '{git}' \"$@\"\n");
+    let text = format!(
+        "#!/bin/sh\necho \"<$PATH>$EXOBRAIN_GIT_SAVE_SCRIPT\" >> '{at}'\nexec '{git}' \"$@\"\n"
+    );
     let file = host.root().join(folder).join("git");
     let _ = std::fs::remove_file(&file);
     write_script(&file, &text);
@@ -669,9 +677,9 @@ fn only_the_script(host: &Host) -> PathBuf {
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-#[ignore = "proves that git works where the PATH holds only the script; needs the recorded git"]
 fn automatic_save_run_becomes_git_that_the_setup_recorded() {
     let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
     let log = logging_git(&host, "path");
     let small = only_the_script(&host);
     let new = host.projects().join("new");
@@ -682,7 +690,6 @@ fn automatic_save_run_becomes_git_that_the_setup_recorded() {
     };
     git(&new, &["init", "-q"]);
     assert!(new.join(".git").is_dir());
-    let repo = host.scratch.full_repo("home/Projects/foo");
     let before = read(repo.join("README.md"));
     let status = git(&repo, &["status", "--porcelain"]);
     assert!(stdout_of(&status).contains("README.md"), "{status:?}");
@@ -723,7 +730,6 @@ fn automatic_save_run_becomes_git_that_the_setup_recorded() {
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-#[ignore = "proves that the script works with no script on the PATH; needs the recorded git"]
 fn automatic_save_run_becomes_git_with_nothing_on_the_path() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -732,18 +738,141 @@ fn automatic_save_run_becomes_git_with_nothing_on_the_path() {
     for args in [&["status"][..], &["reset", "--hard"]] {
         expect(0, host.through(&repo, args).env("PATH", &nothing));
     }
-    // An older script on the PATH names no git, so the usual place counts.
+    // An older script that is called names no git, so the usual place counts.
     let old = SCRIPT_4_2_0.replace(
         "@PATH@",
         host.root().join("path/exobrain").to_str().unwrap(),
     );
     write_script(&nothing.join("git"), &old);
-    expect(0, host.through(&repo, &["status"]).env("PATH", &nothing));
+    let mut status = host.command(&nothing.join("git"), &repo, &["status"]);
+    expect(0, status.env("PATH", &nothing));
+}
+
+/// The longest time that a call may take before the test says that it hangs.
+const LIMIT: Duration = Duration::from_secs(20);
+
+/// Run a command to its end, as [`expect`] does. At the time limit, it ends
+/// the whole process group of the command, which is a new one.
+#[track_caller]
+fn expect_in_time(code: i32, command: &mut Command) -> Output {
+    let (mut out, mut err) = (tempfile::tempfile().unwrap(), tempfile::tempfile().unwrap());
+    command
+        .process_group(0)
+        .stdout(out.try_clone().unwrap())
+        .stderr(err.try_clone().unwrap());
+    let mut child = command.spawn().unwrap();
+    let start = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if start.elapsed() > LIMIT {
+            let group = format!("-{}", child.id());
+            let kill = support::which("kill").unwrap();
+            let killed = Command::new(kill).args(["-KILL", "--", &group]).status();
+            child.wait().unwrap();
+            assert!(killed.unwrap().success());
+            panic!("{command:?} hangs");
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    let text = |file: &mut std::fs::File| {
+        let mut bytes = Vec::new();
+        file.seek(SeekFrom::Start(0)).unwrap();
+        file.read_to_end(&mut bytes).unwrap();
+        bytes
+    };
+    let output = Output {
+        status,
+        stdout: text(&mut out),
+        stderr: text(&mut err),
+    };
+    assert_eq!(output.status.code(), Some(code), "{command:?}: {output:?}");
+    output
 }
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-#[ignore = "proves that a git on the PATH comes before the recorded one; needs the recorded git"]
+fn automatic_save_run_becomes_git_in_another_home() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    host.configure(&format!("folders = [{:?}]\n", host.projects()));
+    let (nothing, other) = (host.root().join("nothing"), host.root().join("other"));
+    for folder in [&nothing, &other] {
+        std::fs::create_dir(folder).unwrap();
+    }
+    let call = |args: &[&str]| {
+        let mut call = host.through(&repo, args);
+        call.env("PATH", &nothing)
+            .env("HOME", &other)
+            .env("XDG_DATA_HOME", other.join("data"));
+        expect_in_time(0, &mut call)
+    };
+    assert_eq!(own_lines(&call(&["status"])), Vec::<String>::new());
+    assert_eq!(own_lines(&call(&["reset", "--hard"])).len(), 1);
+    assert_eq!(host.scratch.ids(&repo).len(), 1);
+}
+
+/// A wrapper named `git` that logs its start, and then starts the script by
+/// its full path.
+#[track_caller]
+fn wrapper(host: &Host) -> (PathBuf, PathBuf) {
+    let log = host.root().join("wrapper.log");
+    let (at, script) = (log.display(), host.script());
+    let script = script.display();
+    let text = format!("#!/bin/sh\necho start >> '{at}'\nexec '{script}' \"$@\"\n");
+    let file = host.root().join("wrapper/git");
+    write_script(&file, &text);
+    (file, log)
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+fn automatic_save_run_becomes_git_with_a_wrapper_in_front() {
+    let script = "data/exobrain/git-save/bin";
+    for path in [
+        &["wrapper"][..],
+        &["wrapper", script, "path"],
+        &["wrapper", script],
+    ] {
+        let host = Host::new();
+        let repo = host.scratch.full_repo("home/Projects/foo");
+        let (wrapper, log) = wrapper(&host);
+        let path = host.path(path);
+        for args in [&["status"][..], &["reset", "--hard"]] {
+            let _ = std::fs::remove_file(&log);
+            let mut call = host.command(&wrapper, &repo, args);
+            let out = expect_in_time(0, call.env("PATH", &path));
+            assert_eq!(read(&log), "start\n", "{path:?}, {args:?}");
+            let saves = usize::from(args[0] == "reset");
+            assert_eq!(own_lines(&out).len(), saves, "{path:?}: {out:?}");
+            assert_eq!(host.scratch.ids(&repo).len(), saves, "{path:?}");
+        }
+    }
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+fn automatic_save_run_becomes_git_behind_the_script_that_was_called() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let small = only_the_script(&host);
+    let (_, log) = wrapper(&host);
+    // A link to the script stands in front of a wrapper of the script, which
+    // stands behind the wrapper or not on the PATH at all.
+    for path in [
+        &["small", "wrapper", "data/exobrain/git-save/bin", "path"][..],
+        &["small", "wrapper", "path"],
+    ] {
+        let _ = std::fs::remove_file(&log);
+        let mut status = host.command(&small.join("git"), &repo, &["status"]);
+        expect_in_time(0, status.env("PATH", host.path(path)));
+        assert_eq!(read(&log), "start\n", "{path:?}");
+    }
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
 fn automatic_save_run_becomes_git_of_the_path_first() {
     let host = Host::new();
     // Without a recorded git, this test proves nothing.
@@ -753,16 +882,22 @@ fn automatic_save_run_becomes_git_of_the_path_first() {
     let small = only_the_script(&host);
     let recorded = logging_git(&host, "path");
     let own = logging_git(&host, "own");
-    let path = std::env::join_paths([small, host.root().join("own")]).unwrap();
+    let path = std::env::join_paths([small.clone(), host.root().join("own")]).unwrap();
     for args in [&["status"][..], &["reset", "--hard"]] {
-        expect(0, host.through(&repo, args).env("PATH", &path));
+        expect(
+            0,
+            host.command(&small.join("git"), &repo, args)
+                .env("PATH", &path),
+        );
     }
+    // A direct call with no script on the PATH does the same.
+    let own_folder = host.root().join("own");
+    expect(0, host.git_save(&repo, &["list"]).env("PATH", own_folder));
     assert!(own.exists() && !recorded.exists());
 }
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-#[ignore = "proves that no git ends in an error and in no loop; needs the recorded git"]
 fn automatic_save_run_becomes_git_or_names_each_place() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -793,7 +928,6 @@ fn automatic_save_run_becomes_git_or_names_each_place() {
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-#[ignore = "proves that no program of a project starts in place of git; needs the check for a git"]
 fn automatic_save_run_becomes_git_and_never_a_file_of_the_project() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
@@ -1478,7 +1612,6 @@ fn automatic_save_setup_switches_it_on_with_no_path_of_the_nix_store() {
 
 /// VERIFIES automatic-save:setup-switches-it-on
 #[test]
-#[ignore = "proves that the script names no git of the Nix store; needs the recorded git"]
 fn automatic_save_setup_switches_it_on_with_no_git_of_the_nix_store() {
     let host = Host::bare();
     let store = host.root().join("store/0-git/bin");
@@ -1504,12 +1637,48 @@ fn automatic_save_setup_switches_it_on_with_no_git_of_the_nix_store() {
     assert!(script.contains(git.to_str().unwrap()), "{script}");
     assert_eq!(said, Vec::<String>::new());
 
+    // A later `setup` that finds no git keeps the one that it knows.
+    let (said, again) = setup(&["store/0-git/bin", "only"]);
+    assert!(again.contains(git.to_str().unwrap()), "{again}");
+    assert_eq!(said, Vec::<String>::new());
+
+    std::fs::remove_file(host.script()).unwrap();
     let (said, script) = setup(&["store/0-git/bin", "only"]);
     assert!(!script.contains(git.to_str().unwrap()), "{script}");
     assert_eq!(said.len(), 1, "{said:?}");
     // A git behind the script still works.
     let repo = host.scratch.full_repo("home/Projects/foo");
     host.git(0, &repo, &["status"]);
+}
+
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
+fn automatic_save_setup_switches_it_on_and_records_no_wrapper() {
+    let host = Host::new();
+    let first = read(host.script());
+    let git = host.root().join("path/git");
+    assert!(first.contains(git.to_str().unwrap()), "{first}");
+    wrapper(&host);
+    // The PATH of `setup` still needs the same exobrain.
+    let exobrain = host.root().join("only/exobrain");
+    std::fs::create_dir(exobrain.parent().unwrap()).unwrap();
+    symlink(host.root().join("path/exobrain"), &exobrain).unwrap();
+    let script = "data/exobrain/git-save/bin";
+    let folder = host.projects();
+    let args = ["setup", "--folder", folder.to_str().unwrap(), "--yes"];
+    for path in [
+        &["wrapper", script, "path"][..],
+        &["wrapper", script, "only"],
+        &["wrapper", "path"],
+    ] {
+        let mut setup = host.git_save(&host.root(), &args);
+        expect_in_time(0, setup.env("PATH", host.path(path)));
+        let now = read(host.script());
+        assert!(
+            now.contains(&format!("\ngit='{}'\n", git.display())),
+            "{path:?}: {now}"
+        );
+    }
 }
 
 /// VERIFIES automatic-save:remove-takes-back-only-its-own
@@ -1574,6 +1743,7 @@ exobrain='@PATH@'
 # exobrain reads this path where the PATH holds no other git.
 git='@GIT@'
 if [ -x "$exobrain" ]; then
+    export EXOBRAIN_GIT_SAVE_SCRIPT="$0"
     exec "$exobrain" git-save run -- "$@"
 fi
 {
@@ -1602,7 +1772,6 @@ exit 127
 
 /// VERIFIES automatic-save:an-edited-script-moves
 #[test]
-#[ignore = "proves that an old script goes with no copy; needs the new text of the script"]
 fn automatic_save_an_edited_script_moves_and_an_old_one_does_not() {
     let host = Host::bare();
     let folder = host.projects();
