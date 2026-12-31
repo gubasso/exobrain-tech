@@ -159,9 +159,19 @@ impl Failure {
     #[must_use]
     pub fn usage(error: &clap::Error) -> Self {
         let text = error.render().to_string();
-        let message = text.lines().next().unwrap_or_default();
+        let mut lines = text.lines();
+        let message = lines.next().unwrap_or_default();
         let message = message.strip_prefix("error: ").unwrap_or(message);
-        Self::new(Kind::BadUsage, message).next("`--help` shows each option of the command")
+        // The detail is indented below the first line, before an empty line.
+        let detail: Vec<&str> = lines
+            .map_while(|line| line.strip_prefix("  "))
+            .map(str::trim)
+            .collect();
+        Self {
+            why: (!detail.is_empty()).then(|| detail.join(", ")),
+            ..Self::new(Kind::BadUsage, message.trim_end_matches(':'))
+                .next("`--help` shows each option of the command")
+        }
     }
 
     pub(crate) fn next(mut self, step: impl Into<String>) -> Self {

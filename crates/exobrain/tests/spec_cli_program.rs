@@ -79,8 +79,22 @@ fn cli_program_an_error_with_json_is_one_object_for_a_refused_call() {
         let message = object["message"].as_str().unwrap();
         assert!(message.contains("--no-such-option"), "{args:?}: {message}");
     }
-    let object = error_of(&exobrain(&["doctor", "nope", "--json"]));
-    assert_eq!(object["kind"], "BadUsage", "{object}");
+    for (args, message, why) in [
+        (
+            &["git-save", "view", "--json"][..],
+            "the following required arguments were not provided",
+            "<ID>",
+        ),
+        (
+            &["doctor", "nope", "--json"],
+            "invalid value 'nope' for '[CATEGORY]'",
+            "[possible values: tools, sources, skills]",
+        ),
+    ] {
+        let object = error_of(&exobrain(args));
+        assert_eq!(object["message"], message, "{object}");
+        assert_eq!(object["why"], why, "{object}");
+    }
 }
 
 /// VERIFIES cli-program:an-error-with-json-is-one-object
