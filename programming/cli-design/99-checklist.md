@@ -149,7 +149,7 @@ The skill, its distribution, and the evals over it are checked in [agent-integra
 - [ ] Snapshot updates require explicit review; never auto-updated in CI.
 - [ ] Architectural boundary rules enforced via grep-based lints (domain must not import adapters).
 - [ ] TDD-for-agents workflow documented in CLAUDE.md / AGENTS.md: write tests first, agent implements, human reviews.
-- [ ] Eval harness exists for agent-consumed CLI skills (10+ samples per prompt, tracked over time).
+- [ ] Where an agent skill does harm when it fails and daily use does not show it, an eval harness exists (10+ samples per prompt, tracked over time).
 
 → Detail: [Regression safeguards](09-testing-and-quality/regression-safeguards.md) → Tooling: [Code quality tools](09-testing-and-quality/code-quality-tools.md)
 

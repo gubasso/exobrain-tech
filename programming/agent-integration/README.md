@@ -31,7 +31,7 @@ Read the chapters in the order of the table below. The model comes first. Then c
 | [Agent-assisted infrastructure operations](./infrastructure-operations.md)                      | What an agent does in maintenance, one company and one task per session, scoped identities per operation, and why a plan is evidence but not approval           |
 | [Skills](./skills.md)                                                                           | The portable package, the frontmatter contract, the description as the trigger surface, the body, scripts against references, validation loops                  |
 | [Skill distribution](./skill-distribution.md)                                                   | The two scopes, one source for many runtimes, and what an installer owes a home                                                                                 |
-| [Evaluations](./evaluations.md)                                                                 | Why an eval is a separate signal from a test, the four suites, the rate and its floor, and the tests an agent writes badly                                      |
+| [Evaluations](./evaluations.md)                                                                 | When a project needs an eval at all, why it is a separate signal from a test, the four suites, the rate and its floor, and the tests an agent writes badly      |
 | [Documentation and discovery](./documentation-and-discovery.md)                                 | Project artifacts against tool references, the three-step route to a corpus, and version matching by construction                                               |
 | [Tool acquisition](./tool-acquisition.md)                                                       | The manager axis against the venue axis, the pin each manager records, the freshness loop, and what a tool owes a project that depends on it                    |
 | [The target model](./target-model.md)                                                           | The domains of a target configuration, the representations a value passes through, one precedence, and availability per capability                              |
@@ -64,7 +64,7 @@ A project that does nothing else does these.
 - Make every output a turn in the conversation. A silent success and a bare failure are both dead ends.
 - Put the workflow in a skill and the conventions in the instruction file, and let each point at the other rather than copying it.
 - State the [authorization boundary](./authorization-boundary.md). An agent takes an action only where the request names it, and a request to change code authorizes the file changes alone.
-- Check the agent's use of the tool, not only the tool. One prompt, ten samples, and a rate you watch over time.
+- Read each skill, use it, and correct it from daily use. [Evaluations](./evaluations.md) names the one case that needs a suite.
 - Let the project pin the tool through the manager it already runs, and ship the loop that moves that pin, so no consumer sits at a release nobody moves.
 
 ## What this shelf is not

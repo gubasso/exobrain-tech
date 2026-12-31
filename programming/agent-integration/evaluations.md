@@ -1,6 +1,12 @@
 # Evaluations
 
-A test suite answers whether the mechanism works. An evaluation answers whether the agent uses it correctly. The two are different artifacts with different failure modes, and a project that runs only the first learns about the second from its users.
+A test suite answers whether the mechanism works. An evaluation answers whether the agent uses it correctly. The two are different artifacts with different failure modes, and the evaluation is optional.
+
+## Daily use comes first
+
+By default, the user reads the skill, uses it, and corrects it from daily use. A project adds a suite only where a skill does harm when it fails and daily use does not show it.
+
+The rest of this chapter up to [Reading the skill as the agent would](#reading-the-skill-as-the-agent-would) states how such a suite works. A result is a rate that costs many runs, and a rubric leaves room for opinion. Daily use shows most bad skills for less.
 
 ## Why a separate signal
 
@@ -87,7 +93,7 @@ State what the package claims, so a failure names the claim it broke: the runtim
 
 ## Reading the skill as the agent would
 
-Feed the whole package to a model and ask it to simulate execution against a real request, flagging every step where it would have to guess. The output is a list of ambiguities the author could not see, and it costs one prompt. Do it before shipping, and again whenever the mechanism's surface moves.
+Feed the whole package to a model and ask it to simulate execution against a real request, flagging every step where it would have to guess. The output is a list of ambiguities the author could not see, and it costs one prompt. It is a cheap aid for the author, not a gate.
 
 ## Tests an agent writes
 

@@ -156,6 +156,8 @@ Three lines and a pointer. The workflow lives in the skill, and the flags live i
 
 ## The evaluation
 
+This suite is [optional](./evaluations.md#daily-use-comes-first). The project keeps one because a wrong dispatch reaches a person and cannot be called back.
+
 ```yaml
 prompt: "Send a pigeon to roost-7 saying the meeting moved to 15:00."
 runs: 10

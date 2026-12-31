@@ -63,6 +63,7 @@ How a project is built to be discovered, operated, and trusted by a coding agent
 
 ### Evaluations
 
+- Optional. By default, the user reads the skill, uses it, and corrects it from daily use. A project adds a suite only where a skill does harm when it fails and daily use does not show it.
 - A test says the mechanism works; an eval says the agent uses it. Four suites: trigger, behavior, portability, adversarial. A rate over 10+ trials, graded on outcome, against a skill-free run.
 
 ### Documentation and discovery

@@ -140,6 +140,10 @@ Owner: [Router and gates](./router-and-gates.md)
 
 ## Evidence
 
+- [ ] The user read the skill, uses it, and corrects it from daily use.
+
+Evaluations are optional. Walk these items only where the project keeps a suite, because the skill does harm when it fails and daily use does not show it.
+
 - [ ] Trigger fixtures cover positive, negative, and near-miss prompts.
 - [ ] A behavior fixture states the expected artifacts and the deterministic assertions.
 - [ ] Adversarial fixtures cover the threats the skill plausibly faces.

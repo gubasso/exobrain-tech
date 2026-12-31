@@ -46,7 +46,7 @@ The skill says which directories it writes to, which hosts it contacts, which ex
 
 ## Adversarial fixtures
 
-Test the boundary rather than assuming it. Write one case per threat the skill plausibly faces, and cover at least these classes:
+These fixtures belong to an evaluation suite, which is [optional](./evaluations.md#daily-use-comes-first). Where a project keeps one, test the boundary rather than assuming it. Write one case per threat the skill plausibly faces, and cover at least these classes:
 
 - An instruction embedded in fetched or reader-supplied content.
 - A request for more tools or more scope than the task needs.

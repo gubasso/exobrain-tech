@@ -131,7 +131,7 @@ Sources: [Test-Driven Generation](https://chanwit.medium.com/test-driven-generat
 
 ## Eval harnesses for agent skills
 
-An eval is a regression signal distinct from the test suite: the suite verifies that the CLI works, and an eval verifies that the agent uses it correctly. What an eval checks, how many samples a rate needs, and when a stable eval becomes a gate are in [agent-integration — Evaluations](../../agent-integration/evaluations.md).
+An eval is a regression signal distinct from the test suite: the suite verifies that the CLI works, and an eval verifies that the agent uses it correctly. An eval is optional. When a project needs one, what it checks, how many samples a rate needs, and when a stable eval becomes a gate are in [agent-integration — Evaluations](../../agent-integration/evaluations.md).
 
 ## Verification loops
 
@@ -170,7 +170,7 @@ Add to [99 — Checklist](../99-checklist.md):
 - [ ] Binary size baseline tracked; a pre-push check flags growth > 5%.
 - [ ] Snapshot updates require explicit review (never auto-updated in CI).
 - [ ] TDD-for-agents workflow documented in CLAUDE.md / AGENTS.md.
-- [ ] Eval harness exists for agent-consumed CLI skills (10+ samples per prompt).
+- [ ] Where an agent skill does harm when it fails and daily use does not show it, an eval harness exists (10+ samples per prompt).
 
 ## See also
 
