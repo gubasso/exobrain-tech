@@ -20,11 +20,11 @@ The runner is the person or the session that follows this runbook. It opens each
 - The name and the email address that the commits of the new project carry.
 - A new name for the new project, which no name-bearing item of the source uses.
 - A tech stack for the new project that exobrain-tech documents under `languages/` and `programming/project-bootstrap/`.
-- The host tools `git`, `prek`, `curl`, `sdd` 0.20.3 or newer, Universal Ctags, and `exobrain` 4.2.0 or newer. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
+- The host tools `git`, `prek`, `curl`, `sdd` 0.20.3 or newer, Universal Ctags, and `exobrain` 4.3.0 or newer. Exuberant Ctags has the same command name, `ctags`, and it does not serve. This check prints nothing:
 
   ```sh
   for t in git prek curl sdd exobrain; do command -v "$t" > /dev/null || echo "missing: $t"; done
-  printf '%s\n' 4.2.0 "$(exobrain --version 2> /dev/null | cut -d' ' -f2)" | sort -CV || echo "missing: exobrain 4.2.0 or newer"
+  printf '%s\n' 4.3.0 "$(exobrain --version 2> /dev/null | cut -d' ' -f2)" | sort -CV || echo "missing: exobrain 4.3.0 or newer"
   ctags --version 2> /dev/null | grep -q '^Universal Ctags' || echo "missing: Universal Ctags"
   ```
 
