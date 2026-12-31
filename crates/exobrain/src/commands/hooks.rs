@@ -1105,6 +1105,8 @@ pub(crate) fn project_lines(
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
+
     use super::{github_slug, parse, set_names};
 
     const CONFIG: &str = concat!(
@@ -1163,5 +1165,91 @@ mod tests {
             Some("o/n")
         );
         assert_eq!(github_slug("https://gitlab.com/o/n"), None);
+    }
+
+    /// A plain value of one line, in each form of quotes.
+    fn value() -> impl Strategy<Value = (String, String)> {
+        (
+            "[a-z][a-z0-9./-]{0,10}",
+            prop::sample::select(vec!["", "'", "\""]),
+        )
+            .prop_map(|(text, quote)| (format!("{quote}{text}{quote}"), text))
+    }
+
+    /// A line of a config, some of them broken.
+    fn line() -> impl Strategy<Value = String> {
+        let part = prop::sample::select(vec![
+            "- ",
+            "-",
+            "repo: ",
+            "rev: ",
+            "hooks:",
+            "id: ",
+            "args: ",
+            "[",
+            "]",
+            ",",
+            "'",
+            "\"",
+            "\\",
+            "#",
+            " #",
+            "a",
+            "é",
+            "\t",
+            "\u{a0}",
+            ":",
+            "# BEGIN release-kit",
+            "# END release-kit",
+        ]);
+        (" {0,6}", prop::collection::vec(part, 0..5))
+            .prop_map(|(indent, parts)| indent + &parts.concat())
+    }
+
+    proptest! {
+        #[test]
+        fn no_text_makes_the_parse_panic(
+            text in "(?s).*",
+            lines in prop::collection::vec(line(), 0..8),
+        ) {
+            let _ = parse(&text);
+            let _ = parse(&format!("repos:\n{}\n", lines.join("\n")));
+        }
+
+        #[test]
+        fn a_new_revision_changes_nothing_else(
+            entries in prop::collection::vec((value(), value(), value(), value()), 1..4),
+            indent in 0_usize..4,
+            comment in prop::sample::select(vec!["", "  # frozen: é"]),
+            end in prop::sample::select(vec!["\n", "\r\n"]),
+        ) {
+            let pad = " ".repeat(indent);
+            let mut text = format!("repos:{end}");
+            for ((repo, _), (rev, _), (id, _), (arg, _)) in &entries {
+                for line in [
+                    format!("- repo: https://{}", repo.trim_matches(['\'', '"'])),
+                    format!("  rev: {rev}{comment}"),
+                    "  hooks:".to_owned(),
+                    format!("    - id: {id}"),
+                    format!("      args: [{arg}, --all]"),
+                ] {
+                    text.extend([pad.as_str(), &line, end]);
+                }
+            }
+            let mut config = parse(&text).unwrap();
+            prop_assert_eq!(config.entries.len(), entries.len());
+            for (read, ((_, repo), (_, rev), (_, id), (_, arg))) in config.entries.iter().zip(&entries) {
+                prop_assert_eq!(&read.repo.text, &format!("https://{repo}"));
+                prop_assert_eq!(&read.rev.as_ref().unwrap().text, rev);
+                prop_assert_eq!(&read.hooks[0].id, id);
+                prop_assert_eq!(&read.hooks[0].args, &[arg.clone(), "--all".to_owned()]);
+            }
+            // The last one, so the span of no other value moves.
+            let last = config.entries.last_mut().unwrap().rev.as_mut().unwrap();
+            text.replace_range(last.span.clone(), "v9");
+            last.span.end = last.span.start + 2;
+            last.text = "v9".to_owned();
+            prop_assert_eq!(parse(&text).unwrap(), config);
+        }
     }
 }

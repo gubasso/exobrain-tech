@@ -287,8 +287,11 @@ pub fn requirement(text: &str) -> Result<Requirement, String> {
 mod tests {
     #![allow(clippy::unwrap_used, reason = "a test aborts on a broken fixture")]
 
-    use super::{Requirement, parse, requirement};
     use std::path::Path;
+
+    use proptest::prelude::*;
+
+    use super::{OPERATORS, Requirement, parse, quoted, requirement};
 
     fn problems(text: &str) -> Vec<String> {
         parse(Path::new("host-requirements.toml"), text).unwrap_err()
@@ -336,5 +339,62 @@ mod tests {
         let got = problems("schema = 1\nscope = \"global\"\n");
         assert!(got[0].contains("scope"), "{got:?}");
         assert!(problems("[tools.git]\n")[0].contains("schema"));
+    }
+
+    /// A comparator with an operator, and the version that it names.
+    fn comparator() -> impl Strategy<Value = (String, semver::Version)> {
+        let number = 0_u64..1_000;
+        (
+            prop::sample::select(OPERATORS.to_vec()),
+            number.clone(),
+            number.clone(),
+            number,
+        )
+            .prop_map(|(operator, major, minor, patch)| {
+                let version = semver::Version::new(major, minor, patch);
+                (format!("{operator}{version}"), version)
+            })
+    }
+
+    proptest! {
+        #[test]
+        fn each_problem_of_any_file_is_one_line(
+            text in "(?s).*",
+            name in ".{0,6}",
+            value in ".{0,6}",
+        ) {
+            let (key, value) = (quoted(&name), quoted(&value));
+            let tool = format!("schema = 1\n[tools.{key}]\nversion = {value}\n{key} = {value}\n");
+            for text in [&text, &tool, &format!("{tool}{text}")] {
+                let problems = parse(Path::new("h.toml"), text).err().unwrap_or_default();
+                for problem in problems {
+                    prop_assert!(!problem.contains(char::is_control), "{problem:?}");
+                }
+            }
+        }
+
+        #[test]
+        fn a_requirement_matches_the_version_that_it_names(
+            (text, version) in comparator(),
+            spaces in " {0,2}",
+        ) {
+            let read = requirement(&format!("{spaces}{text}{spaces}")).unwrap();
+            let Requirement::Matches { req, .. } = read else {
+                return Err(TestCaseError::fail("no requirement"));
+            };
+            let excludes = text.starts_with(['>', '<']) && !text.contains('=');
+            prop_assert_eq!(req.matches(&version), !excludes);
+        }
+
+        #[test]
+        fn a_comparator_with_no_operator_fails(
+            all in prop::collection::vec(comparator(), 0..3),
+            bare in "[0-9]{1,3}(\\.[0-9*x]{1,3}){0,2}",
+            at in any::<prop::sample::Index>(),
+        ) {
+            let mut all: Vec<String> = all.into_iter().map(|(text, _)| text).collect();
+            all.insert(at.index(all.len() + 1), bare);
+            prop_assert!(requirement(&all.join(", ")).unwrap_err().contains("no operator"));
+        }
     }
 }

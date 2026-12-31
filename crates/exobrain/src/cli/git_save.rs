@@ -439,3 +439,29 @@ pub struct PathArgs {
     #[command(flatten)]
     pub source: SourceArgs,
 }
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::Age;
+
+    proptest! {
+        #[test]
+        fn an_age_is_its_number_times_its_unit(
+            number in any::<u32>(),
+            (unit, days) in prop::sample::select(vec![("d", 1), ("w", 7)]),
+        ) {
+            let text = format!("{number}{unit}");
+            let age: Age = text.parse().unwrap();
+            prop_assert_eq!(age.seconds, i64::from(number) * days * 86_400);
+            prop_assert_eq!(age.text, text);
+        }
+
+        #[test]
+        fn no_text_makes_the_age_panic(text in ".*", end in "[0-9]{0,12}[dw]{0,2}") {
+            let _ = text.parse::<Age>();
+            let _ = (text + &end).parse::<Age>();
+        }
+    }
+}

@@ -524,3 +524,72 @@ pub fn run(args: &DenyScanArgs) -> Result<u8, Error> {
     }
     Ok(if found == 0 { 0 } else { FOUND })
 }
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::DenyList;
+
+    /// A text of a few characters, some with an unusual lowercase form.
+    fn text() -> impl Strategy<Value = String> {
+        let special = prop::sample::select(vec!['a', 'B', '_', ' ', '1', 'É', 'Σ', 'ς', 'İ', 'ß']);
+        prop_oneof![
+            prop::collection::vec(special, 1..6).prop_map(String::from_iter),
+            ".{1,8}",
+        ]
+    }
+
+    /// A text that a list can hold as an entry with no prefix.
+    fn entry() -> impl Strategy<Value = String> {
+        text()
+            .prop_map(|text| text.trim().to_owned())
+            .prop_filter("a plain entry", |text| {
+                !text.is_empty() && !text.starts_with('#') && !text.contains(':')
+            })
+    }
+
+    fn hits(list: &str, line: &str) -> Vec<String> {
+        let list = DenyList::parse(list).unwrap();
+        list.hits(line).map(|entry| entry.text.clone()).collect()
+    }
+
+    proptest! {
+        #[test]
+        fn no_list_and_no_line_makes_a_scan_panic(list in "(?s).*", rest in text(), line in ".*") {
+            for list in [&list, &rest, &format!("word:{rest}\nallow:{rest}\n{rest}")] {
+                if let Ok(list) = DenyList::parse(list) {
+                    let _ = list.hits(&line).count();
+                    let _ = list.hits(&format!("{line}{rest}{line}")).count();
+                }
+            }
+        }
+
+        #[test]
+        fn an_entry_is_found_in_each_line_that_holds_it(
+            entry in entry(),
+            before in text(),
+            after in text(),
+        ) {
+            let list = format!("# comment\n\n  {entry}  \n");
+            for line in [format!("{before}{entry}{after}"), entry.to_lowercase()] {
+                prop_assert_eq!(hits(&list, &line), [entry.clone()], "{:?}", line);
+            }
+        }
+
+        #[test]
+        fn a_whole_word_needs_a_boundary_and_an_exception_wins(entry in "[a-z]{1,6}") {
+            let word = format!("word:{entry}");
+            let both = format!("{entry}\nallow:{entry}_x");
+            for (list, line, found) in [
+                (&word, format!("x-{entry}_x"), Some(&word)),
+                (&word, format!("{entry}x"), None),
+                (&both, format!("{entry}_x"), None),
+                (&both, format!("{entry}_x {entry}"), Some(&entry)),
+            ] {
+                let found: Vec<String> = found.cloned().into_iter().collect();
+                prop_assert_eq!(hits(list, &line), found, "{:?} in {:?}", list, line);
+            }
+        }
+    }
+}

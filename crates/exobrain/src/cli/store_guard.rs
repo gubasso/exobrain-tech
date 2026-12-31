@@ -43,6 +43,8 @@ pub fn parse_size(text: &str) -> Result<u64, String> {
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
+
     use super::parse_size;
 
     #[test]
@@ -53,5 +55,25 @@ mod tests {
         assert_eq!(parse_size("2k"), Ok(2_000));
         assert!(parse_size("M").is_err());
         assert!(parse_size("ten").is_err());
+    }
+
+    proptest! {
+        #[test]
+        fn a_size_is_its_number_times_its_unit(
+            number in prop_oneof![0..1_000_000_u64, any::<u64>()],
+            (unit, factor) in prop::sample::select(vec![
+                ("", 1), ("k", 1_000), ("K", 1_000), ("M", 1_000_000), ("g", 1_000_000_000),
+            ]),
+            byte in prop::sample::select(vec!["", "B", "b"]),
+        ) {
+            let read = parse_size(&format!(" {number}{unit}{byte} ")).ok();
+            prop_assert_eq!(read, number.checked_mul(factor));
+        }
+
+        #[test]
+        fn no_text_makes_the_size_panic(text in ".*", end in "[0-9]{0,3}[kKmMgGbB]{0,3}") {
+            let _ = parse_size(&text);
+            let _ = parse_size(&(text + &end));
+        }
     }
 }
