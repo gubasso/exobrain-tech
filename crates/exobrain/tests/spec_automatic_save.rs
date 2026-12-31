@@ -1135,8 +1135,8 @@ fn automatic_save_setup_switches_it_on_beside_a_user_file() {
         assert!(host.file().is_symlink());
         assert!(host.script().is_file(), "{content}");
         let object: Value = serde_json::from_slice(&out.stdout).unwrap();
-        let documented = ["schema_version", "dry_run", "on", "changed", "lines"];
-        assert_eq!(keys(&object), documented.into());
+        assert_eq!(keys(&object), SETUP_KEYS.into());
+        assert_eq!(items(&object["kept"]).len(), 0, "{object}");
         assert_eq!(object["on"], code == 0, "{object}");
         let changed = items(&object["changed"]);
         let script = host.script();
@@ -1150,6 +1150,48 @@ fn automatic_save_setup_switches_it_on_beside_a_user_file() {
             let named = lines.iter().any(|line| text(line).contains("~/Projects/"));
             assert!(named, "{object}");
         }
+    }
+}
+
+/// The keys of the object that `setup --json` prints.
+const SETUP_KEYS: [&str; 6] = [
+    "schema_version",
+    "dry_run",
+    "on",
+    "changed",
+    "lines",
+    "kept",
+];
+
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
+fn automatic_save_setup_switches_it_on_and_names_what_it_kept() {
+    let host = Host::new();
+    let folder = host.projects();
+    let on = ["--folder", folder.to_str().unwrap(), "--yes"];
+    let [script, _] = host.of_the_uninstall();
+    write(&script, "mine\n");
+    let broken = "folder = []\n";
+    for (code, args, path, reason) in [
+        (1, &on[..], script, "edited"),
+        (0, &["--remove", "--yes"], host.file(), "git-save.toml:1"),
+    ] {
+        if code == 0 {
+            host.configure(broken);
+        }
+        // The text names the file on stderr, and the object holds it alone.
+        let error = stderr_of(&host.setup(code, args));
+        assert!(error.contains(path.to_str().unwrap()), "{error}");
+        assert!(error.contains(reason), "{error}");
+        let out = host.setup(code, &[args, &["--json"]].concat());
+        assert_eq!(stderr_of(&out), "");
+        let object: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(keys(&object), SETUP_KEYS.into());
+        let [kept] = items(&object["kept"]) else {
+            panic!("{object}");
+        };
+        assert_eq!(kept["path"], path.to_str().unwrap());
+        assert!(text(&kept["reason"]).contains(reason), "{object}");
     }
 }
 

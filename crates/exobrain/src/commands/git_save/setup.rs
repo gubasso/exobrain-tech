@@ -48,6 +48,17 @@ struct Object<'a> {
     on: bool,
     changed: Vec<Changed<'a>>,
     lines: &'a [String],
+    kept: &'a [Kept],
+}
+
+/// A file that the user must look at, and that stays as it is.
+#[derive(Serialize)]
+struct Kept {
+    path: PathBuf,
+    reason: String,
+    /// The same for a person.
+    #[serde(skip)]
+    note: String,
 }
 
 #[derive(Serialize)]
@@ -84,13 +95,9 @@ pub(super) fn setup(args: &SetupArgs) -> Result<u8, Failure> {
     match config {
         // A fault in the user file does not keep the script in its place.
         Err(failure) if args.remove && !args.local => {
-            let code = remove(args, &script, &Config::empty()?)?;
-            output::note(&format!(
-                "exobrain git-save: the user file stays, and its lines cannot be named: {failure}"
-            ));
-            Ok(code)
+            remove(args, &script, &Config::empty()?, Some(&failure))
         }
-        config if args.remove => remove(args, &script, &config?),
+        config if args.remove => remove(args, &script, &config?, None),
         config => install(args, &script, &config?),
     }
 }
@@ -197,19 +204,28 @@ fn install(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failu
         export PATH=\"{}:$PATH\"",
         in_double_quotes(&bin)
     );
-    report(args, on, &changes, Some(&created), &lines, &after);
-    if let Some(path) = created.kept() {
-        output::note(&format!(
-            "exobrain git-save: {} is edited and stays; to take the current one, move it away \
-            and run the command again",
+    let kept = created.kept().map(|path| Kept {
+        path: path.to_path_buf(),
+        reason: "it is edited".to_owned(),
+        note: format!(
+            "{} is edited and stays; to take the current one, move it away and run the command \
+            again",
             path.display()
-        ));
-    }
-    let done = on && created.kept().is_none();
+        ),
+    });
+    let kept: Vec<Kept> = kept.into_iter().collect();
+    let done = on && kept.is_empty();
+    report(args, on, &changes, Some(&created), &lines, &kept, &after);
     Ok(if done { 0 } else { UNDONE })
 }
 
-fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failure> {
+/// `fault` is the error of a user file that no configuration comes from.
+fn remove(
+    args: &SetupArgs,
+    script: &Path,
+    config: &Config,
+    fault: Option<&Failure>,
+) -> Result<u8, Failure> {
     let own = if args.local {
         Some(wanted(args)?)
     } else {
@@ -287,7 +303,18 @@ fn remove(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failur
     if !others {
         after.push_str("take the line for the PATH out of the profile of your shell\n");
     }
-    report(args, on, &changes, created.as_ref(), &lines, &after);
+    let kept = fault.filter(|_| !unchanged).map(|fault| Kept {
+        path: file,
+        reason: [&fault.place, &fault.why]
+            .into_iter()
+            .flatten()
+            .fold(fault.message.clone(), |reason, part| {
+                format!("{reason}: {part}")
+            }),
+        note: format!("the user file stays, and its lines cannot be named: {fault}"),
+    });
+    let kept: Vec<Kept> = kept.into_iter().collect();
+    report(args, on, &changes, created.as_ref(), &lines, &kept, &after);
     Ok(0)
 }
 
@@ -520,6 +547,7 @@ fn report(
     changes: &[Change],
     created: Option<&Created>,
     lines: &[String],
+    kept: &[Kept],
     after: &str,
 ) {
     let lists: Vec<&Path> = created
@@ -545,6 +573,7 @@ fn report(
             on,
             changed: made.collect(),
             lines,
+            kept,
         }));
         return;
     }
@@ -564,4 +593,7 @@ fn report(
         text.push_str("nothing to change\n");
     }
     output::result(&(text + after));
+    for Kept { note, .. } in kept {
+        output::note(&format!("exobrain git-save: {note}"));
+    }
 }
