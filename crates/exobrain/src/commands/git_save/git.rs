@@ -50,10 +50,7 @@ pub(super) struct Places {
 impl Places {
     /// The places of this call, or of `setup`, which no script calls.
     pub(super) fn find(is_setup: bool) -> Self {
-        let path = std::env::var_os("PATH").unwrap_or_default();
-        let on_path: Vec<PathBuf> = std::env::split_paths(&path)
-            .filter_map(|folder| std::path::absolute(folder.join("git")).ok())
-            .collect();
+        let on_path = each_on_path("git");
         let called = std::env::var_os(CALLED)
             .filter(|_| !is_setup)
             .and_then(|script| std::path::absolute(script).ok())
@@ -172,12 +169,19 @@ pub(super) fn real_git() -> Result<Command, Failure> {
     Ok(git)
 }
 
+/// The full path of `name` in each folder of the `PATH`. An empty entry means
+/// the current folder, where a project can hold a program, so it is left out.
+fn each_on_path(name: &str) -> Vec<PathBuf> {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        .filter(|folder| !folder.as_os_str().is_empty())
+        .filter_map(|folder| std::path::absolute(folder.join(name)).ok())
+        .collect()
+}
+
 /// The first program with this name on the `PATH`, with no link resolved.
 pub(super) fn on_path(name: &str) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
-        .filter_map(|folder| std::path::absolute(folder.join(name)).ok())
-        .find(|file| is_program(file))
+    each_on_path(name).into_iter().find(|file| is_program(file))
 }
 
 fn is_program(file: &Path) -> bool {

@@ -932,15 +932,43 @@ fn automatic_save_run_becomes_git_and_never_a_file_of_the_project() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
     let small = only_the_script(&host);
-    std::fs::remove_file(host.root().join("path/git")).unwrap();
     let started = host.root().join("started");
     let text = format!("#!/bin/sh\necho started > '{}'\n", started.display());
     write_script(&repo.join("git"), &text);
-    for args in [&["create"][..], &["list"], &["view", "latest"]] {
-        let out = host.git_save(&repo, args).env("PATH", &small).output();
-        assert!(!started.exists(), "{args:?} started a file of the project");
-        assert_eq!(out.unwrap().status.code(), Some(2), "{args:?}");
-    }
+    let nothing = host.root().join("nothing");
+    std::fs::create_dir(&nothing).unwrap();
+    // An empty entry, or no PATH at all, means the current folder.
+    let paths = [
+        Some(small.into_os_string()),
+        None,
+        Some(OsString::new()),
+        Some(OsString::from(format!("{}:", nothing.display()))),
+        Some(OsString::from(format!(":{}", nothing.display()))),
+    ];
+    let call = |code: i32| {
+        for path in &paths {
+            let direct = [&["create"][..], &["list"], &["view", "latest"]];
+            let direct = direct.map(|args| host.git_save(&repo, args));
+            let through = [&["status"][..], &["reset", "--hard"]];
+            let through = through.map(|args| host.through(&repo, args));
+            for mut call in direct.into_iter().chain(through) {
+                match path {
+                    Some(path) => call.env("PATH", path),
+                    None => call.env_remove("PATH"),
+                };
+                let out = call.output().unwrap();
+                assert!(
+                    !started.exists(),
+                    "{path:?}: {call:?} started a file of the project"
+                );
+                assert_eq!(out.status.code(), Some(code), "{path:?}: {out:?}");
+            }
+        }
+    };
+    // With the recorded git, and then with no git at all.
+    call(0);
+    std::fs::remove_file(host.root().join("path/git")).unwrap();
+    call(2);
 }
 
 /// VERIFIES automatic-save:one-line-names-the-save
