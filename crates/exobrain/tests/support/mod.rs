@@ -78,11 +78,17 @@ esac
 /// the stubs call.
 const PATH_TOOLS: [&str; 4] = ["git", "dirname", "sleep", "cat"];
 
-/// The absolute path of `name` on the `PATH` of the test process.
+/// The absolute path of `name` on the `PATH` of the test process. On a host
+/// with the automatic save on, the first `git` is the script and no git.
 pub fn which(name: &str) -> Option<PathBuf> {
+    let mark = b"# exobrain git-save setup wrote this script.";
+    let is_script = |path: &PathBuf| {
+        let text = std::fs::read(path).unwrap_or_default();
+        text.windows(mark.len()).take(256).any(|part| part == mark)
+    };
     std::env::split_paths(&std::env::var_os("PATH")?)
         .map(|dir| dir.join(name))
-        .find(|path| path.is_file())
+        .find(|path| path.is_file() && !(name == "git" && is_script(path)))
 }
 
 /// Write an executable shell script at `path`.
