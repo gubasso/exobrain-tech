@@ -77,7 +77,7 @@ Owner: [Credential gateways](./credential-gateways.md)
 ## Git safeguard
 
 - [ ] The instruction file says to commit before a discard.
-- [ ] In a session of the agent, `exobrain git-save config` and `exobrain git-save run --dry-run -- reset --hard` prove the automatic save.
+- [ ] In a session of the agent, `exobrain config` and `exobrain git-save run --dry-run -- reset --hard` prove the automatic save.
 - [ ] The rules of the agent against git commands follow the recommendation, and the user approved each change.
 - [ ] No program uses saves that another program or user can change.
 - [ ] Git runs inside the jail in a project that a jailed agent can write.

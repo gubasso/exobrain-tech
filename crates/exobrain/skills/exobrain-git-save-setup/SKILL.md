@@ -15,15 +15,15 @@ Read `exobrain git-save setup --help` and `exobrain git-save run --help` first. 
 
 1. Show each change, with the path of the file, and wait for a yes. The order that started the run is not that yes.
 2. Run `readlink -f` on a file of the user before you change it. A result under `/nix/store/` means that a configuration manager owns the file. Ask for its source, change the source, and never the link. The user activates it.
-3. Prove the result with `config` and `run --dry-run`. Never run a command that loses work as a proof.
+3. Prove the result with `exobrain config` and `exobrain git-save run --dry-run`. Never run a command that loses work as a proof.
 
 ## Set up
 
-1. Run `exobrain git-save config`. It shows what is in use now, and changes nothing.
+1. Run `exobrain config`. It shows what is in use now, and changes nothing.
 2. Ask where the save must be on: in the folder of all projects, such as `~/Projects`, or only in the current project. Recommend the folder, because a new project is then covered too.
 3. Ask for exceptions:
    - a folder below it that gets no save, such as one with very large files
-   - a built-in command that gets no save, from the list that `config` prints
+   - a built-in command that gets no save, from the list that `exobrain config` prints
    - a command or an alias that must get one. An alias needs its own line. `git config --name-only --get-regexp '^alias\.'` names the aliases.
 4. Run `exobrain git-save setup --folder <path> --dry-run`, or `--local` in place of `--folder <path>`. Show the output. After the yes, run it again with `--yes` in place of `--dry-run`.
 5. If the exit code is 1, a user file exists and does not switch the save on. Add the lines that the command printed, after a yes.
@@ -35,12 +35,13 @@ Read `exobrain git-save setup --help` and `exobrain git-save run --help` first. 
    ```
 
 7. Add the line for the `PATH` that `setup` printed to the profile of the shell, after a yes. It stands after each other line that changes the `PATH`. The user then opens a new shell.
+8. Tell the user to run the `setup` of step 4 again after each update of `exobrain`, because the script changes only then.
 
 ## Prove it
 
 Run these commands in a new shell, in a project that must get a save:
 
-1. `exobrain git-save config`: the line `automatic-save` says `on`, and the line `git` says `script`. If it says `direct`, another folder stands in front on the `PATH`. Find out which file puts it there.
+1. `exobrain config`: the line `automatic-save` says `on`, and the line `git` says `script`. If it says `direct`, another folder stands in front on the `PATH`. Find out which file puts it there.
 2. `exobrain git-save run --dry-run -- reset --hard`: it says that the command saves, and names the rule.
 3. The same command for each exception: it says that the command does not save.
 
@@ -52,7 +53,7 @@ With the save in place, an agent needs fewer rules against git commands. Offer t
 2. Ask which agents the user runs. In a session of each one, in a project that must get a save, run the first two commands of "Prove it". If one of them fails there, change no rule of that agent.
 3. Find each rule against a git command, in the configuration of the user and of the project: a deny rule, an ask rule, a hook, and a line in an instruction file. The documentation of the agent names the files.
 4. Show one table with each rule, its file, and one of three results from the page:
-   - Remove: a built-in rule names the command, no `!` line switches it off, and the page keeps no form of it. `exobrain git-save config` prints the rules in use.
+   - Remove: a built-in rule names the command, no `!` line switches it off, and the page keeps no form of it. `exobrain config` prints the rules in use.
    - Keep: the page keeps it. If the rule covers more than the page keeps, propose the smaller rule only where the agent can match it.
    - Leave: neither list names the command.
 5. State the losses that stay, from point 3 of the recommendation and from the section "What a save holds" of the page. Then change each rule only after a yes for that rule. If the agent refuses a change of its own configuration, show the edit, and the user makes it.
