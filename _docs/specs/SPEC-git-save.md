@@ -22,7 +22,7 @@
   - [`git-save:same-state-is-saved-once` — The same state is saved once](#git-savesame-state-is-saved-once--the-same-state-is-saved-once)
     - [Scenario: Nothing changed between two calls](#scenario-nothing-changed-between-two-calls)
     - [Scenario: Nothing changed for two days](#scenario-nothing-changed-for-two-days)
-  - [`git-save:no-save-is-deleted` — Only prune deletes a save](#git-saveno-save-is-deleted--only-prune-deletes-a-save)
+  - [`git-save:no-save-is-deleted` — Only two commands delete a save](#git-saveno-save-is-deleted--only-two-commands-delete-a-save)
     - [Scenario: Many saves came after it](#scenario-many-saves-came-after-it)
   - [`git-save:a-save-can-be-read` — A save can be found and read](#git-savea-save-can-be-read--a-save-can-be-found-and-read)
     - [Scenario: A user looks before a restore](#scenario-a-user-looks-before-a-restore)
@@ -198,11 +198,11 @@ A caller can therefore run `create` at any time. Where that save is older, `crea
 
 Verify: `cargo nextest run -E 'test(git_save_same_state_is_saved_once)'`
 
-### `git-save:no-save-is-deleted` — Only prune deletes a save
+### `git-save:no-save-is-deleted` — Only two commands delete a save
 
-The program MUST keep each save, with no limit of age, number, or size, until `exobrain git-save prune` deletes it by the rules of `SPEC-save-prune.md`.
+The program MUST keep each save, with no limit of age, number, or size, until one of two commands deletes it: `exobrain git-save prune` by the rules of `SPEC-save-prune.md`, or `exobrain uninstall --delete-saves` by `uninstall:delete-saves-takes-them-all`.
 
-The help of `git-save` says that the saves only grow, that `prune` deletes old ones, and that a user frees all the space by deleting the folder that `path` prints.
+The help of `git-save` says that the saves only grow, that `prune` deletes old ones, that `exobrain uninstall --delete-saves` deletes all of every project, that no other command deletes one, and that a user frees all the space by deleting the folder that `path` prints.
 
 #### Scenario: Many saves came after it
 

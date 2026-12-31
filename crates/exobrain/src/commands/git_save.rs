@@ -8,7 +8,7 @@
 //!
 //! `config` holds the rules of the automatic save, `run` saves by them and
 //! becomes git, `show` prints them, and `setup` puts the script in place.
-//! `prune` deletes old saves.
+//! `prune` deletes old saves, and all of them for `exobrain uninstall`.
 
 mod config;
 mod create;
@@ -21,6 +21,7 @@ mod setup;
 mod show;
 mod store;
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -28,6 +29,7 @@ use serde::Serialize;
 
 use self::git::{Temporary, run as run_git};
 use self::project::Project;
+pub(super) use self::prune::AllSaves;
 use self::restore::{LeftOut, Part, from_top, lexical, named, of_current, require};
 pub(super) use self::setup::{ask, has_script, uninstall};
 use self::store::{Change, Save, Saved, Store, short};
@@ -461,8 +463,8 @@ fn path(args: &PathArgs) -> Result<u8, Failure> {
     Ok(0)
 }
 
-/// What `exobrain uninstall` leaves: the user file, the saves, and a schedule
-/// of the user. Only a schedule with the name that the skill proposes shows.
+/// What `exobrain uninstall` leaves: the user file, the saves, each other file
+/// beside them, and a schedule of the user. Only a schedule with the name that the skill proposes shows.
 pub(super) fn what_stays() -> Result<String, Failure> {
     let mut text = String::new();
     let file = config::user_file().filter(|file| file.symlink_metadata().is_ok());
@@ -470,11 +472,17 @@ pub(super) fn what_stays() -> Result<String, Failure> {
         let _ = writeln!(text, "the user file stays: {}", file.display());
     }
     let saves = store::root()?;
-    if saves.symlink_metadata().is_ok() {
-        let saves = std::path::absolute(&saves).unwrap_or(saves);
+    let saves = std::path::absolute(&saves).unwrap_or(saves);
+    let (stores, others): (Vec<_>, Vec<_>) = paths_in(&saves)?
+        .into_iter()
+        .partition(|path| prune::is_store(path));
+    if !stores.is_empty() {
         let word = shell_word(&saves.to_string_lossy());
         let _ = writeln!(text, "the saves stay: {}", saves.display());
         let _ = writeln!(text, "to delete all of them for good: rm -rf {word}");
+    }
+    for path in setup::moved_scripts()?.iter().chain(&others) {
+        let _ = writeln!(text, "another file stays: {}", path.display());
     }
     let units = config::folder_or("XDG_CONFIG_HOME", ".config");
     for name in ["timer", "service"].map(|kind| format!("exobrain-git-save-prune.{kind}")) {
@@ -485,6 +493,15 @@ pub(super) fn what_stays() -> Result<String, Failure> {
         }
     }
     Ok(text)
+}
+
+/// The paths in `folder`, in order. An absent folder has none.
+fn paths_in(folder: &Path) -> Result<BTreeSet<PathBuf>, Failure> {
+    let list = match std::fs::read_dir(folder) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeSet::new()),
+        list => list.and_then(|list| list.map(|entry| Ok(entry?.path())).collect()),
+    };
+    list.map_err(|e| Failure::folder(folder, &e))
 }
 
 #[cfg(test)]

@@ -3,6 +3,8 @@
 //! It calls the two parts that own these files, `git-save setup --remove` and
 //! `skill uninstall --scope host`, and removes no file itself. The script
 //! `git` goes first, because it stops each git call once exobrain is gone.
+//!
+//! With `--delete-saves`, the saves go last, and only if both parts worked.
 
 use std::fmt::Write as _;
 
@@ -20,6 +22,11 @@ const PROGRAM_MUST_STAY: u8 = 3;
 ///
 /// No yes, or a plan that cannot be made.
 pub fn run(args: &UninstallArgs) -> Result<u8, Error> {
+    let saves = args.delete_saves.then(git_save::AllSaves::find);
+    let saves = saves.transpose()?.filter(|saves| !saves.is_empty());
+    if let Some(saves) = &saves {
+        output::result(&saves.plan());
+    }
     if !args.yes {
         let has_script = match git_save::uninstall(true) {
             Err(error) if git_save::has_script() => {
@@ -29,12 +36,17 @@ pub fn run(args: &UninstallArgs) -> Result<u8, Error> {
             Ok(has_script) => has_script,
         };
         let has_skills = skill::uninstall_from_host(true)?;
-        if has_script || has_skills {
-            let question = "Remove these files? The saves stay. [y/N] ";
+        let has_files = has_script || has_skills;
+        if has_files || saves.is_some() {
+            let question = match (has_files, &saves) {
+                (_, None) => "Remove these files? The saves stay. [y/N] ",
+                (true, _) => "Remove these files, and delete these saves for good? [y/N] ",
+                (false, _) => "Delete these saves for good? [y/N] ",
+            };
             let answer = git_save::ask(question).unwrap_or_default();
             if !matches!(answer.as_str(), "y" | "Y" | "yes") {
                 return Err(Error::Landing(
-                    "nothing is removed, because no yes came; --yes removes the files with no \
+                    "nothing is removed, because no yes came; --yes removes all of this with no \
                     question"
                         .to_owned(),
                 ));
@@ -47,11 +59,19 @@ pub fn run(args: &UninstallArgs) -> Result<u8, Error> {
     {
         return Ok(keep_the_program(error));
     }
-    let failed = [git_save, skill::uninstall_from_host(false)]
+    let mut failed = [git_save, skill::uninstall_from_host(false)]
         .into_iter()
         .filter_map(Result::err)
         .inspect(output::error)
-        .count();
+        .count()
+        > 0;
+    if let Some(saves) = saves {
+        if failed {
+            output::note("exobrain: the saves stay, because a removal before them failed");
+        } else {
+            failed = !saves.delete()?;
+        }
+    }
     let mut text = git_save::what_stays()?;
     if !args.yes {
         let script = crate::created::data_folder()?.join("uninstall.sh");
@@ -60,7 +80,7 @@ pub fn run(args: &UninstallArgs) -> Result<u8, Error> {
         }
     }
     output::result(&text);
-    Ok(if failed == 0 { 0 } else { USAGE })
+    Ok(if failed { USAGE } else { 0 })
 }
 
 /// Say why the program must stay. Nothing is removed at this point.

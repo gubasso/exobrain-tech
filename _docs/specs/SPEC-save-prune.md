@@ -25,7 +25,7 @@
 
 ## Purpose
 
-These rules govern `exobrain git-save prune`, the one command that deletes saves. The user chooses how old a save gets and how many stay, and starts the command, by hand or from a schedule. [`SPEC-git-save.md`](./SPEC-git-save.md) owns what a save holds, where it lives, and the form of each output and error. [`SPEC-automatic-save.md`](./SPEC-automatic-save.md) owns the user file and `config`.
+These rules govern `exobrain git-save prune`, the command that deletes old saves. The user chooses how old a save gets and how many stay, and starts the command, by hand or from a schedule. [`SPEC-git-save.md`](./SPEC-git-save.md) owns what a save holds, where it lives, and the form of each output and error. [`SPEC-automatic-save.md`](./SPEC-automatic-save.md) owns the user file and `config`.
 
 ## Requirements
 
@@ -65,7 +65,7 @@ Verify: `cargo nextest run -E 'test(save_prune_the_disk_space_is_free)'`
 
 The plan has one line for each project, with the number of saves that go and that stay, and about how much space gets free. `--dry-run` only shows the plan. Without a terminal and without `--yes`, the call is an error that names the option. Where no save goes, `prune` needs no yes: it prints the plan and exits 0. It then also frees the space that a stopped `prune` left, because that deletes no save. `prune` never deletes a save that its plan does not name, also where a new save came in between.
 
-No other command deletes a save, and the program starts no timer. The call for a schedule is `exobrain git-save prune --all --yes`.
+The only other command that deletes a save is `exobrain uninstall --delete-saves`, by `uninstall:delete-saves-takes-them-all`. The program starts no timer. The call for a schedule is `exobrain git-save prune --all --yes`.
 
 #### Scenario: A schedule without a terminal
 

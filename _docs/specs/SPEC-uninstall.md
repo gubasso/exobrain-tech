@@ -14,6 +14,8 @@
     - [Scenario: The edited script cannot move](#scenario-the-edited-script-cannot-move)
   - [`uninstall:the-output-names-what-stays` — The output names what stays](#uninstallthe-output-names-what-stays--the-output-names-what-stays)
     - [Scenario: The path of the saves has a space](#scenario-the-path-of-the-saves-has-a-space)
+  - [`uninstall:delete-saves-takes-them-all` — Delete-saves takes them all](#uninstalldelete-saves-takes-them-all--delete-saves-takes-them-all)
+    - [Scenario: One project is gone and one is broken](#scenario-one-project-is-gone-and-one-is-broken)
 
 <!--TOC-->
 
@@ -68,7 +70,7 @@ Verify: `cargo nextest run -E 'test(uninstall_the_script_comes_from_the_template
 
 After a yes or with `--yes`, `exobrain uninstall` MUST take away the files of `git-save setup --remove` and then the ones of `skill uninstall --scope host`, by the rules of these two commands.
 
-The command removes no file in another way. It leaves the program, the list, and the script. Without `--yes`, it first shows each file that goes, and asks. If nothing is left to remove, it asks nothing. Without a terminal and without `--yes`, the call is an error that names the option.
+The command removes no other file, except the saves with `--delete-saves`. It leaves the program, the list, and the script. Without `--yes`, it first shows each file that goes, and asks. If nothing is left to remove, it asks nothing. Without a terminal and without `--yes`, the call is an error that names the option.
 
 An edited file stays, and the output names it. The exit code is then still 0, because the uninstall script reads another code as a failure. If one part fails after the script `git` is gone, the command does the other part and exits 2.
 
@@ -101,6 +103,7 @@ Verify: `cargo nextest run -E 'test(uninstall_the_script_git_goes_first)'`
 | What stays                                                                                       | What the output adds                                             |
 | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
 | The folder of the saves                                                                          | The line `rm -rf <folder>`, with quotes where a shell needs them |
+| An edited script `git` that moved, and each other file in the folder of the saves                | Nothing                                                          |
 | The user file `git-save.toml`                                                                    | The lines that switch the automatic save on                      |
 | `exobrain-git-save-prune.timer` and `.service` in the folder `systemd/user` of the configuration | The line `systemctl --user disable --now <name>`                 |
 
@@ -115,3 +118,24 @@ If the program is gone already, the uninstall script names only the state folder
 - THEN it deletes the folder of the saves and nothing else
 
 Verify: `cargo nextest run -E 'test(uninstall_the_output_names_what_stays)'`
+
+### `uninstall:delete-saves-takes-them-all` — Delete-saves takes them all
+
+With `--delete-saves` and a yes, `exobrain uninstall` MUST delete each parallel repository of `git-save`, and nothing else in their folder.
+
+- Before the yes, and also with `--yes`, the output shows each project with its number of saves and their size. It marks each project whose folder is gone, because these saves are possibly the only copy.
+- `--yes` alone deletes no save. Without a terminal and without `--yes`, the call is an error that names the option.
+- The saves go last, after the script `git`, so that no automatic save starts in between. If a removal before them fails, every save stays.
+- `keep`, `older_than`, and `gone` do not count, and an error in the user file stops nothing. The help says so.
+- The deletion takes the lock of `prune`. If a project has a new save since the plan, its saves stay, and that is an error.
+- An error in one project stops no other one. The call then exits 2 and names each of these projects with the cause.
+
+The folder of the saves goes when it is empty. The uninstall script never passes the option.
+
+#### Scenario: One project is gone and one is broken
+
+- GIVEN a project with saves, one whose folder is gone, and one whose parallel repository is broken
+- WHEN a user runs `exobrain uninstall --yes --delete-saves`
+- THEN the output marks the second project, the saves of the first two are gone, the third one stays, and the exit code is 2
+
+Verify: `cargo nextest run -E 'test(uninstall_delete_saves_takes_them_all)'`

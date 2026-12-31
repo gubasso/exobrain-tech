@@ -111,6 +111,7 @@ Example:
     #[command(after_long_help = "\
 Example:
     exobrain uninstall
+    exobrain uninstall --delete-saves
 
 Exit codes:
     0  Success, also where nothing is left to remove or an edited file stays
@@ -118,8 +119,16 @@ Exit codes:
     3  The script `git` cannot go, or another file is in its place, so nothing
     was removed. The program must stay, because that file can still call it
 
+Saves:
+    `--delete-saves` deletes every save of every project, after the files above.
+    It first shows each project with its saves and their size. It does not read
+    the policy of `exobrain git-save prune`: `keep`, `older_than`, and
+    `gone = false` protect nothing here. If the removal of a file fails, all
+    saves stay. If a project has an error, only its saves stay.
+
 What stays:
-    The saves of `exobrain git-save`. The output names their folder.
+    The saves of `exobrain git-save`, without `--delete-saves`. The output names
+    their folder.
     An edited file. The output names it.
     A schedule of your own for `exobrain git-save prune`. The output names it
     where it has the name exobrain-git-save-prune in the systemd folder of the

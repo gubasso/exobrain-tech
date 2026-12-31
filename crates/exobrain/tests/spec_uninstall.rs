@@ -90,6 +90,27 @@ impl Host {
         out
     }
 
+    /// A repository in the home with this number of saves, and its parallel
+    /// repository.
+    fn saved(&self, name: &str, saves: usize) -> (PathBuf, PathBuf) {
+        let repo = self.scratch.repo(name);
+        for number in 0..saves {
+            write(&repo.join("README.md"), &format!("save {number}\n"));
+            self.git_save(&repo, &["create"]);
+        }
+        let store = self.git_save(&repo, &["path"]);
+        (repo, PathBuf::from(store.trim_end()))
+    }
+
+    #[track_caller]
+    fn git_save(&self, dir: &Path, args: &[&str]) -> String {
+        let mut command = self.command(assert_cmd::cargo::cargo_bin!("exobrain"));
+        command.current_dir(dir).arg("git-save").args(args);
+        let out = command.output().unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        stdout_of(&out)
+    }
+
     /// A home with the skills and the automatic save.
     fn whole() -> Self {
         let host = Self::landed();
@@ -473,9 +494,7 @@ fn uninstall_the_command_calls_the_two_parts_for_the_script() {
     let program = host.with_program();
     write(&host.at(SKILL), EDIT);
     let repo = host.scratch.full_repo("repo");
-    let mut save = host.command(assert_cmd::cargo::cargo_bin!("exobrain"));
-    save.current_dir(repo).args(["git-save", "create"]);
-    assert!(save.output().unwrap().status.success());
+    host.git_save(&repo, &["create"]);
     let out = host.run_script();
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     assert!(!stderr_of(&out).contains("failed"), "{out:?}");
@@ -553,6 +572,8 @@ fn uninstall_the_output_names_what_stays() {
     write(&saves.join("foo.git/HEAD"), "a save\n");
     let beside = host.at(".local/state/exobrain/edited-git");
     write(&beside, EDIT);
+    let other = saves.join("notes.txt");
+    write(&other, EDIT);
     // The program names only these two, and leaves them.
     let units = host.at(".config/systemd/user");
     let names = [
@@ -565,6 +586,9 @@ fn uninstall_the_output_names_what_stays() {
     let before = host.files();
     let out = stdout_of(&host.exits(0, &["uninstall", "--yes"]));
     assert_eq!(host.files(), before);
+    for path in [&beside, &other] {
+        assert!(out.contains(path.to_str().unwrap()), "{out}");
+    }
     for name in names {
         assert!(out.contains(units.join(name).to_str().unwrap()), "{out}");
         let line = format!("systemctl --user disable --now {name}\n");
@@ -579,4 +603,139 @@ fn uninstall_the_output_names_what_stays() {
     assert!(shell.args(["-c", &line]).status().unwrap().success());
     assert!(!saves.exists());
     assert!(beside.exists() && units.join(names[0]).exists());
+}
+
+/// The line of `project` in an output.
+#[track_caller]
+fn line_of<'a>(out: &'a str, project: &Path) -> &'a str {
+    let project = project.to_str().unwrap();
+    let mut lines = out.lines().filter(|line| line.starts_with(project));
+    lines.next().unwrap_or_else(|| panic!("{project}: {out}"))
+}
+
+/// VERIFIES uninstall:delete-saves-takes-them-all
+#[test]
+fn uninstall_delete_saves_takes_them_all() {
+    let host = Host::whole();
+    let (here, first) = host.saved("here", 3);
+    let (gone, second) = host.saved("gone", 1);
+    let (_, broken) = host.saved("broken", 1);
+    std::fs::rename(&gone, host.scratch.root().join("elsewhere")).unwrap();
+    std::fs::remove_file(broken.join("description")).unwrap();
+    // No policy counts, and an error in the user file stops nothing.
+    let file = "[prune]\ngone = false\nkeep = \"all\"\n";
+    write(&host.at(USER_FILE), file);
+    let before = host.files();
+
+    let out = host.exits(2, &["uninstall", "--delete-saves"]);
+    assert!(stderr_of(&out).contains("--yes"), "{out:?}");
+    assert_eq!(host.files(), before);
+    let all = host.exits(2, &["uninstall", "--yes", "--delete-saves"]);
+    for out in [&out, &all].map(stdout_of) {
+        // The plan comes before each other line.
+        let plan = out.split(GIT).next().unwrap();
+        let line = line_of(plan, &here);
+        assert!(line.contains("3 saves") && line.contains("MB"), "{line}");
+        assert!(!line.contains("gone"), "{line}");
+        let line = line_of(plan, &gone);
+        assert!(line.contains("1 save,") && line.contains("gone"), "{line}");
+        assert!(plan.contains("only copy"), "{plan}");
+        assert!(plan.contains(broken.to_str().unwrap()), "{plan}");
+    }
+    assert!(!first.exists() && !second.exists() && broken.exists());
+    let error = stderr_of(&all);
+    assert!(error.contains(broken.to_str().unwrap()), "{error}");
+    assert!(!error.contains(here.to_str().unwrap()), "{error}");
+    assert!(stdout_of(&all).contains("rm -rf "), "{all:?}");
+    assert!(!host.at(GIT).exists() && !host.at(SKILL).exists());
+    assert_eq!(read(host.at(USER_FILE)), file);
+
+    let help = stdout_of(&host.exits(0, &["uninstall", "--help"]));
+    for word in ["keep", "older_than", "gone = false"] {
+        assert!(help.contains(word), "{word}: {help}");
+    }
+}
+
+/// VERIFIES uninstall:delete-saves-takes-them-all
+#[test]
+fn uninstall_delete_saves_takes_them_all_and_no_other_file() {
+    let host = Host::whole();
+    let edited = read(host.at(GIT)) + "# mine\n";
+    write(&host.at(GIT), &edited);
+    let (_, store) = host.saved("foo", 1);
+    // A stopped `prune` left this one.
+    write(&host.at(SAVES).join("bar.deleted/HEAD"), "a rest\n");
+    let other = host.at(SAVES).join("notes.txt");
+    write(&other, EDIT);
+    host.exits(0, &["uninstall", "--yes"]);
+    assert!(store.exists());
+
+    let moved = host.at(".local/state/exobrain/edited-git");
+    let out = stdout_of(&host.exits(0, &["uninstall", "--yes", "--delete-saves"]));
+    for path in [&moved, &other] {
+        assert!(out.contains(path.to_str().unwrap()), "{out}");
+    }
+    assert!(!out.contains("rm -rf"), "{out}");
+    let left: Vec<_> = std::fs::read_dir(host.at(SAVES)).unwrap().collect();
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert_eq!((read(&moved), read(&other)), (edited, EDIT.to_owned()));
+
+    // With no other file, the folder goes too, and then nothing is left to ask.
+    std::fs::remove_file(&other).unwrap();
+    host.saved("baz", 1);
+    host.exits(0, &["uninstall", "--yes", "--delete-saves"]);
+    assert!(!host.at(SAVES).exists() && moved.exists());
+    host.exits(0, &["uninstall", "--delete-saves"]);
+}
+
+/// VERIFIES uninstall:delete-saves-takes-them-all
+#[test]
+fn uninstall_delete_saves_takes_them_all_or_none_after_a_fault() {
+    // The skills cannot go, so no save goes.
+    let host = Host::whole();
+    let (_, store) = host.saved("foo", 1);
+    write(&host.at(RECORD), "{");
+    let out = host.exits(2, &["uninstall", "--yes", "--delete-saves"]);
+    assert!(stderr_of(&out).contains("the saves stay"), "{out:?}");
+    assert!(!host.at(GIT).exists() && store.exists());
+
+    // The script `git` cannot go, so nothing goes.
+    let host = Host::whole();
+    host.saved("foo", 1);
+    write(&host.at(GIT), "#!/bin/sh\nexec exobrain \"$@\"\n");
+    let before = host.files();
+    host.exits(3, &["uninstall", "--yes", "--delete-saves"]);
+    assert_eq!(host.files(), before);
+}
+
+/// VERIFIES uninstall:delete-saves-takes-them-all
+#[test]
+fn uninstall_delete_saves_takes_them_all_but_no_save_that_is_new() {
+    let host = Host::whole();
+    let (repo, store) = host.saved("foo", 2);
+    let (_, other) = host.saved("bar", 1);
+    // A reader holds the lock, so the deletion waits after the plan.
+    let lock = std::fs::File::open(&store).unwrap();
+    lock.lock_shared().unwrap();
+    let mut command = host.command(assert_cmd::cargo::cargo_bin!("exobrain"));
+    command.args(["uninstall", "--yes", "--delete-saves"]);
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = command.spawn().unwrap();
+    let start = std::time::Instant::now();
+    while host.at(SKILL).exists() {
+        assert!(start.elapsed().as_secs() < 30, "the skills stay");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let git = |args: &[&str]| host.scratch.git(&store, args).trim().to_owned();
+    let new = git(&["commit-tree", "saves^{tree}", "-p", "saves", "-m", "save"]);
+    git(&["update-ref", "refs/heads/saves", &new]);
+    assert!(child.try_wait().unwrap().is_none());
+    drop(lock);
+
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(2), "{out:?}");
+    let named = format!("{}: the project got a new save", repo.display());
+    assert!(stderr_of(&out).contains(&named), "{out:?}");
+    assert_eq!(git(&["rev-parse", "saves"]), new);
+    assert!(!other.exists());
 }

@@ -2,6 +2,7 @@
 //!
 //! It makes a plan for each project, asks, and then deletes no more than the
 //! plan names. A project whose folder is gone loses all of its saves or none.
+//! [`AllSaves`] does the same work for `exobrain uninstall --delete-saves`.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -12,8 +13,8 @@ use serde::Serialize;
 use super::config::Config;
 use super::project::Project;
 use super::setup::ask;
-use super::shown;
 use super::store::{Save, Store, root, size};
+use super::{paths_in, shown};
 use crate::cli::git_save::PruneArgs;
 use crate::error::{Failure, Kind, USAGE};
 use crate::output::{self, json, megabytes};
@@ -43,7 +44,11 @@ struct Entry {
 pub(super) fn prune(args: &PruneArgs) -> Result<u8, Failure> {
     let config = Config::load()?;
     let mut entries = if args.all {
-        all(args.dry_run)?
+        let mut entries = all()?;
+        if !args.dry_run {
+            entries.extend(sweep_deleted()?);
+        }
+        entries
     } else {
         let project = Project::find()?;
         let store = Store::of(&project.folder, project.bare)?;
@@ -73,28 +78,88 @@ pub(super) fn prune(args: &PruneArgs) -> Result<u8, Failure> {
     report(args, entries)
 }
 
-/// Each parallel repository of the user. It first deletes what a stopped
-/// `prune` left.
-fn all(dry_run: bool) -> Result<Vec<Entry>, Failure> {
-    let root = root()?;
-    let paths = match std::fs::read_dir(&root) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        list => list.and_then(|list| list.map(|entry| Ok(entry?.path())).collect()),
-    };
-    let paths: BTreeSet<PathBuf> = paths.map_err(|e| Failure::folder(&root, &e))?;
-    let mut entries = Vec::new();
-    for path in paths {
-        let ends = |end: &str| path.extension().is_some_and(|own| own == end);
-        if ends("git") {
-            entries.push(Entry::new(&path, Store::at(&path)));
-        } else if ends(DELETED)
-            && !dry_run
-            && let Err(e) = std::fs::remove_dir_all(&path)
-        {
-            entries.push(Entry::new(&path, Err(Failure::folder(&path, &e))));
+/// Every save of the user, for `exobrain uninstall --delete-saves`.
+pub struct AllSaves(Vec<Entry>);
+
+impl AllSaves {
+    /// Find the saves. It deletes nothing and reads no policy.
+    pub fn find() -> Result<Self, Failure> {
+        let mut entries = all()?;
+        for entry in &mut entries {
+            if let Some(store) = entry.at.clone() {
+                entry.error = entry.plan_all(&store).err();
+            }
         }
+        Ok(Self(entries))
     }
-    Ok(entries)
+
+    pub const fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// One line for each project, before the yes.
+    pub fn plan(&self) -> String {
+        let mut text = String::new();
+        for entry in &self.0 {
+            let _ = if entry.error.is_some() {
+                writeln!(text, "{}: an error, so its saves stay", entry.name())
+            } else {
+                writeln!(text, "{}", entry.line(true))
+            };
+            if entry.gone {
+                text += "    these saves are possibly the only copy of that project\n";
+            }
+        }
+        text
+    }
+
+    /// Delete the saves of the plan, and then the folder if nothing else is in
+    /// it. It returns whether each deletion worked.
+    pub fn delete(self) -> Result<bool, Failure> {
+        let mut entries = self.0;
+        entries.extend(sweep_deleted()?);
+        for entry in entries.iter_mut().filter(|entry| entry.error.is_none()) {
+            if let Some(store) = entry.at.clone() {
+                entry.error = entry.delete_all(&store).err();
+            }
+        }
+        // It fails where another file is in the folder, and that file stays.
+        let _ = std::fs::remove_dir(root()?);
+        output::result(&lines(&entries, false));
+        Ok(entries.iter().all(|entry| entry.error.is_none()))
+    }
+}
+
+/// Each parallel repository of the user.
+fn all() -> Result<Vec<Entry>, Failure> {
+    let paths = ending_in("git")?;
+    let entry = |path: PathBuf| Entry::new(&path, Store::at(&path));
+    Ok(paths.into_iter().map(entry).collect())
+}
+
+/// Delete what a stopped `prune` left, and return an entry for each error.
+fn sweep_deleted() -> Result<Vec<Entry>, Failure> {
+    let sweep = |path: PathBuf| {
+        let error = std::fs::remove_dir_all(&path).err()?;
+        Some(Entry::new(&path, Err(Failure::folder(&path, &error))))
+    };
+    Ok(ending_in(DELETED)?.into_iter().filter_map(sweep).collect())
+}
+
+/// The paths in the folder of the saves that end in `.<end>`.
+fn ending_in(end: &str) -> Result<BTreeSet<PathBuf>, Failure> {
+    let mut paths = paths_in(&root()?)?;
+    paths.retain(|path| has_end(path, end));
+    Ok(paths)
+}
+
+fn has_end(path: &Path, end: &str) -> bool {
+    path.extension().is_some_and(|own| own == end)
+}
+
+/// Whether a path in the folder of the saves holds saves, or their rest.
+pub(super) fn is_store(path: &Path) -> bool {
+    has_end(path, "git") || has_end(path, DELETED)
 }
 
 /// Whether the folder of a project is gone, and not only out of reach.
@@ -152,6 +217,45 @@ impl Entry {
         Ok(())
     }
 
+    /// Plan the deletion of the whole parallel repository.
+    fn plan_all(&mut self, store: &Store) -> Result<(), Failure> {
+        let _lock = store.share()?;
+        self.gone = is_gone(&store.project)?;
+        let saves = store.saves()?;
+        self.deleted = saves.len();
+        self.cut = saves.into_iter().next().map(|save| save.id);
+        self.bytes = size(&store.path)?;
+        Ok(())
+    }
+
+    /// Delete the parallel repository, unless a save is new since the plan.
+    fn delete_all(&mut self, store: &Store) -> Result<(), Failure> {
+        let _lock = store.own()?;
+        if !store.path.exists() {
+            // Another `prune` was faster.
+            (self.deleted, self.bytes) = (0, 0);
+            return Ok(());
+        }
+        let saves = store.saves()?;
+        if saves.first().map(|save| &save.id) != self.cut.as_ref() {
+            let message = "the project got a new save after the plan, so its saves stay";
+            return Err(Failure::new(Kind::StateFolder, message).next("run the command again"));
+        }
+        self.remove(store, saves.len())
+    }
+
+    /// Delete a parallel repository with its `saves`, under its lock.
+    fn remove(&mut self, store: &Store, saves: usize) -> Result<(), Failure> {
+        let bytes = size(&store.path)?;
+        // Under its new name, no call finds the half of it.
+        let name = store.path.with_extension(DELETED);
+        std::fs::rename(&store.path, &name).map_err(|e| Failure::folder(&store.path, &e))?;
+        (self.deleted, self.kept) = (saves, 0);
+        std::fs::remove_dir_all(&name).map_err(|e| Failure::folder(&name, &e))?;
+        self.bytes = bytes;
+        Ok(())
+    }
+
     /// Delete the saves of the plan. A save that is new since then stays.
     fn delete(&mut self, store: &Store) -> Result<(), Failure> {
         let _lock = store.own()?;
@@ -167,16 +271,10 @@ impl Entry {
         if go.is_empty() && !store.is_unfinished() {
             return Ok(());
         }
-        let before = size(&store.path)?;
         if self.gone && !go.is_empty() {
-            // Under its new name, no call finds the half of it.
-            let name = store.path.with_extension(DELETED);
-            std::fs::rename(&store.path, &name).map_err(|e| Failure::folder(&store.path, &e))?;
-            (self.deleted, self.kept) = (go.len(), 0);
-            std::fs::remove_dir_all(&name).map_err(|e| Failure::folder(&name, &e))?;
-            self.bytes = before;
-            return Ok(());
+            return self.remove(store, go.len());
         }
+        let before = size(&store.path)?;
         if let Some(newest) = go.first() {
             store.cut(&newest.id)?;
             (self.deleted, self.kept) = (go.len(), stay.len());
@@ -184,6 +282,11 @@ impl Entry {
         store.sweep(stay)?;
         self.bytes = before.saturating_sub(size(&store.path)?);
         Ok(())
+    }
+
+    /// The project, or its parallel repository where that names none.
+    fn name(&self) -> String {
+        shown(self.project.as_ref().unwrap_or(&self.store))
     }
 
     /// The one line of a project.
@@ -197,7 +300,7 @@ impl Entry {
         let saves = if self.deleted == 1 { "save" } else { "saves" };
         format!(
             "{}{gone}: {verb} {} {saves}, {about}{}, and {keep} {}",
-            shown(self.project.as_ref().unwrap_or(&self.store)),
+            self.name(),
             self.deleted,
             megabytes(self.bytes),
             self.kept,
@@ -237,16 +340,20 @@ fn report(args: &PruneArgs, mut entries: Vec<Entry>) -> Result<u8, Failure> {
             projects: entries,
         }));
     } else {
-        let mut text = String::new();
-        for entry in &entries {
-            if let Some(failure) = &entry.error {
-                let name = shown(entry.project.as_ref().unwrap_or(&entry.store));
-                output::note(&format!("exobrain git-save: {name}: {failure}"));
-            } else {
-                let _ = writeln!(text, "{}", entry.line(args.dry_run));
-            }
-        }
-        output::result(&text);
+        output::result(&lines(&entries, args.dry_run));
     }
     Ok(if failed { USAGE } else { 0 })
+}
+
+/// The line of each project. The errors go to stderr.
+fn lines(entries: &[Entry], is_plan: bool) -> String {
+    let mut text = String::new();
+    for entry in entries {
+        if let Some(failure) = &entry.error {
+            output::note(&format!("exobrain git-save: {}: {failure}", entry.name()));
+        } else {
+            let _ = writeln!(text, "{}", entry.line(is_plan));
+        }
+    }
+    text
 }

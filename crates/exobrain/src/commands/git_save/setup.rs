@@ -420,6 +420,16 @@ fn free_name(script: &Path) -> Result<Option<PathBuf>, Failure> {
     }))
 }
 
+/// Each edited script that a removal moved into the state folder.
+pub(super) fn moved_scripts() -> Result<Vec<PathBuf>, Failure> {
+    let is_moved = |path: &PathBuf| {
+        let name = path.file_name().unwrap_or_default();
+        name.as_encoded_bytes().starts_with(EDITED.as_bytes())
+    };
+    let paths = super::paths_in(&created::state_folder()?)?;
+    Ok(paths.into_iter().filter(is_moved).collect())
+}
+
 /// Whether the file at `path` has this content.
 fn holds(path: &Path, bytes: &[u8]) -> bool {
     std::fs::read(path).is_ok_and(|found| found == bytes)

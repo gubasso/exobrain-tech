@@ -596,7 +596,12 @@ fn git_save_no_save_is_deleted() {
 fn git_save_no_save_is_deleted_and_the_help_names_prune() {
     let scratch = Scratch::new();
     let help = stdout_of(&scratch.exits(0, &scratch.root(), &["--help"]));
-    assert!(help.contains("exobrain git-save prune"), "{help}");
+    for word in [
+        "exobrain git-save prune",
+        "exobrain uninstall --delete-saves",
+    ] {
+        assert!(help.contains(word), "{word}: {help}");
+    }
 }
 
 /// VERIFIES git-save:a-save-can-be-read

@@ -25,6 +25,8 @@ Exit codes:
 Limits:
     The saves only grow until `exobrain git-save prune` deletes the old ones. To
     free all the space, delete the folder that `exobrain git-save path` prints.
+    `exobrain uninstall --delete-saves` deletes the saves of every project, and
+    no other command deletes a save.
     `exobrain git-save create --help` names what no save holds.";
 
 const CREATE_HELP: &str = "\
