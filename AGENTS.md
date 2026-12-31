@@ -42,6 +42,8 @@ Non-negotiable: a stated rule is applied, not re-raised. Where this file, the me
 
 A knowledge folder can ship a working artifact a reader is expected to copy and run. It lives beside the chapter that explains it and carries three obligations in the same change (ADR-executable-artifacts-in-the-library): a gate, a `just test` case, and its tools in the devShell. A program in `crates/` carries its contract in `_docs/specs/SPEC-cli.md` and the Rust gates of the hooks. The repository's own tools and hooks follow `project-platform:the-most-specific-native-owner-holds-each-dependency`, `project-platform:the-hooks-are-the-only-gate`, and `project-platform:hooks-exclude-generated-files`.
 
+For a program in `crates/`, write the acceptance test from the rule of its spec before the code, as `sdd method acceptance-tests` says.
+
 ## No document narrates its own history
 
 Non-negotiable: a file states what is true now, never how it got that way — no `formerly`, no `used to`, no `this replaces`, no patch-series marker, no note explaining an absence. Delete the clause; if nothing a reader can act on disappeared, it was archaeology. A decision record is the one exemption, because holding history is its entire job.
