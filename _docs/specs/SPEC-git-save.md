@@ -40,7 +40,7 @@
 
 ## Purpose
 
-These rules govern `exobrain git-save`, the verb of the `exobrain` binary that saves the whole work of a git repository outside the repository and gives it back. It is a command for anyone who works in a git repository, and the caller decides when to save. The usual form is one line: `exobrain git-save create && git reset --hard`. [`SPEC-automatic-save.md`](./SPEC-automatic-save.md) owns `run`, `config`, and `setup`, which make a save run by itself before a git command, and [`SPEC-save-prune.md`](./SPEC-save-prune.md) owns `prune`, which deletes old saves. This spec owns what a save holds, where it lives, how it comes back, and the output and the exit codes of the six commands `create`, `list`, `view`, `diff`, `restore`, and `path`. `SPEC-cli.md` owns the output streams of the binary. `tools/git/what-git-can-give-back.md` states what each git command loses.
+These rules govern `exobrain git-save`, the verb of the `exobrain` binary that saves the whole work of a git repository outside the repository and gives it back. It is a command for anyone who works in a git repository, and the caller decides when to save. The usual form is one line: `exobrain git-save create && git reset --hard`. [`SPEC-automatic-save.md`](./SPEC-automatic-save.md) owns `run` and `setup`, which make a save run by itself before a git command, and [`SPEC-save-prune.md`](./SPEC-save-prune.md) owns `prune`, which deletes old saves. This spec owns what a save holds, where it lives, how it comes back, and the output and the exit codes of the six commands `create`, `list`, `view`, `diff`, `restore`, and `path`. `SPEC-cli.md` owns the output streams of the binary. `tools/git/what-git-can-give-back.md` states what each git command loses.
 
 ## Requirements
 

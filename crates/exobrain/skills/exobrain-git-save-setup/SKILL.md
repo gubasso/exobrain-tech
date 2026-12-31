@@ -118,7 +118,7 @@ Changed: <each file, and what changed>
 Git rules of the agent: <removed, kept, and left, or not asked>
 Schedule: <the policy and the next start, or none>
 Declined: <each change that the user refused, or none>
-Proved: <what config and run --dry-run said>
+Proved: <what exobrain config and exobrain git-save run --dry-run said>
 Still the user's: <each command or step, or none>
 Limit: a git that a program calls by its full path makes no save. `exobrain git-save run --help` names every way past it.
 ```
