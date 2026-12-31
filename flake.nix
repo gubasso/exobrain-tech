@@ -143,7 +143,10 @@
         # The built binary answers at all. nix flake check builds only the
         # checks output, so the package is named there as well.
         # It names the commit (`cli-program:the-version-names-the-commit`).
+        # The first line only evaluates the package with no argument, as
+        # another flake can call it, and builds nothing.
         smoke = pkgs.runCommand "exobrain-smoke" { } ''
+          echo "${builtins.unsafeDiscardStringContext (pkgs.callPackage ./nix/package.nix { }).drvPath}"
           line="$(${pkgs.lib.getExe self.packages.${system}.default} --version)"
           echo "$line"
           test "$line" = "exobrain ${self.packages.${system}.default.version}${

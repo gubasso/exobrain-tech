@@ -3,9 +3,10 @@
   installShellFiles,
   rustPlatform,
   # The commit of the source and its day, which `--version` prints. The source
-  # of a flake has no `.git`, so the build script reads them here.
-  commit,
-  date,
+  # of a flake has no `.git`, so the build script reads them here. Without
+  # them, the line holds only the version.
+  commit ? "",
+  date ? "",
 }:
 
 let
