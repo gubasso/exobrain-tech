@@ -214,11 +214,14 @@ pub(super) fn home() -> Option<PathBuf> {
     Some(home.canonicalize().unwrap_or(home))
 }
 
+/// The folder in a variable, or its default below the home folder.
+pub(super) fn folder_or(name: &str, default: &str) -> Option<PathBuf> {
+    folder_in(name).or_else(|| Some(folder_in("HOME")?.join(default)))
+}
+
 /// The path of the user file, where a home folder is known.
-fn user_file() -> Option<PathBuf> {
-    folder_in("XDG_CONFIG_HOME")
-        .or_else(|| Some(folder_in("HOME")?.join(".config")))
-        .map(|folder| folder.join("exobrain/git-save.toml"))
+pub(super) fn user_file() -> Option<PathBuf> {
+    Some(folder_or("XDG_CONFIG_HOME", ".config")?.join("exobrain/git-save.toml"))
 }
 
 /// The built-in rules.

@@ -29,6 +29,7 @@ use serde::Serialize;
 use self::git::{Temporary, run as run_git};
 use self::project::Project;
 use self::restore::{LeftOut, Part, from_top, lexical, named, of_current, require};
+pub(super) use self::setup::{ask, has_script, uninstall};
 use self::store::{Change, Save, Saved, Store, short};
 use crate::cli::git_save::{
     CreateArgs, DiffArgs, GitSaveArgs, GitSaveCommand, ListArgs, PathArgs, RestoreArgs, SourceArgs,
@@ -458,6 +459,32 @@ fn path(args: &PathArgs) -> Result<u8, Failure> {
         format!("{}\n", path.display())
     });
     Ok(0)
+}
+
+/// What `exobrain uninstall` leaves: the user file, the saves, and a schedule
+/// of the user. Only a schedule with the name that the skill proposes shows.
+pub(super) fn what_stays() -> Result<String, Failure> {
+    let mut text = String::new();
+    let file = config::user_file().filter(|file| file.symlink_metadata().is_ok());
+    if let Some(file) = &file {
+        let _ = writeln!(text, "the user file stays: {}", file.display());
+    }
+    let saves = store::root()?;
+    if saves.symlink_metadata().is_ok() {
+        let saves = std::path::absolute(&saves).unwrap_or(saves);
+        let word = shell_word(&saves.to_string_lossy());
+        let _ = writeln!(text, "the saves stay: {}", saves.display());
+        let _ = writeln!(text, "to delete all of them for good: rm -rf {word}");
+    }
+    let units = config::folder_or("XDG_CONFIG_HOME", ".config");
+    for name in ["timer", "service"].map(|kind| format!("exobrain-git-save-prune.{kind}")) {
+        let unit = units.as_ref().map(|at| at.join("systemd/user").join(&name));
+        if let Some(unit) = unit.filter(|unit| unit.symlink_metadata().is_ok()) {
+            let _ = writeln!(text, "your schedule stays: {}", unit.display());
+            let _ = writeln!(text, "to stop it: systemctl --user disable --now {name}");
+        }
+    }
+    Ok(text)
 }
 
 #[cfg(test)]

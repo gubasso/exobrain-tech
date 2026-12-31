@@ -761,7 +761,12 @@ fn skill_landing_names_an_old_host_landing_except_in_some_commands() {
         &["skill", "install", "--scope", "project", HOOKS],
         &["skill", "uninstall", "--scope", "project"],
         &["skill", "install", "--scope", "host"],
+        &["uninstall"],
+        &["uninstall", "--yes"],
     ] {
+        if args == ["uninstall"] {
+            land_on_the_host(&scratch, "0.1.0");
+        }
         let text = run(&project, args);
         assert!(!text.contains(OLD), "{args:?}: {text}");
     }

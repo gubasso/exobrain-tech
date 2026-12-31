@@ -10,6 +10,7 @@ pub mod host_check;
 pub mod outdated;
 pub mod skill;
 pub mod store_guard;
+pub mod uninstall;
 
 use clap::{Parser, Subcommand};
 
@@ -102,4 +103,30 @@ Example:
     exobrain store-guard
     exobrain store-guard --min-size 1G --json")]
     StoreGuard(store_guard::StoreGuardArgs),
+    /// Remove the files that exobrain created outside its package.
+    ///
+    /// These are the script `git` of the automatic save, its user file while
+    /// nobody edited it, and the skills in the home. The command shows them
+    /// and asks. The program stays, and so do the skills in a project.
+    #[command(after_long_help = "\
+Example:
+    exobrain uninstall
+
+Exit codes:
+    0  Success, also where nothing is left to remove or an edited file stays
+    2  An error. The parts that do not depend on it are done
+    3  The script `git` cannot go, or another file is in its place, so nothing
+    was removed. The program must stay, because that file can still call it
+
+What stays:
+    The saves of `exobrain git-save`. The output names their folder.
+    An edited file. The output names it.
+    A schedule of your own for `exobrain git-save prune`. The output names it
+    where it has the name exobrain-git-save-prune in the systemd folder of the
+    user. The command cannot see another name or another scheduler, such as
+    cron.
+    The program, the list of the created files, and the script uninstall.sh in
+    the data folder. That script calls this command, and then removes the rest
+    and the program.")]
+    Uninstall(uninstall::UninstallArgs),
 }

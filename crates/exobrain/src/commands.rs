@@ -11,3 +11,4 @@ pub mod man;
 pub mod outdated;
 pub mod skill;
 pub mod store_guard;
+pub mod uninstall;

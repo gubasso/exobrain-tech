@@ -46,6 +46,7 @@ fn main() -> ExitCode {
         Commands::Outdated(args) => commands::outdated::run(args),
         Commands::Skill(args) => commands::skill::run(args),
         Commands::StoreGuard(args) => commands::store_guard::run(args),
+        Commands::Uninstall(args) => commands::uninstall::run(args),
     };
     match result {
         Ok(code) => ExitCode::from(code),

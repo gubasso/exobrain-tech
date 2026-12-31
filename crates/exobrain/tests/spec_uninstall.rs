@@ -25,6 +25,7 @@ const SCRIPT: &str = ".local/share/exobrain/uninstall.sh";
 const GIT: &str = ".local/share/exobrain/git-save/bin/git";
 const USER_FILE: &str = ".config/exobrain/git-save.toml";
 const TEMPLATE: &str = "../../programming/cli-design/templates/uninstall/uninstall.sh";
+const SAVES: &str = ".local/state/exobrain/git-save";
 const EDIT: &str = "an edit of a person\n";
 
 /// The tools that the script calls, and no package manager.
@@ -89,11 +90,29 @@ impl Host {
         out
     }
 
-    /// Run the uninstall script with a yes. `PATH` holds only its tools.
+    /// A home with the skills and the automatic save.
+    fn whole() -> Self {
+        let host = Self::landed();
+        let folder = host.home.to_str().unwrap();
+        host.exits(0, &["git-save", "setup", "--yes", "--folder", folder]);
+        host
+    }
+
+    /// Install the program where the script finds it. No tool owns it.
+    fn with_program(&self) -> PathBuf {
+        let program = self.at("bin/exobrain");
+        std::fs::create_dir_all(program.parent().unwrap()).unwrap();
+        symlink(assert_cmd::cargo::cargo_bin!("exobrain"), &program).unwrap();
+        program
+    }
+
+    /// Run the uninstall script with a yes. `PATH` holds only its tools, and
+    /// the program where [`Host::with_program`] put it.
     fn run_script(&self) -> Output {
         let mut command = self.command(&self.scratch.root().join("tools/bash"));
+        let path = [self.at("bin"), self.scratch.root().join("tools")];
         command
-            .env("PATH", self.scratch.root().join("tools"))
+            .env("PATH", std::env::join_paths(path).unwrap())
             .arg(self.at(SCRIPT))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -391,4 +410,173 @@ fn uninstall_the_script_comes_from_the_template_after_an_update() {
         let own = is_listed.then(|| sum(current.as_bytes()));
         assert_eq!(host.list().get(&path), own.as_ref());
     }
+}
+
+/// VERIFIES uninstall:the-command-calls-the-two-parts
+#[test]
+fn uninstall_the_command_calls_the_two_parts() {
+    let host = Host::whole();
+    write(&host.at(SKILL), EDIT);
+    let user_file = read(host.at(USER_FILE)) + "# mine\n";
+    write(&host.at(USER_FILE), &user_file);
+    let before = host.files();
+    let out = host.exits(2, &["uninstall"]);
+    assert!(stderr_of(&out).contains("--yes"), "{out:?}");
+    let shown = stdout_of(&out);
+    for path in [GIT, ".agents/skills/exobrain-hooks-setup/SKILL.md"] {
+        assert!(shown.contains(path), "{path}: {shown}");
+    }
+    assert_eq!(host.files(), before);
+
+    let expected = [LIST, SCRIPT, SKILL, USER_FILE].map(|path| host.at(path));
+    for _ in 0..2 {
+        let out = host.exits(0, &["uninstall", "--yes"]);
+        assert_eq!(host.left(), BTreeSet::from(expected.clone()));
+        assert_eq!(read(host.at(USER_FILE)), user_file);
+        let listed: Vec<_> = host.list().into_keys().map(PathBuf::from).collect();
+        assert_eq!(listed, [host.at(SKILL), host.at(SCRIPT)]);
+        assert!(stdout_of(&out).contains(USER_FILE), "{out:?}");
+    }
+    // Nothing is left to remove, so the command asks nothing.
+    host.exits(0, &["uninstall"]);
+    let named = host.exits(0, &["uninstall", "--help"]);
+    assert!(stdout_of(&named).contains("\n    3  "), "{named:?}");
+}
+
+/// VERIFIES uninstall:the-command-calls-the-two-parts
+#[test]
+fn uninstall_the_command_calls_the_two_parts_after_a_fault_in_one() {
+    // An unedited user file goes too, and the other part has a fault.
+    let host = Host::whole();
+    write(&host.at(RECORD), "{");
+    let out = host.exits(2, &["uninstall", "--yes"]);
+    assert!(stderr_of(&out).contains(RECORD), "{out:?}");
+    assert!(!host.at(GIT).exists() && !host.at(USER_FILE).exists());
+    assert!(host.at(SKILL).exists());
+
+    let host = Host::whole();
+    let folder = host.at(USER_FILE).parent().unwrap().to_path_buf();
+    let mode = |mode| {
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(mode)).unwrap();
+    };
+    mode(0o555);
+    let out = host.exits(2, &["uninstall", "--yes"]);
+    mode(0o755);
+    assert!(stderr_of(&out).contains(USER_FILE), "{out:?}");
+    assert!(!host.at(GIT).exists() && !host.at(SKILL).exists());
+}
+
+/// VERIFIES uninstall:the-command-calls-the-two-parts
+#[test]
+fn uninstall_the_command_calls_the_two_parts_for_the_script() {
+    let host = Host::whole();
+    let program = host.with_program();
+    write(&host.at(SKILL), EDIT);
+    let repo = host.scratch.full_repo("repo");
+    let mut save = host.command(assert_cmd::cargo::cargo_bin!("exobrain"));
+    save.current_dir(repo).args(["git-save", "create"]);
+    assert!(save.output().unwrap().status.success());
+    let out = host.run_script();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(!stderr_of(&out).contains("failed"), "{out:?}");
+    let saves = host.at(SAVES);
+    let left: Vec<_> = host
+        .left()
+        .into_iter()
+        .filter(|path| !path.starts_with(&saves))
+        .collect();
+    assert_eq!(left, [host.at(SKILL), program]);
+    assert!(saves.read_dir().unwrap().next().is_some());
+    assert!(stdout_of(&out).contains(saves.to_str().unwrap()), "{out:?}");
+}
+
+/// VERIFIES uninstall:the-script-git-goes-first
+#[test]
+fn uninstall_the_script_git_goes_first() {
+    let host = Host::whole();
+    let edited = read(host.at(GIT)) + "# mine\n";
+    write(&host.at(GIT), &edited);
+    host.with_program();
+    let before = host.files();
+    let state = host.at(".local/state/exobrain");
+    let mode = |mode| {
+        std::fs::set_permissions(&state, std::fs::Permissions::from_mode(mode)).unwrap();
+    };
+    mode(0o555);
+    let command = host.exits(3, &["uninstall", "--yes"]);
+    let script = host.run_script();
+    mode(0o755);
+    assert_eq!(script.status.code(), Some(1), "{script:?}");
+    for out in [command, script] {
+        let error = stderr_of(&out);
+        assert!(error.contains("the edited script cannot move"), "{error}");
+        assert!(error.contains("Permission denied"), "{error}");
+    }
+    assert_eq!(host.files(), before);
+
+    // With a state folder that takes the file, the script finishes.
+    let out = host.run_script();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(!host.at(GIT).exists() && !host.at(SKILL).exists());
+    let moved = host.at(".local/state/exobrain/edited-git");
+    assert_eq!(read(&moved), edited);
+    assert!(stdout_of(&out).contains(moved.to_str().unwrap()), "{out:?}");
+}
+
+/// VERIFIES uninstall:the-script-git-goes-first
+#[test]
+fn uninstall_the_script_git_goes_first_or_another_file_stays() {
+    let host = Host::whole();
+    write(
+        &host.at(GIT),
+        "#!/bin/sh\nexec exobrain git-save run -- \"$@\"\n",
+    );
+    let before = host.files();
+    for args in [&["uninstall"][..], &["uninstall", "--yes"]] {
+        let error = stderr_of(&host.exits(3, args));
+        assert!(error.contains(host.at(GIT).to_str().unwrap()), "{error}");
+        assert!(error.contains("move it away"), "{error}");
+        assert_eq!(host.files(), before);
+    }
+}
+
+/// VERIFIES uninstall:the-output-names-what-stays
+#[test]
+fn uninstall_the_output_names_what_stays() {
+    let mut host = Host::new();
+    host.home = host.scratch.root().join("a home");
+    std::fs::create_dir(&host.home).unwrap();
+    let out = stdout_of(&host.exits(0, &["uninstall", "--yes"]));
+    assert_eq!(out, "");
+
+    let saves = host.at(SAVES);
+    write(&saves.join("foo.git/HEAD"), "a save\n");
+    let beside = host.at(".local/state/exobrain/edited-git");
+    write(&beside, EDIT);
+    // The program names only these two, and leaves them.
+    let units = host.at(".config/systemd/user");
+    let names = [
+        "exobrain-git-save-prune.timer",
+        "exobrain-git-save-prune.service",
+    ];
+    for name in names.iter().chain(&["another.timer"]) {
+        write(&units.join(name), "[Unit]\n");
+    }
+    let before = host.files();
+    let out = stdout_of(&host.exits(0, &["uninstall", "--yes"]));
+    assert_eq!(host.files(), before);
+    for name in names {
+        assert!(out.contains(units.join(name).to_str().unwrap()), "{out}");
+        let line = format!("systemctl --user disable --now {name}\n");
+        assert!(out.contains(&line), "{out}");
+    }
+    assert!(!out.contains("another.timer"), "{out}");
+
+    let (_, line) = out.split_once("rm -rf ").unwrap();
+    let line = format!("rm -rf {}", line.lines().next().unwrap());
+    let mut shell = host.command(&host.scratch.root().join("tools/bash"));
+    shell.env("PATH", host.scratch.root().join("tools"));
+    assert!(shell.args(["-c", &line]).status().unwrap().success());
+    assert!(!saves.exists());
+    assert!(beside.exists() && units.join(names[0]).exists());
 }

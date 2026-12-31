@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use crate::cli::Commands;
-use crate::cli::skill::{InstallArgs, SkillArgs, SkillCommand, UninstallArgs, ViewArgs};
+use crate::cli::skill::{InstallArgs, ScopeArg, SkillArgs, SkillCommand, UninstallArgs, ViewArgs};
 use crate::created::{self, Created};
 use crate::error::{Error, USAGE};
 use crate::landing::{Plan, Scope, Session, SkillFile, Target, VERSION, older_host_landing};
@@ -125,9 +125,11 @@ pub const SKILLS: &[Skill] = &[
 /// each silent command.
 pub fn name_an_old_host_landing(command: &Commands) {
     let silent = match command {
-        Commands::Completion(_) | Commands::DenyScan(_) | Commands::GitSave(_) | Commands::Man => {
-            true
-        }
+        Commands::Completion(_)
+        | Commands::DenyScan(_)
+        | Commands::GitSave(_)
+        | Commands::Man
+        | Commands::Uninstall(_) => true,
         Commands::Skill(args) => matches!(
             args.command,
             SkillCommand::Install(_) | SkillCommand::Uninstall(_)
@@ -250,6 +252,31 @@ fn install(args: &InstallArgs) -> Result<u8, Error> {
     ));
     let kept = !plan.kept.is_empty() || script.is_some();
     Ok(if kept { KEPT } else { 0 })
+}
+
+/// Remove the landing of the home for `exobrain uninstall`, or only show it.
+/// Returns whether there is one.
+///
+/// # Errors
+///
+/// A landing that cannot be read or removed.
+pub(super) fn uninstall_from_host(dry_run: bool) -> Result<bool, Error> {
+    let target = Target::of(Scope::Host)?;
+    let session = Session::open(target.clone())?;
+    let is_landed = session.is_landed();
+    if is_landed && dry_run {
+        let plan = session.plan_uninstall()?;
+        announce(&target, &plan, None);
+        for path in &plan.kept {
+            output::note(&format!("exobrain: {path} is edited and stays"));
+        }
+    } else if is_landed {
+        drop(session);
+        uninstall(&UninstallArgs {
+            scope: ScopeArg::Host,
+        })?;
+    }
+    Ok(is_landed)
 }
 
 fn uninstall(args: &UninstallArgs) -> Result<u8, Error> {

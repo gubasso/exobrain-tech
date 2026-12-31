@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use sha2::{Digest as _, Sha256};
 
-use super::config::{Config, Entry, home, line_for, quoted};
+use super::config::{Config, Entry, home, line_for, quoted, user_file};
 use super::git::{SCRIPT_MARK, is_script, on_path};
 use super::run::locate;
 use crate::cli::git_save::SetupArgs;
@@ -88,12 +88,11 @@ enum Action {
 
 /// Run `exobrain git-save setup`.
 pub(super) fn setup(args: &SetupArgs) -> Result<u8, Failure> {
-    let no_home = || Failure::new(Kind::BadUsage, "no home folder: HOME is not set");
-    let script = created::data_folder().map_err(|_| no_home())?;
-    let script = script.join("git-save/bin/git");
+    let script = script_path()?;
     let config = Config::load();
     if config.as_ref().is_ok_and(|config| config.file.is_none()) {
-        return Err(no_home());
+        let message = "no home folder: HOME is not set";
+        return Err(Failure::new(Kind::BadUsage, message));
     }
     match config {
         // A fault in the user file does not keep the script in its place.
@@ -103,6 +102,41 @@ pub(super) fn setup(args: &SetupArgs) -> Result<u8, Failure> {
         config if args.remove => remove(args, &script, &config?, None),
         config => install(args, &script, &config?),
     }
+}
+
+/// The path of the script.
+fn script_path() -> Result<PathBuf, Failure> {
+    created::data_folder()
+        .map(|folder| folder.join("git-save/bin/git"))
+        .map_err(|_| Failure::new(Kind::BadUsage, "no home folder: HOME is not set"))
+}
+
+/// Whether the script, or another file, stands in the place of the script.
+pub fn has_script() -> bool {
+    script_path().is_ok_and(|script| script.symlink_metadata().is_ok())
+}
+
+/// Take the automatic save back for `exobrain uninstall`, or only show the
+/// changes. Returns whether there is one.
+pub fn uninstall(dry_run: bool) -> Result<bool, Failure> {
+    let script = script_path()?;
+    let file = user_file().unwrap_or_default();
+    // That file can call exobrain too, and only its owner knows.
+    if has_script() && !is_script(&script) {
+        return Err(another_file(&script));
+    }
+    let changes = is_script(&script) || is_unchanged(&file);
+    if changes || file.exists() {
+        setup(&SetupArgs {
+            folder: None,
+            local: false,
+            remove: true,
+            yes: !dry_run,
+            dry_run,
+            json: false,
+        })?;
+    }
+    Ok(changes)
 }
 
 /// The folder of the call, as a line of `folders`.
@@ -454,7 +488,7 @@ fn in_double_quotes(text: &str) -> String {
 }
 
 /// Read one line from the terminal, where there is one.
-pub(super) fn ask(question: &str) -> Option<String> {
+pub fn ask(question: &str) -> Option<String> {
     if !std::io::stdin().is_terminal() {
         return None;
     }
