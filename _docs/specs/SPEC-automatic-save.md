@@ -24,6 +24,8 @@
     - [Scenario: Another program owns the user file](#scenario-another-program-owns-the-user-file)
   - [`automatic-save:remove-takes-back-only-its-own` — remove takes back only its own](#automatic-saveremove-takes-back-only-its-own--remove-takes-back-only-its-own)
     - [Scenario: The user edited the file](#scenario-the-user-edited-the-file)
+  - [`automatic-save:an-edited-script-moves` — An edited script moves](#automatic-savean-edited-script-moves--an-edited-script-moves)
+    - [Scenario: A host runs setup at each update](#scenario-a-host-runs-setup-at-each-update)
   - [`automatic-save:help-states-the-limits` — The help states what passes around the script](#automatic-savehelp-states-the-limits--the-help-states-what-passes-around-the-script)
     - [Scenario: A user relies on an alias](#scenario-a-user-relies-on-an-alias)
 
@@ -194,9 +196,10 @@ Verify: `cargo nextest run -E 'test(automatic_save_config_shows_what_is_in_use)'
 
 1. It writes the script to `${XDG_DATA_HOME:-$HOME/.local/share}/exobrain/git-save/bin/git`. The script calls `exobrain` by the full path that the `PATH` finds, with no link resolved, so a project with an older `exobrain` does not break git. If that path is directly in the Nix store, `setup` exits 2 and changes nothing, because a clean-up can delete the path. If `exobrain` is gone later, the script exits 127 and names itself as the file to delete.
 2. It writes the user file only where none exists.
-3. It prints the line that puts the folder of the script first on the `PATH`. It changes no profile of a shell.
+3. It writes the list of created files and the uninstall script, as [`SPEC-uninstall.md`](./SPEC-uninstall.md) states. If an edited uninstall script stays, `setup` exits 1.
+4. It prints the line that puts the folder of the script first on the `PATH`. It changes no profile of a shell.
 
-Where the user file exists, `setup` leaves it as it is. If it already switches the save on for the folder, `setup` exits 0. If not, `setup` prints the exact lines to add and exits 1. A second run with the same answer changes no file. If a change fails, `setup` exits 2, the changes before it stay, and a second run makes the others. `--json` prints `schema_version`, `dry_run`, `on`, `changed`, and `lines`. `on` says whether the user file switches the save on for the folder of the call, or with `--remove` and no `--local`, for any folder. An entry of `changed` holds `path` and `action`, which is `write` or `delete`, and `lines` holds the lines to add or to take out.
+Where the user file exists, `setup` leaves it as it is. If it already switches the save on for the folder, `setup` exits 0. If not, `setup` prints the exact lines to add and exits 1. A second run with the same answer changes no file. If a change fails, `setup` exits 2, the changes before it stay, and a second run makes the others. `--json` prints `schema_version`, `dry_run`, `on`, `changed`, and `lines`. `on` says whether the user file switches the save on for the folder of the call, or with `--remove` and no `--local`, for any folder. An entry of `changed` holds `path` and `action`, which is `write`, `delete`, or `move`. With `move`, it also holds the new path in `to`. `lines` holds the lines to add or to take out.
 
 #### Scenario: Another program owns the user file
 
@@ -208,9 +211,9 @@ Verify: `cargo nextest run -E 'test(automatic_save_setup_switches_it_on)'`
 
 ### `automatic-save:remove-takes-back-only-its-own` — remove takes back only its own
 
-`exobrain git-save setup --remove` MUST delete only the script and an unchanged user file that `setup` wrote.
+`exobrain git-save setup --remove` MUST take away only the script and an unchanged user file that `setup` wrote.
 
-The first line of a file that `setup` writes holds the checksum of the rest, so an edit shows. The program deletes no file with another content, and prints the lines to take out of it. It then deletes the folders with its own name where they are empty. With `--local`, it takes back only the current project, and the script stays where the user file names another folder. If a line for a folder above the project still switches the save on there, the output says so, names that line, and prints the `!` line to add. No save is deleted.
+The first line of a file that `setup` writes holds the checksum of the rest, so an edit shows. The program deletes no file with another content, and prints the lines to take out of it. It then deletes the folders with its own name where they are empty. With `--local`, it takes back only the current project, and the script stays where the user file names another folder. If a line for a folder above the project still switches the save on there, the output says so, names that line, and prints the `!` line to add. If the user file has an error, the script still goes, and the output says that it cannot name the lines of the file. No save is deleted.
 
 #### Scenario: The user edited the file
 
@@ -219,6 +222,22 @@ The first line of a file that `setup` writes holds the checksum of the rest, so 
 - THEN the script is gone, the user file stays, and the output names its lines
 
 Verify: `cargo nextest run -E 'test(automatic_save_remove_takes_back_only_its_own)'`
+
+### `automatic-save:an-edited-script-moves` — An edited script moves
+
+When `setup` or `setup --remove` replaces or takes away an edited script, it MUST first move the text to a free name in `${XDG_STATE_HOME:-$HOME/.local/state}/exobrain/`.
+
+The script cannot stay in its place: once `exobrain` is gone, it stops each git call. The name is `edited-git`, or `edited-git-2` and so on where that one exists, and the file is not executable. The output names it. The program writes a copy, makes sure that the copy is complete, and only then deletes the script. If that fails, the command exits 2, and the script stays as it is.
+
+A script is unedited if it equals a text that a release wrote for the path of `exobrain` that stands in it. So a script of an older release, or one with another path, goes with no copy. A file without the mark of `setup` belongs to another program and stays.
+
+#### Scenario: A host runs setup at each update
+
+- GIVEN an unedited script with the old path of `exobrain`, and then one where the user added a line
+- WHEN `exobrain git-save setup` runs in each case
+- THEN each one is replaced, and only the second one leaves a copy with that line
+
+Verify: `cargo nextest run -E 'test(automatic_save_an_edited_script_moves)'`
 
 ### `automatic-save:help-states-the-limits` — The help states what passes around the script
 
