@@ -65,6 +65,8 @@ End-to-end black-box tests sit above this pyramid and run at pre-push, which CI 
 | Integration  | Two-or-more components together, OR your code's seam to one external dep | Stubs/fakes of the boundary, or a real contained dep               | tens of ms – s | pre-push   |
 | E2E (system) | The whole product through its public CLI entry point, against real state | The actual real things (live binary, real network, real container) | s – min        | pre-push   |
 
+An acceptance test starts the finished program and proves a rule of its spec. The name says what the test proves, and the tier says what it touches: against real external systems it is an E2E test, and against fakes or a contained dependency it is an integration test. `sdd method acceptance-tests` owns the rest.
+
 [Tests, linters, and other checks](../../testing/check-classification.md) states the place and the cost of each tier, in the hooks and in CI.
 
 **The framing that trips people up: integration ≠ "touches real things." Integration = "tests the interaction between things."**
