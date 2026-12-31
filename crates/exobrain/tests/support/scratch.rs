@@ -59,7 +59,6 @@ impl Scratch {
             .env("XDG_STATE_HOME", self.state())
             .env("XDG_DATA_HOME", self.root().join("data"))
             .env("XDG_CONFIG_HOME", self.root().join("config"))
-            .env("XDG_DATA_HOME", self.root().join("data"))
             .env("XDG_CACHE_HOME", self.root().join("cache"))
             .current_dir(dir);
         command
