@@ -8,7 +8,7 @@ The runner is the person or the session that follows [`runbook.md`](./runbook.md
 
 The skill `exobrain-clean-room` holds the instructions of each role. `exobrain skill install --scope host` lands it at the host scope, so every session lists it. The brief of a session names only the role, the folder of the work, and the plan, its queue item, and the slice where there is one. Only the brief of a spec role names the source.
 
-The skill never lands in the new repository, because its name alone tells the new project that it comes from a migration. On a host with no landing, `exobrain skill show exobrain-clean-room` prints the instructions.
+The skill never lands in the new repository, because its name alone tells the new project that it comes from a migration. On a host with no landing, `exobrain skill view exobrain-clean-room` prints the instructions.
 
 ## What each role reads, writes, and never touches
 

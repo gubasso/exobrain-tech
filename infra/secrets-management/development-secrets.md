@@ -12,7 +12,7 @@ The practice forbids one thing: the secret in the environment of the shell. The 
 
 The practice binds the committed configuration of each project that follows this canon and has a loader. The wrapper, the secret tool, and the loader stay a free choice. A user keeps the same practice in a loader of their own, outside the committed files.
 
-The rule is `project-platform:a-loader-loads-no-secret`. The skill `exobrain-dev-secrets`, which `exobrain skill show exobrain-dev-secrets` prints, helps a user land the practice.
+The rule is `project-platform:a-loader-loads-no-secret`. The skill `exobrain-dev-secrets`, which `exobrain skill view exobrain-dev-secrets` prints, helps a user land the practice.
 
 ## What the project commits
 
