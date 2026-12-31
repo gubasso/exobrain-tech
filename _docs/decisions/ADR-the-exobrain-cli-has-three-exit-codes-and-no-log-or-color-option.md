@@ -7,7 +7,7 @@ The library asks a command-line program for the exit codes of `sysexits`, a log 
 ## Considered Options
 
 - `the exit codes 0, 1, and 2` — chosen.
-- `the exit codes of sysexits` — rejected: no caller acts on them, and scripts already read 1 and 2.
+- `the exit codes of sysexits` — rejected: no caller acts on them.
 - `no log file` — chosen.
 - `a log file with rotation and levels` — deferred: revisit if a part of `exobrain` runs as a service.
 - `no color option` — chosen.
