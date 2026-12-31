@@ -7,7 +7,7 @@ compatibility: Needs git, prek 0.5.7 or newer, gh, and the exobrain CLI on the h
 
 # exobrain-hooks-setup
 
-Set up the git hooks of one project to the canon of exobrain-tech: prek is the only runner, the project adopts what it takes from the reference sets of its stacks, the hook `hook-revisions` holds each shared `rev` to the exobrain-tech tag of the project, and the host supplies the `exobrain` CLI. Where a file named here is not on disk, `exobrain skill show exobrain-hooks-setup --file <path>` prints it, for example `--file references/runner.md`.
+Set up the git hooks of one project to the canon of exobrain-tech: prek is the only runner, the project adopts what it takes from the reference sets of its stacks, the hook `hook-revisions` holds each shared `rev` to the exobrain-tech tag of the project, and the host supplies the `exobrain` CLI. Where a file named here is not on disk, `exobrain skill view exobrain-hooks-setup --file <path>` prints it, for example `--file references/runner.md`.
 
 ## Sources
 

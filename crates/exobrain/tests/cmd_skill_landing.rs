@@ -696,7 +696,7 @@ fn skill_landing_names_an_old_host_landing() {
     land_on_the_host(&scratch, running);
     let commands: [&[&str]; 5] = [
         &["skill", "list"],
-        &["skill", "show", "no-such-skill"],
+        &["skill", "view", "no-such-skill"],
         &["doctor"],
         &["host-check"],
         &["outdated"],

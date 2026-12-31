@@ -21,11 +21,14 @@ Example:
     exobrain skill list")]
     List,
     /// Print one skill's `SKILL.md`, or one file of its package.
-    #[command(after_long_help = "\
+    #[command(
+        alias = "show",
+        after_long_help = "\
 Example:
-    exobrain skill show exobrain-hooks-setup
-    exobrain skill show exobrain-hooks-setup --file references/runner.md")]
-    Show(ShowArgs),
+    exobrain skill view exobrain-hooks-setup
+    exobrain skill view exobrain-hooks-setup --file references/runner.md"
+    )]
+    View(ViewArgs),
     /// Land the skills of this version as plain files under
     /// `.claude/skills/` and `.agents/skills/`.
     ///
@@ -90,9 +93,9 @@ pub struct UninstallArgs {
     pub scope: ScopeArg,
 }
 
-/// Arguments of `exobrain skill show`.
+/// Arguments of `exobrain skill view`.
 #[derive(Debug, Args)]
-pub struct ShowArgs {
+pub struct ViewArgs {
     /// The skill's name.
     #[arg(value_name = "NAME")]
     pub name: String,

@@ -66,9 +66,9 @@ fn skill_prints_the_embedded_skills_list_names_each_folder() {
 }
 
 #[test]
-fn skill_prints_the_embedded_skills_show_prints_skill_md() {
+fn skill_prints_the_embedded_skills_view_prints_skill_md() {
     for name in folder_names() {
-        let out = exobrain(&["skill", "show", &name]);
+        let out = exobrain(&["skill", "view", &name]);
         assert!(out.status.success(), "{name}");
         let on_disk = std::fs::read(skills_dir().join(&name).join("SKILL.md")).unwrap();
         assert_eq!(out.stdout, on_disk, "{name}");
@@ -86,7 +86,7 @@ fn skill_prints_the_embedded_skills_every_file_of_the_folder() {
     for name in folder_names() {
         let dir = skills_dir().join(&name);
         for rel in files_under(&dir) {
-            let out = exobrain(&["skill", "show", &name, "--file", &rel]);
+            let out = exobrain(&["skill", "view", &name, "--file", &rel]);
             assert!(out.status.success(), "{name}: {rel} is not embedded");
             assert_eq!(out.stdout, std::fs::read(dir.join(&rel)).unwrap(), "{rel}");
         }
@@ -94,8 +94,24 @@ fn skill_prints_the_embedded_skills_every_file_of_the_folder() {
 }
 
 #[test]
+fn skill_prints_the_embedded_skills_show_is_an_alias_of_view() {
+    let file = ["--file", "references/runner.md"];
+    let unknown = ["--file", "references/none.md"];
+    for rest in [&[][..], &file, &unknown, &["--help"]] {
+        let call = |verb| exobrain(&[&["skill", verb, "exobrain-hooks-setup"], rest].concat());
+        let (view, show) = (call("view"), call("show"));
+        assert_eq!(view.status.code(), show.status.code(), "{rest:?}");
+        assert_eq!(view.stdout, show.stdout, "{rest:?}");
+        assert_eq!(view.stderr, show.stderr, "{rest:?}");
+    }
+    let help = String::from_utf8(exobrain(&["skill", "--help"]).stdout).unwrap();
+    assert!(help.contains("\n  view "), "{help}");
+    assert!(!help.contains("show"), "{help}");
+}
+
+#[test]
 fn skill_prints_the_embedded_skills_refuses_an_unknown_name() {
-    let out = exobrain(&["skill", "show", "no-such-skill"]);
+    let out = exobrain(&["skill", "view", "no-such-skill"]);
     assert_eq!(out.status.code(), Some(2));
     assert!(out.stdout.is_empty());
     let err = String::from_utf8(out.stderr).unwrap();
@@ -107,7 +123,7 @@ fn skill_prints_the_embedded_skills_refuses_an_unknown_name() {
 fn skill_prints_the_embedded_skills_refuses_an_unknown_file() {
     let out = exobrain(&[
         "skill",
-        "show",
+        "view",
         "exobrain-hooks-setup",
         "--file",
         "references/none.md",
@@ -135,10 +151,10 @@ fn skill_prints_the_embedded_skills_carries_each_clean_room_role() {
         "reviewer",
     ] {
         let rel = format!("references/{role}.md");
-        let out = exobrain(&["skill", "show", "exobrain-clean-room", "--file", &rel]);
+        let out = exobrain(&["skill", "view", "exobrain-clean-room", "--file", &rel]);
         assert!(out.status.success(), "{rel}");
         let skill =
-            String::from_utf8(exobrain(&["skill", "show", "exobrain-clean-room"]).stdout).unwrap();
+            String::from_utf8(exobrain(&["skill", "view", "exobrain-clean-room"]).stdout).unwrap();
         assert!(
             skill.contains(&format!("`{rel}`")),
             "SKILL.md routes to {rel}"
@@ -149,10 +165,10 @@ fn skill_prints_the_embedded_skills_carries_each_clean_room_role() {
 #[test]
 fn skill_prints_the_embedded_skills_routes_to_each_dev_secrets_task() {
     let skill =
-        String::from_utf8(exobrain(&["skill", "show", "exobrain-dev-secrets"]).stdout).unwrap();
+        String::from_utf8(exobrain(&["skill", "view", "exobrain-dev-secrets"]).stdout).unwrap();
     for task in ["host", "agents", "project"] {
         let rel = format!("references/{task}.md");
-        let out = exobrain(&["skill", "show", "exobrain-dev-secrets", "--file", &rel]);
+        let out = exobrain(&["skill", "view", "exobrain-dev-secrets", "--file", &rel]);
         assert!(out.status.success(), "{rel}");
         assert!(
             skill.contains(&format!("`{rel}`")),

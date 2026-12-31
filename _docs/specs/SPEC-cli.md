@@ -211,14 +211,14 @@ Verify: `cargo nextest run -E 'test(output_is_human_or_json)'`
 The binary MUST carry each skill of `crates/exobrain/skills/<name>/` and print it on request, in the form that `sdd skill` and `rk skill` use. A skill is a package folder: a `SKILL.md` with `name` and `description` frontmatter, and the files that it names, such as `references/<task>.md`. The binary embeds every file of the folder at compile time, so a project reads the skill of the CLI on its host with no checkout of exobrain-tech. Two commands read the skills and write nothing:
 
 - `exobrain skill list` prints the name of each skill, one per line.
-- `exobrain skill show <name> [--file <path>]` prints the `SKILL.md` of the skill, or the file at `<path>` relative to its folder, byte for byte.
+- `exobrain skill view <name> [--file <path>]` prints the `SKILL.md` of the skill, or the file at `<path>` relative to its folder, byte for byte. `skill show` is an alias of it, which the help does not name.
 
 An unknown name or path prints its reason on stderr, prints nothing on stdout, and exits 2. A skill names each set and chapter of exobrain-tech that it reads as `$EXOBRAIN_TECH/<path>`, and the hook `skill-sources` fails on each such path that the checkout does not hold. `exobrain-hooks-setup` sets up the git hooks of a project from the reference sets, as chapter 04 of `programming/project-bootstrap/` says. `exobrain-clean-room` gives each role of a clean-room migration its instructions, as `programming/greenfield-migration/` says, with one reference file per role. `exobrain-dev-secrets` helps a user set up a host, its coding agents, and one project by the practice of `infra/secrets-management/development-secrets.md`. `exobrain-git-save-setup` guides a user through `exobrain git-save setup`, and proves the result with `config` and `run --dry-run`. It then helps with the git rules of a coding agent, with the policy of `prune`, and with a schedule that the user owns.
 
 #### Scenario: A skill gains a reference file
 
 - GIVEN a skill folder that holds a new `references/<task>.md`, and a binary that does not embed it
-- WHEN the test suite runs `exobrain skill show <name> --file references/<task>.md`
+- WHEN the test suite runs `exobrain skill view <name> --file references/<task>.md`
 - THEN the command exits 2, and the test fails until the binary embeds the file
 
 Verify: `cargo nextest run -E 'test(skill_prints_the_embedded_skills)'`

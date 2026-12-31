@@ -7,7 +7,7 @@ compatibility: Needs the exobrain CLI, and git with a checkout of exobrain-tech 
 
 # exobrain-dev-secrets
 
-Help the user land one practice: an environment loader loads tools and plain values, and a secret goes only to the one command that needs it. `exobrain skill show exobrain-dev-secrets --file <path>` prints each file named here that is not on disk.
+Help the user land one practice: an environment loader loads tools and plain values, and a secret goes only to the one command that needs it. `exobrain skill view exobrain-dev-secrets --file <path>` prints each file named here that is not on disk.
 
 ## Sources
 

@@ -7,7 +7,7 @@ compatibility: Needs git, prek, sdd, Universal Ctags, and the exobrain CLI on th
 
 # exobrain-clean-room
 
-Run one role of a clean-room migration, as the handbook `$EXOBRAIN_TECH/programming/greenfield-migration/README.md` states it. A session holds one role for its whole life. The brief of the session names the role and the folder `<new-project>.ws/`, and the folder of the plan where the role reads it. `<new-project>.ws/` holds the workspace `clean-room/` and the new repository `<new-project>/`. Where the product is a content tree, read each `docs/` of this skill as `_docs/`. On a host where the skill is not landed, `exobrain skill show exobrain-clean-room --file <path>` prints it, for example `--file references/builder.md`.
+Run one role of a clean-room migration, as the handbook `$EXOBRAIN_TECH/programming/greenfield-migration/README.md` states it. A session holds one role for its whole life. The brief of the session names the role and the folder `<new-project>.ws/`, and the folder of the plan where the role reads it. `<new-project>.ws/` holds the workspace `clean-room/` and the new repository `<new-project>/`. Where the product is a content tree, read each `docs/` of this skill as `_docs/`. On a host where the skill is not landed, `exobrain skill view exobrain-clean-room --file <path>` prints it, for example `--file references/builder.md`.
 
 ## Sources
 

@@ -9,12 +9,12 @@
 use std::collections::BTreeSet;
 
 use crate::cli::Commands;
-use crate::cli::skill::{InstallArgs, ShowArgs, SkillArgs, SkillCommand, UninstallArgs};
+use crate::cli::skill::{InstallArgs, SkillArgs, SkillCommand, UninstallArgs, ViewArgs};
 use crate::error::{Error, USAGE};
 use crate::landing::{Plan, Scope, Session, SkillFile, Target, VERSION, older_host_landing};
 use crate::output;
 
-/// The file that `show` prints when the call names none.
+/// The file that `view` prints when the call names none.
 pub const ENTRY: &str = "SKILL.md";
 
 /// One embedded skill: its name, and each file of its package with its
@@ -157,7 +157,7 @@ pub fn run(args: &SkillArgs) -> Result<u8, Error> {
             output::result(&names);
             Ok(0)
         }
-        SkillCommand::Show(show_args) => Ok(show(show_args)),
+        SkillCommand::View(view_args) => Ok(view(view_args)),
         SkillCommand::Install(install_args) => install(install_args),
         SkillCommand::Uninstall(uninstall_args) => uninstall(uninstall_args),
     }
@@ -304,7 +304,7 @@ fn warn_about_the_other_scope(target: &Target, plan: &Plan) {
     }
 }
 
-fn show(args: &ShowArgs) -> u8 {
+fn view(args: &ViewArgs) -> u8 {
     let Some(skill) = find(&args.name) else {
         return USAGE;
     };
