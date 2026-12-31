@@ -518,7 +518,10 @@ fn save_prune_the_policy_has_four_levels() {
         [&foo, &bar].map(|dir| scratch.ids(dir).len())
     };
     let shown = |dir: &Path, key: &str| {
-        let object = scratch.json(dir, &["config"]);
+        let mut config = scratch.command(assert_cmd::cargo::cargo_bin!("exobrain"), dir);
+        let out = config.args(["config", "--json"]).output().unwrap();
+        assert!(out.status.success(), "{out:?}");
+        let object: Value = serde_json::from_slice(&out.stdout).unwrap();
         let settings = items(&object["settings"]).to_vec();
         let mut own = settings.into_iter().filter(|value| value["key"] == key);
         let value = own.next().unwrap();

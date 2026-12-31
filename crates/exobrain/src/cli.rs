@@ -2,6 +2,7 @@
 //! subcommand's arguments. No behavior lives here.
 
 pub mod completion;
+pub mod config;
 pub mod deny_scan;
 pub mod doctor;
 pub mod git_save;
@@ -36,6 +37,24 @@ Example:
     source <(exobrain completion bash)
     exobrain completion fish > ~/.config/fish/completions/exobrain.fish")]
     Completion(completion::CompletionArgs),
+    /// Show each value of the configuration in use here, and its origin.
+    ///
+    /// The last two lines say whether the automatic save is on in this project,
+    /// and whether `git` leads to its script.
+    #[command(after_long_help = "\
+Example:
+    exobrain config
+    exobrain config --json
+
+Exit codes:
+    0  Success
+    2  An error, such as a wrong line in the user file or a wrong variable
+
+Limits:
+    It shows the current project. To see another one, run it there.
+    It names no variable of another program, such as CI, which also switches
+    `exobrain store-guard --daily` off.")]
+    Config(config::ConfigArgs),
     /// Scan files for the strings of a deny list.
     ///
     /// Each match prints one line on stdout, and the scan then exits 1. The

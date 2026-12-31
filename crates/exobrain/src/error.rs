@@ -39,6 +39,9 @@ pub enum Error {
     /// A command failed with a stable kind of error.
     #[error(transparent)]
     Failed(#[from] Failure),
+    /// The configuration of the program has an error.
+    #[error(transparent)]
+    Config(Failure),
     /// A skill landing cannot run on its target.
     #[error("{0}")]
     Landing(String),
@@ -70,7 +73,7 @@ pub enum Kind {
     NotInSave,
     /// The folder of the saves, or a file for the work, cannot be used.
     StateFolder,
-    /// The user file has an error.
+    /// The user file or a variable of `exobrain` has an error.
     ConfigInvalid,
     /// A git command failed, or git did not run.
     GitFailed,
@@ -99,7 +102,7 @@ pub struct Failure {
 impl From<Error> for Failure {
     fn from(error: Error) -> Self {
         match error {
-            Error::Failed(failure) => failure,
+            Error::Failed(failure) | Error::Config(failure) => failure,
             Error::NotGit(why) => Self::new(Kind::NotARepository, "not inside a git work tree")
                 .because(&why)
                 .next("run the command in a worktree of a git repository"),

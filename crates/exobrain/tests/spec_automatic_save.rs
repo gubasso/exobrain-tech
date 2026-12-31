@@ -22,6 +22,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
+use assert_cmd::cargo::cargo_bin;
 use serde_json::Value;
 
 use support::scratch::{Scratch, items, keys, read, stderr_of, stdout_of, text, write};
@@ -134,11 +135,7 @@ impl Host {
         for folder in ["config", "data", "home/Projects"] {
             std::fs::create_dir_all(host.root().join(folder)).unwrap();
         }
-        symlink(
-            assert_cmd::cargo::cargo_bin!("exobrain"),
-            host.root().join("path/exobrain"),
-        )
-        .unwrap();
+        symlink(cargo_bin!("exobrain"), host.root().join("path/exobrain")).unwrap();
         host
     }
 
@@ -216,7 +213,7 @@ impl Host {
 
     /// `exobrain git-save` in `dir`.
     fn git_save(&self, dir: &Path, args: &[&str]) -> Command {
-        let program = assert_cmd::cargo::cargo_bin!("exobrain");
+        let program = cargo_bin!("exobrain");
         self.command(program, dir, &[&["git-save"], args].concat())
     }
 
@@ -1235,6 +1232,7 @@ fn automatic_save_folders_name_the_projects_as_git_reads_a_pattern() {
 fn automatic_save_one_user_file_holds_the_configuration() {
     let host = Host::new();
     let repo = host.scratch.full_repo("home/Projects/foo");
+    let config = |args: &[&str]| host.command(cargo_bin!("exobrain"), &repo, args);
     for (line, text, word) in [
         (1, "folder = [\"~/\"]\n", "folder"),
         (2, "folders = []\ncommands = \"reset\"\n", "commands"),
@@ -1255,7 +1253,7 @@ fn automatic_save_one_user_file_holds_the_configuration() {
             assert!(error.contains(word), "{text}: {error}");
         }
         host.git(0, &repo, &["status"]);
-        let out = host.exits(2, &repo, &["config", "--json"]);
+        let out = expect(2, &mut config(&["config", "--json"]));
         let object: Value = serde_json::from_slice(&out.stderr).unwrap();
         assert_eq!(object["kind"], "ConfigInvalid", "{object}");
         assert_eq!(object["where"], place, "{object}");
@@ -1264,7 +1262,7 @@ fn automatic_save_one_user_file_holds_the_configuration() {
 
     let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("git-save.example.toml");
     host.configure(&std::fs::read_to_string(example).unwrap());
-    host.exits(0, &repo, &["config"]);
+    expect(0, &mut config(&["config"]));
 }
 
 /// VERIFIES automatic-save:one-user-file-holds-the-configuration
@@ -1542,7 +1540,7 @@ fn automatic_save_setup_switches_it_on_with_no_path_of_the_nix_store() {
     let host = Host::bare();
     let bin = host.root().join("store/0-exobrain/bin");
     std::fs::create_dir_all(&bin).unwrap();
-    let program = assert_cmd::cargo::cargo_bin!("exobrain");
+    let program = cargo_bin!("exobrain");
     symlink(program, bin.join("exobrain")).unwrap();
     let folder = host.projects();
     let args = ["setup", "--folder", folder.to_str().unwrap(), "--yes"];
@@ -1888,7 +1886,7 @@ fn automatic_save_remove_takes_back_only_its_own_and_names_a_line_above() {
 fn automatic_save_help_states_the_limits() {
     let host = Host::bare();
     let dir = host.root();
-    for page in ["run", "config", "setup"] {
+    for page in ["run", "setup"] {
         let help = stdout_of(&host.exits(0, &dir, &[page, "--help"]));
         for part in ["Example:", "Exit codes:", "Limits:", "exobrain git-save"] {
             assert!(help.contains(part), "{page}: {part}: {help}");

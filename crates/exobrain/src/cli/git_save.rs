@@ -133,17 +133,6 @@ Limits:
     starts `git` by its name, or the script by its path, the two start each
     other without end.";
 
-const CONFIG_HELP: &str = "\
-Example:
-    exobrain git-save config
-
-Exit codes:
-    0  Success
-    2  An error, such as a wrong line in the user file
-
-Limits:
-    It shows the current project. To see another one, run it there.";
-
 const SETUP_HELP: &str = "\
 Example:
     exobrain git-save setup --folder ~/Projects
@@ -172,7 +161,7 @@ Exit codes:
 
 Policy:
     An option wins over the user file, and there the table of a project over the
-    table [prune]. `exobrain git-save config` shows the values and the file.
+    table [prune]. `exobrain config` shows the values and the file.
 
 Limits:
     A deleted save does not come back.
@@ -230,9 +219,6 @@ pub enum GitSaveCommand {
     /// stays keeps its id.
     #[command(after_long_help = PRUNE_HELP)]
     Prune(PruneArgs),
-    /// Show the rules of the automatic save in this project, and their origin.
-    #[command(after_long_help = CONFIG_HELP)]
-    Config(ConfigArgs),
     /// Switch the automatic save on, or take it back.
     #[command(after_long_help = SETUP_HELP)]
     Setup(SetupArgs),
@@ -321,14 +307,6 @@ impl TryFrom<String> for Age {
     fn try_from(text: String) -> Result<Self, Self::Error> {
         text.parse()
     }
-}
-
-/// Arguments of `exobrain git-save config`.
-#[derive(Debug, Args)]
-pub struct ConfigArgs {
-    /// Print one JSON object.
-    #[arg(long)]
-    pub json: bool,
 }
 
 /// Arguments of `exobrain git-save setup`.

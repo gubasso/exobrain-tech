@@ -1,7 +1,7 @@
 //! The configuration of the automatic save: the built-in rules, the user
 //! file, and what they say about a command and a project.
 //!
-//! `run`, `config`, `setup`, and `prune` read it through [`Config::load`].
+//! `run`, `show`, `setup`, and `prune` read it through [`Config::load`].
 //! The rest of this file starts no process and reads no other file.
 
 use std::collections::BTreeMap;
@@ -389,7 +389,7 @@ fn invalid(place: &str, why: &str) -> Failure {
     Failure::new(Kind::ConfigInvalid, "the configuration has an error")
         .at(&place)
         .because(&why)
-        .next("correct that line. `exobrain git-save config` reads the file again")
+        .next("correct that line. `exobrain config` reads the file again")
 }
 
 /// The path that `~/` or `/` starts, with no slash at its end.

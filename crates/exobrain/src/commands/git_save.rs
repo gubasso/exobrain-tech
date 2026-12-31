@@ -7,7 +7,7 @@
 //! two commands that write. This file reads the call and prints the result.
 //!
 //! `config` holds the rules of the automatic save, `run` saves by them and
-//! becomes git, `show` prints them, and `setup` puts the script in place.
+//! becomes git, `show` returns them for `exobrain config`, and `setup` puts the script in place.
 //! `prune` deletes old saves, and all of them for `exobrain uninstall`.
 
 mod config;
@@ -32,6 +32,7 @@ use self::project::Project;
 pub(super) use self::prune::AllSaves;
 use self::restore::{LeftOut, Part, from_top, lexical, named, of_current, require};
 pub(super) use self::setup::{ask, has_script, uninstall};
+pub(super) use self::show::{AutomaticSave, Git, in_use};
 use self::store::{Change, Save, Saved, Store, short};
 use crate::cli::git_save::{
     CreateArgs, DiffArgs, GitSaveArgs, GitSaveCommand, ListArgs, PathArgs, RestoreArgs, SourceArgs,
@@ -137,7 +138,6 @@ pub fn run(args: &GitSaveArgs) -> Result<u8, Error> {
         GitSaveCommand::Path(args) => path(args),
         GitSaveCommand::Run(args) => run::run(args),
         GitSaveCommand::Prune(args) => prune::prune(args),
-        GitSaveCommand::Config(args) => show::config(args),
         GitSaveCommand::Setup(args) => setup::setup(args),
     }?)
 }

@@ -1,149 +1,101 @@
-//! `config`: each value that `run` and `prune` use in the current project.
+//! What `exobrain config` shows of the automatic save: each value that `run`
+//! and `prune` use in the current project, and whether a save runs here.
 
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use serde_json::Value;
 
 use super::config::{Config, Entry, Level};
 use super::git::{is_script, on_path};
 use super::run::locate;
-use crate::cli::git_save::ConfigArgs;
+use crate::commands::config::Setting;
 use crate::error::Failure;
-use crate::output::{self, json};
 
-#[derive(Serialize)]
-struct Object<'a> {
-    context: Context,
-    settings: Vec<Setting<'a>>,
-    automatic_save: AutomaticSave<'a>,
-    git: Git,
+/// The values of the user file, and the state of the automatic save.
+pub(in crate::commands) struct InUse {
+    pub project: Option<PathBuf>,
+    pub settings: Vec<Setting>,
+    pub automatic_save: AutomaticSave,
+    pub git: Git,
 }
 
+/// Whether the automatic save is on, and the line of `folders` that decides.
 #[derive(Serialize)]
-struct Context {
-    project: Option<PathBuf>,
+pub(in crate::commands) struct AutomaticSave {
+    pub on: bool,
+    pub value: Option<String>,
+    pub origin: Option<String>,
+    pub line: Option<usize>,
 }
 
+/// The `git` that the `PATH` finds first, and whether it is the script.
 #[derive(Serialize)]
-struct Setting<'a> {
-    key: &'static str,
-    value: Option<Value>,
-    secret: bool,
-    level: Level,
-    origin: Option<&'a str>,
-    line: Option<usize>,
+pub(in crate::commands) struct Git {
+    pub script: bool,
+    pub path: Option<PathBuf>,
 }
 
-#[derive(Serialize)]
-struct AutomaticSave<'a> {
-    on: bool,
-    value: Option<&'a str>,
-    origin: Option<&'a str>,
-    line: Option<usize>,
-}
-
-#[derive(Serialize)]
-struct Git {
-    script: bool,
-    path: Option<PathBuf>,
-}
-
-/// An entry with its value as JSON.
-fn as_json<T>(
-    key: &'static str,
-    entry: &Entry<T>,
-    value: impl Serialize,
-) -> (&'static str, Entry<Value>) {
-    let entry = Entry {
-        value: serde_json::to_value(value).unwrap_or_default(),
-        level: entry.level,
+fn setting<T>(key: &'static str, entry: &Entry<T>, value: impl Serialize) -> Setting {
+    Setting {
+        key,
+        value: serde_json::to_value(value).ok(),
+        secret: false,
+        level: match entry.level {
+            Level::Default => "default",
+            Level::User => "user",
+            Level::Project => "project",
+        },
         origin: entry.origin.clone(),
         line: entry.line,
-    };
-    (key, entry)
+    }
 }
 
-/// Run `exobrain git-save config`.
-pub(super) fn config(args: &ConfigArgs) -> Result<u8, Failure> {
+/// Read the configuration as `run` and `prune` do.
+pub(in crate::commands) fn in_use() -> Result<InUse, Failure> {
     let config = Config::load()?;
     let project = locate(&[]).map(|at| at.folder);
     let own = project
         .as_deref()
         .map_or(&[][..], |at| config.of_project(at));
-    let folders = config.folders.iter().map(|line| ("folders", &line.value));
     let commands = config.commands.iter().chain(own);
     let prune = config.prune(project.as_deref().unwrap_or_else(|| Path::new("")));
-    let policy = [
-        as_json(
-            "prune.older_than",
-            &prune.older_than,
-            &prune.older_than.value.text,
-        ),
-        as_json("prune.keep", &prune.keep, prune.keep.value),
-        as_json("prune.gone", &prune.gone, prune.gone.value),
-    ];
-    let values: Vec<(&str, Entry<Value>)> = folders
-        .map(|(key, entry)| as_json(key, entry, &entry.value))
-        .chain(policy)
-        .chain(commands.map(|rule| as_json("commands", &rule.value, &rule.value.value)))
+    let mut settings: Vec<Setting> = config
+        .folders
+        .iter()
+        .map(|line| setting("folders", &line.value, &line.value.value))
         .collect();
-    let decides = project.as_deref().and_then(|at| config.folder(at));
-    let git = on_path("git");
-    let on = decides.is_some_and(Entry::adds);
-    let script = git.as_deref().is_some_and(is_script);
-
-    if !args.json {
-        let mut text = String::new();
-        if config.folders.is_empty() {
-            text.push_str("default\t-\tfolders=<unset>\n");
-        }
-        for (key, value) in &values {
-            let level = match value.level {
-                Level::Default => "default",
-                Level::User => "user",
-                Level::Project => "project",
-            };
-            // A value of JSON is a value of TOML too.
-            let (place, value) = (value.place(), &value.value);
-            let _ = writeln!(text, "{level}\t{place}\t{key}={value}");
-        }
-        let place = decides.map_or_else(|| "-".to_owned(), Entry::place);
-        let on = if on { "on" } else { "off" };
-        let _ = writeln!(text, "automatic-save\t{on}\t{place}");
-        let leads = if script { "script" } else { "direct" };
-        let path = git.map_or_else(|| "-".to_owned(), |git| git.display().to_string());
-        let _ = writeln!(text, "git\t{leads}\t{path}");
-        output::result(&text);
-        return Ok(0);
+    if settings.is_empty() {
+        settings.push(Setting {
+            key: "folders",
+            value: None,
+            secret: false,
+            level: "default",
+            origin: None,
+            line: None,
+        });
     }
-    let unset = config.folders.is_empty().then_some(Setting {
-        key: "folders",
-        value: None,
-        secret: false,
-        level: Level::Default,
-        origin: None,
-        line: None,
-    });
-    let settings = values.iter().map(|(key, value)| Setting {
-        key,
-        value: Some(value.value.clone()),
-        secret: false,
-        level: value.level,
-        origin: value.origin.as_deref(),
-        line: value.line,
-    });
-    output::result(&json(Object {
-        context: Context { project },
-        settings: unset.into_iter().chain(settings).collect(),
-        automatic_save: AutomaticSave {
-            on,
-            value: decides.map(|value| value.value.as_str()),
-            origin: decides.and_then(|value| value.origin.as_deref()),
-            line: decides.and_then(|value| value.line),
-        },
-        git: Git { script, path: git },
-    }));
-    Ok(0)
+    let age = &prune.older_than;
+    settings.push(setting("prune.older_than", age, &age.value.text));
+    settings.push(setting("prune.keep", &prune.keep, prune.keep.value));
+    settings.push(setting("prune.gone", &prune.gone, prune.gone.value));
+    settings.extend(commands.map(|rule| setting("commands", &rule.value, &rule.value.value)));
+
+    let decides = project.as_deref().and_then(|at| config.folder(at));
+    let automatic_save = AutomaticSave {
+        on: decides.is_some_and(Entry::adds),
+        value: decides.map(|line| line.value.clone()),
+        origin: decides.and_then(|line| line.origin.clone()),
+        line: decides.and_then(|line| line.line),
+    };
+    let path = on_path("git");
+    let git = Git {
+        script: path.as_deref().is_some_and(is_script),
+        path,
+    };
+    Ok(InUse {
+        project,
+        settings,
+        automatic_save,
+        git,
+    })
 }

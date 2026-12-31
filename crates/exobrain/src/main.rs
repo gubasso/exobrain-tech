@@ -37,6 +37,7 @@ fn main() -> ExitCode {
             commands::completion::run(args);
             Ok(0)
         }
+        Commands::Config(args) => commands::config::run(args),
         Commands::DenyScan(args) => commands::deny_scan::run(args),
         Commands::Doctor(args) => Ok(commands::doctor::run(args)),
         Commands::GitSave(args) => commands::git_save::run(args),

@@ -1,5 +1,5 @@
-# The user file of the automatic save. `exobrain git-save config` shows what is
-# in use. A test makes this text from the types that read the file.
+# The user file of the automatic save. `exobrain config` shows what is in use. A
+# test makes this text from the types that read the file.
 #
 # In both lists, a `!` makes an exception, and the last line that matches wins.
 

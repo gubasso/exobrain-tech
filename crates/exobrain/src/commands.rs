@@ -2,6 +2,7 @@
 //! dispatches, and `cli` only declares the argument surface.
 
 pub mod completion;
+pub mod config;
 pub mod deny_scan;
 pub mod doctor;
 pub mod git_save;

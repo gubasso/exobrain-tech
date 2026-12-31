@@ -61,7 +61,6 @@ fn files(folder: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
 
 /// VERIFIES cli-configuration:config-shows-what-is-in-use
 #[test]
-#[ignore = "proves that config shows the values of the user file and changes no file; needs the config command"]
 fn cli_configuration_config_shows_what_is_in_use() {
     let scratch = Scratch::new();
     let root = scratch.root();
@@ -149,7 +148,6 @@ commands = ["merge"]
 
 /// VERIFIES cli-configuration:config-shows-what-is-in-use
 #[test]
-#[ignore = "proves that config shows each variable with its level; needs the config command"]
 fn cli_configuration_config_shows_what_is_in_use_of_each_variable() {
     let scratch = Scratch::new();
     let defaults = [
@@ -212,7 +210,6 @@ fn cli_configuration_config_shows_what_is_in_use_of_each_variable() {
 
 /// VERIFIES cli-configuration:config-shows-what-is-in-use
 #[test]
-#[ignore = "proves that store-guard uses the values that config shows; needs the config command"]
 fn cli_configuration_config_shows_what_is_in_use_by_the_store_guard() {
     let world = World::new();
     let repo = world.repo("repo", None);
@@ -262,7 +259,6 @@ fn cli_configuration_config_shows_what_is_in_use_by_the_store_guard() {
 
 /// VERIFIES cli-configuration:config-shows-what-is-in-use
 #[test]
-#[ignore = "proves that a wrong value is an error that names its place; needs the config command"]
 fn cli_configuration_config_shows_what_is_in_use_or_names_the_wrong_value() {
     let scratch = Scratch::new();
     let root = scratch.root();
@@ -270,6 +266,7 @@ fn cli_configuration_config_shows_what_is_in_use_or_names_the_wrong_value() {
         let out = config(&scratch, 2, &root, &[], set);
         assert_eq!(stdout_of(&out), "");
         let error = stderr_of(&out);
+        assert!(error.starts_with("exobrain: "), "{error}");
         assert!(error.contains(place), "{place}: {error}");
         let out = config(&scratch, 2, &root, &["--json"], set);
         assert_eq!(stdout_of(&out), "");
@@ -283,4 +280,18 @@ fn cli_configuration_config_shows_what_is_in_use_or_names_the_wrong_value() {
     write(&user_file(&scratch), "folders = []\nfolder = 1\n");
     let line = format!("{}:2", user_file(&scratch).display());
     fails(&line, &[]);
+}
+
+/// VERIFIES cli-configuration:config-shows-what-is-in-use
+#[test]
+fn cli_configuration_config_shows_what_is_in_use_and_its_help_states_the_limits() {
+    let scratch = Scratch::new();
+    let help = stdout_of(&config(&scratch, 0, &scratch.root(), &["--help"], &[]));
+    for part in [
+        "Example:\n    exobrain config\n",
+        "Exit codes:\n    0  Success\n    2  An error",
+        "Limits:\n    It shows the current project.",
+    ] {
+        assert!(help.contains(part), "{part}: {help}");
+    }
 }
