@@ -16,11 +16,15 @@ fn document() -> String {
     std::fs::read_to_string(root.join(DOCUMENT)).unwrap()
 }
 
-/// The name of each subcommand of the binary.
+/// The commands about the program itself, which fill no gap.
+const ABOUT_THE_PROGRAM: [&str; 2] = ["completion", "man"];
+
+/// The name of each other subcommand of the binary.
 fn verbs() -> Vec<String> {
     Cli::command()
         .get_subcommands()
         .map(|c| c.get_name().to_owned())
+        .filter(|name| !ABOUT_THE_PROGRAM.contains(&name.as_str()))
         .collect()
 }
 

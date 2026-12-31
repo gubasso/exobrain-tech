@@ -65,13 +65,18 @@ fn commands(command: &clap::Command, path: &[String], found: &mut Vec<Vec<String
     }
 }
 
-/// VERIFIES cli-program:an-error-with-json-is-one-object
-#[test]
-fn cli_program_an_error_with_json_is_one_object_for_a_refused_call() {
+/// The words of each command of the binary.
+fn all_commands() -> Vec<Vec<String>> {
     let mut all = Vec::new();
     commands(&exobrain::cli::Cli::command(), &[], &mut all);
     assert!(all.len() > 10, "{all:?}");
-    for words in all {
+    all
+}
+
+/// VERIFIES cli-program:an-error-with-json-is-one-object
+#[test]
+fn cli_program_an_error_with_json_is_one_object_for_a_refused_call() {
+    for words in all_commands() {
         let mut args: Vec<&str> = words.iter().map(String::as_str).collect();
         args.extend(["--no-such-option", "--json"]);
         let object = error_of(&exobrain(&args));
@@ -207,4 +212,43 @@ fn cli_program_the_version_names_the_commit_after_the_version() {
         .output()
         .unwrap();
     assert!(check.status.success(), "{check:?}");
+}
+
+/// The text of a command that succeeds and prints nothing on stderr.
+#[track_caller]
+fn text_of(args: &[&str]) -> String {
+    let out = exobrain(args);
+    assert!(out.status.success() && out.stderr.is_empty(), "{out:?}");
+    String::from_utf8(out.stdout).unwrap()
+}
+
+/// VERIFIES cli-program:completion-and-man-follow-the-commands
+#[test]
+#[ignore = "proves that each script holds every command; needs completion"]
+fn cli_program_completion_and_man_follow_the_commands_in_each_shell() {
+    for (shell, mark) in [
+        ("bash", "complete -F"),
+        ("zsh", "#compdef exobrain"),
+        ("fish", "complete -c exobrain"),
+    ] {
+        let script = text_of(&["completion", shell]);
+        assert!(script.contains(mark), "{shell}");
+        for word in all_commands().concat() {
+            assert!(script.contains(&word), "{shell}: {word}");
+        }
+    }
+    assert_eq!(exobrain(&["completion", "tcsh"]).status.code(), Some(2));
+}
+
+/// VERIFIES cli-program:completion-and-man-follow-the-commands
+#[test]
+#[ignore = "proves that the page names every command; needs man"]
+fn cli_program_completion_and_man_follow_the_commands_on_the_page() {
+    // A hyphen of roff has a backslash.
+    let page = text_of(&["man"]).replace("\\-", "-");
+    assert!(page.contains(".TH exobrain 1"), "{page}");
+    for words in all_commands() {
+        let name = format!("exobrain {}", words.join(" "));
+        assert!(page.contains(&name), "{name}");
+    }
 }

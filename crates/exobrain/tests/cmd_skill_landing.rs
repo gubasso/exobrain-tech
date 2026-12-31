@@ -753,7 +753,9 @@ fn skill_landing_names_an_old_host_landing_except_in_some_commands() {
     assert_eq!(run(&project, &["git-save", "run", "--", "status"]), "");
     assert_eq!(run(&project, &["store-guard", "--daily"]), "");
     for args in [
-        &["deny-scan"][..],
+        &["completion", "bash"][..],
+        &["man"],
+        &["deny-scan"],
         &["skill", "install", "--scope", "project", HOOKS],
         &["skill", "uninstall", "--scope", "project"],
         &["skill", "install", "--scope", "host"],
