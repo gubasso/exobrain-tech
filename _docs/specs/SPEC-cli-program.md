@@ -80,3 +80,17 @@ The Nix package installs the three scripts and the page. A release archive holds
 - THEN bash completes `exobrain git-save cr` to `create`
 
 Verify: `cargo nextest run -E 'test(cli_program_completion_and_man_follow_the_commands)'` and `nix build .#checks.x86_64-linux.shells`
+
+### `cli-program:each-help-page-has-an-example` — Each help page has an example
+
+The page that `--help` prints for `exobrain`, for each group of commands, and for each command MUST hold a part `Example:` with at least one line to copy.
+
+The binary accepts each call of `exobrain` in these lines, and the page of a command shows a call of that command. An example can change files, such as `exobrain skill install --scope host`, so the test gives each call to the parser of the command line and starts none.
+
+#### Scenario: A change adds a command
+
+- GIVEN a change that adds a command with no example
+- WHEN the test suite reads the help page of every command
+- THEN the test fails and names the command
+
+Verify: `cargo nextest run -E 'test(cli_program_each_help_page_has_an_example)'`
