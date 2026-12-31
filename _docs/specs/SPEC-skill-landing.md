@@ -73,6 +73,8 @@ Each landing MUST keep one JSON record with `schema` 1, the `version` of the bin
 | project | `.exobrain/skills.json`, which the project commits           |
 | host    | `${XDG_STATE_HOME:-$HOME/.local/state}/exobrain/skills.json` |
 
+At the host scope, a run also brings the list of created files up to date, as [`SPEC-uninstall.md`](./SPEC-uninstall.md) states.
+
 A landed file carries no version stamp. The module `landing` of the crate reads a landing without a change to it. It compares each file with the digests of the record and with the embedded skills, and it names each skill that both scopes hold. A record that does not parse, or that has another schema, stops every run before it changes a file.
 
 #### Scenario: A person edits a landed file
@@ -125,7 +127,7 @@ Verify: `cargo nextest run -E 'test(skill_landing_repairs_a_stopped_run) + test(
 
 ### `skill-landing:stays-in-its-target` — A run changes nothing outside its target
 
-A run MUST change no file outside its target and its record folder:
+A run MUST change no file outside its target and its record folder, except the uninstall script that `uninstall:the-script-comes-from-the-template` adds at the host scope:
 
 - A skill folder or a project record folder that a symbolic link takes out of the target stops the run. A link that stays in the target passes, such as `.claude/skills` as a link to `.agents/skills`.
 - A run follows no link inside the folder of a skill. A linked file or folder there counts as unlisted or edited.
