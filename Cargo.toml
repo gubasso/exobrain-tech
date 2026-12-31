@@ -23,6 +23,9 @@ unimplemented = "deny"
 panic = "deny"
 wildcard_imports = "deny"
 exit = "deny"
+mod_module_files = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
 allow_attributes_without_reason = "deny"
 
 # Line tables for the crates of this workspace and no debug information for the
