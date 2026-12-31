@@ -25,7 +25,7 @@
 
 ## Purpose
 
-These rules govern `exobrain git-save prune`, the command that deletes old saves. The user chooses how old a save gets and how many stay, and starts the command, by hand or from a schedule. [`SPEC-git-save.md`](./SPEC-git-save.md) owns what a save holds, where it lives, and the form of each output and error. [`SPEC-automatic-save.md`](./SPEC-automatic-save.md) owns the user file and `config`.
+These rules govern `exobrain git-save prune`, the command that deletes old saves. The user chooses how old a save gets and how many stay, and starts the command, by hand or from a schedule. [`SPEC-git-save.md`](./SPEC-git-save.md) owns what a save holds, where it lives, and the form of each output and error. [`SPEC-automatic-save.md`](./SPEC-automatic-save.md) owns the user file.
 
 ## Requirements
 
@@ -101,7 +101,7 @@ Verify: `cargo nextest run -E 'test(save_prune_a_gone_project_keeps_its_saves)'`
 | `keep`       | `--keep <n>`          | A whole number, at least 1                           | `10`    |
 | `gone`       | `--gone`, `--no-gone` | `true` or `false`                                    | `false` |
 
-Both tables take the same keys. `--gone` and `--no-gone` need `--all`. If the user file has an error, `prune` deletes nothing and exits 2, whatever the options say. `config` prints the three values that count in the current project, each with its level and its origin.
+Both tables take the same keys. `--gone` and `--no-gone` need `--all`. If the user file has an error, `prune` deletes nothing and exits 2, whatever the options say. `exobrain config` prints the three values that count in the current project, each with its level and its origin, as `cli-configuration:config-shows-what-is-in-use` in [`SPEC-cli-configuration.md`](./SPEC-cli-configuration.md) states.
 
 #### Scenario: One project keeps less
 

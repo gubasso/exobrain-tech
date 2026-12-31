@@ -20,8 +20,6 @@
     - [Scenario: A deeper folder comes back in](#scenario-a-deeper-folder-comes-back-in)
   - [`automatic-save:one-user-file-holds-the-configuration` — One user file holds the configuration](#automatic-saveone-user-file-holds-the-configuration--one-user-file-holds-the-configuration)
     - [Scenario: A key has a typing error](#scenario-a-key-has-a-typing-error)
-  - [`automatic-save:config-shows-what-is-in-use` — config shows what is in use](#automatic-saveconfig-shows-what-is-in-use--config-shows-what-is-in-use)
-    - [Scenario: Another git stands in front](#scenario-another-git-stands-in-front)
   - [`automatic-save:setup-switches-it-on` — setup switches the automatic save on](#automatic-savesetup-switches-it-on--setup-switches-the-automatic-save-on)
     - [Scenario: Another program owns the user file](#scenario-another-program-owns-the-user-file)
   - [`automatic-save:remove-takes-back-only-its-own` — remove takes back only its own](#automatic-saveremove-takes-back-only-its-own--remove-takes-back-only-its-own)
@@ -35,7 +33,7 @@
 
 ## Purpose
 
-These rules govern the automatic save: a save that runs by itself before a git command that can lose work. They cover `run`, `config`, and `setup` of `exobrain git-save`, and the user file `git-save.toml`. A script with the name `git` stands in front of git on the `PATH` and calls `run`, so each caller of `git` gets the save. [`SPEC-git-save.md`](./SPEC-git-save.md) owns what a save holds, where it lives, and the form of each output and error. `SPEC-cli.md` owns the skills, and with them `exobrain-git-save-setup`.
+These rules govern the automatic save: a save that runs by itself before a git command that can lose work. They cover `run` and `setup` of `exobrain git-save`, and the user file `git-save.toml`. `cli-configuration:config-shows-what-is-in-use` in [`SPEC-cli-configuration.md`](./SPEC-cli-configuration.md) owns the command that shows which values are in use. A script with the name `git` stands in front of git on the `PATH` and calls `run`, so each caller of `git` gets the save. [`SPEC-git-save.md`](./SPEC-git-save.md) owns what a save holds, where it lives, and the form of each output and error. `SPEC-cli.md` owns the skills, and with them `exobrain-git-save-setup`.
 
 ## Requirements
 
@@ -192,25 +190,6 @@ An unknown key, a wrong type, a pattern of another form, and an empty rule are e
 - THEN the first one exits 2 and names the file, the line, and the key, and the second one runs
 
 Verify: `cargo nextest run -E 'test(automatic_save_one_user_file_holds_the_configuration)'`
-
-### `automatic-save:config-shows-what-is-in-use` — config shows what is in use
-
-`exobrain git-save config` MUST print each value that `run` and `prune` use in the current project, with its level and its origin, from the loader of `run`.
-
-Each value is one line with tabs between the level, the origin, and `key=value`, by [Configuration inspection](../../programming/cli-design/14-config-inspection.md). The level is `default`, `user`, or `project`. The order is the order in which the values apply. Of a value of `prune`, such as `prune.keep=10`, it prints only the one that counts. Two lines follow:
-
-- `automatic-save`, then `on` or `off`, then the line of `folders` that decides, or `-`
-- `git`, then `script` or `direct`, then the path of the `git` that the `PATH` finds first
-
-`--json` prints `schema_version`, `context`, `settings`, `automatic_save` with `on`, `value`, `origin`, and `line`, and `git` with `script` and `path`. `config` changes nothing. Outside a repository, it prints the values with no project.
-
-#### Scenario: Another git stands in front
-
-- GIVEN a project below a folder of `folders`, and a `PATH` with another `git` in front of the script
-- WHEN a user runs `exobrain git-save config`
-- THEN the output says that the automatic save is on, and that `git` does not lead to the script
-
-Verify: `cargo nextest run -E 'test(automatic_save_config_shows_what_is_in_use)'`
 
 ### `automatic-save:setup-switches-it-on` — setup switches the automatic save on
 

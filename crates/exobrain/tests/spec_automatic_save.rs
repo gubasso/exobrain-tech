@@ -386,6 +386,19 @@ fn automatic_save_run_saves_first_as_the_dry_run_says() {
     }
 }
 
+/// VERIFIES automatic-save:run-saves-first
+#[test]
+fn automatic_save_run_saves_first_with_a_wrong_build_folder_limit() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let mut reset = host.through(&repo, &["reset", "--hard"]);
+    expect(0, reset.env("EXOBRAIN_TARGET_LIMIT", "ten"));
+    assert_eq!(read(repo.join("README.md")), "first\n");
+    let id = host.scratch.ids(&repo).remove(0);
+    let saved = host.scratch.saved_file(&repo, &id, "README.md");
+    assert_eq!(saved, "changed\n");
+}
+
 /// A repository in the middle of `operation`, with a conflict in two files,
 /// one of them solved.
 #[track_caller]
@@ -1282,89 +1295,6 @@ fn automatic_save_one_user_file_holds_the_configuration_and_no_repository_does()
     let mut run = host.git_save(&repo, &config);
     let out = expect(0, run.env_remove("XDG_CONFIG_HOME"));
     assert!(stdout_of(&out).contains("\"saves\": true"), "{out:?}");
-}
-
-/// VERIFIES automatic-save:config-shows-what-is-in-use
-#[test]
-fn automatic_save_config_shows_what_is_in_use() {
-    let host = Host::new();
-    let foo = host.scratch.repo("home/Projects/foo");
-    let bar = host.scratch.repo("bar");
-    host.configure(
-        r#"folders = [
-    "~/Projects/",
-    "!tmp-*",
-]
-commands = ["!switch"]
-[projects."~/Projects/foo"]
-commands = ["merge"]
-"#,
-    );
-    let file = host.file().display().to_string();
-    let script = host.script().display().to_string();
-    let text = stdout_of(&host.exits(0, &foo, &["config"]));
-    let lines: Vec<&str> = text.lines().collect();
-    assert!(lines.contains(&"default\t-\tcommands=\"reset\""), "{text}");
-    let written: Vec<&str> = lines
-        .iter()
-        .copied()
-        .filter(|line| !line.starts_with("default\t"))
-        .collect();
-    let expected = [
-        format!("user\t{file}:2\tfolders=\"~/Projects/\""),
-        format!("user\t{file}:3\tfolders=\"!tmp-*\""),
-        format!("user\t{file}:5\tcommands=\"!switch\""),
-        format!("project\t{file}:7\tcommands=\"merge\""),
-        format!("automatic-save\ton\t{file}:2"),
-        format!("git\tscript\t{script}"),
-    ];
-    assert_eq!(written, expected);
-
-    let out = host.exits(0, &foo, &["config", "--json"]);
-    let object: Value = serde_json::from_slice(&out.stdout).unwrap();
-    let documented = [
-        "schema_version",
-        "context",
-        "settings",
-        "automatic_save",
-        "git",
-    ];
-    assert_eq!(keys(&object), documented.into());
-    assert_eq!(object["context"]["project"], foo.to_str().unwrap());
-    let settings = items(&object["settings"]);
-    assert_eq!(settings.len(), lines.len() - 2);
-    for setting in settings {
-        let documented = ["key", "value", "secret", "level", "origin", "line"];
-        assert_eq!(keys(setting), documented.into());
-        assert_eq!(setting["secret"], false);
-        assert_eq!(setting["origin"].is_null(), setting["level"] == "default");
-    }
-    assert_eq!(settings.last().unwrap()["line"], 7);
-    assert_eq!(object["automatic_save"]["on"], true);
-    assert_eq!(object["automatic_save"]["value"], "~/Projects/");
-    assert_eq!(object["git"]["script"], true);
-
-    // The save is off in another project, and its own rules stay there.
-    let text = stdout_of(&host.exits(0, &bar, &["config"]));
-    assert!(text.contains("\nautomatic-save\toff\t-\n"), "{text}");
-    assert!(!text.contains("project\t"), "{text}");
-
-    let mut config = host.git_save(&foo, &["config"]);
-    let path = host.path(&["path", "data/exobrain/git-save/bin"]);
-    let text = stdout_of(&expect(0, config.env("PATH", path)));
-    let direct = format!(
-        "\ngit\tdirect\t{}\n",
-        host.root().join("path/git").display()
-    );
-    assert!(text.contains(&direct), "{text}");
-
-    let outside = host.root();
-    let out = host.exits(0, &outside, &["config", "--json"]);
-    let object: Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert!(object["context"]["project"].is_null(), "{object}");
-    std::fs::remove_file(host.file()).unwrap();
-    let text = stdout_of(&host.exits(0, &foo, &["config"]));
-    assert!(text.starts_with("default\t-\tfolders=<unset>\n"), "{text}");
 }
 
 /// VERIFIES automatic-save:setup-switches-it-on

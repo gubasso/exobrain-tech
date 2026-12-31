@@ -31,4 +31,4 @@ Enforced by `automatic-save:one-user-file-holds-the-configuration`, `automatic-s
 
 ## Status
 
-Accepted
+Superseded by [ADR-exobrain-has-one-config-command-at-the-top-level](./ADR-exobrain-has-one-config-command-at-the-top-level.md).

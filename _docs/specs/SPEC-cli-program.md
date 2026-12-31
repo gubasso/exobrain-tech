@@ -31,7 +31,7 @@ A `kind` never changes its meaning. The kinds are these:
 | `NoSuchSave`     | No save has the id                                           |
 | `NotInSave`      | The save does not hold the named part                        |
 | `StateFolder`    | The folder of the saves, or a file for the work, has a fault |
-| `ConfigInvalid`  | The user file has an error                                   |
+| `ConfigInvalid`  | The user file or a variable of `exobrain` has an error       |
 | `GitFailed`      | A git command failed, or git did not run                     |
 | `NixFailed`      | A nix command failed, or nix did not run                     |
 | `IoFailed`       | Another file or folder cannot be read or written             |

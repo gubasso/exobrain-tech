@@ -17,7 +17,7 @@ fn document() -> String {
 }
 
 /// The commands about the program itself, which fill no gap.
-const ABOUT_THE_PROGRAM: [&str; 3] = ["completion", "man", "uninstall"];
+const ABOUT_THE_PROGRAM: [&str; 4] = ["completion", "man", "config", "uninstall"];
 
 /// The name of each other subcommand of the binary.
 fn verbs() -> Vec<String> {

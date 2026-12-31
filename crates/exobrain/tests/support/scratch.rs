@@ -38,11 +38,12 @@ impl Scratch {
     }
 
     /// `program` in `dir`, with the environment of this scratch folder and
-    /// the git identity in it.
+    /// the git identity in it. It holds no `EXOBRAIN_` variable of the caller.
     pub fn command(&self, program: &Path, dir: &Path) -> Command {
         let mut command = Command::new(program);
         for (name, _) in std::env::vars_os() {
-            if name.to_string_lossy().starts_with("GIT_") {
+            let text = name.to_string_lossy();
+            if text.starts_with("GIT_") || text.starts_with("EXOBRAIN_") {
                 command.env_remove(name);
             }
         }
