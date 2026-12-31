@@ -297,7 +297,7 @@ The human text of `create` and `list` names the next command, and that of `resto
 - An entry of `stashes` holds `number`, `message`, and `commit`. An entry of `branches` or `tags` holds `name` and `commit`.
 - `saved` is the id of the save before the restore, and `null` with `--dry-run`. `restored` holds the names of the parts, and an entry of `left_out` holds `name` and `reason`.
 
-With `--json`, an error is one object on stderr, and stdout stays empty. It holds `schema_version`, `kind`, `message`, `where`, `why`, and `next_step`. `message` says what failed, `where` names the place, `why` gives the cause, and `next_step` is the hint. The last three are `null` where they are not known. Without `--json`, the same parts are text, by [Error messages](../../programming/cli-design/02-error-messages.md). A `kind` never changes its meaning. The kinds are `BadUsage`, `NotARepository`, `NoMainCheckout`, `NoSuchSave`, `NotInSave`, `StateFolder`, `ConfigInvalid` for an error in the user file, and `GitFailed`, which also stands for a git that does not run.
+With `--json`, an error is one object on stderr, in the form of `cli-program:an-error-with-json-is-one-object`. Without `--json`, the same parts are text, by [Error messages](../../programming/cli-design/02-error-messages.md).
 
 #### Scenario: A script saves and restores
 

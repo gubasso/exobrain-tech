@@ -178,15 +178,16 @@ The line changes no file, no exit code, and nothing on stdout. No record, the sa
 These commands print no line in any state:
 
 - `skill install` and `skill uninstall`, because they change the landing themselves.
-- Each command of `git-save`. `git-save run` stands behind each git call, and an error under `--json` is one object on stderr.
+- Each command of `git-save`. `git-save run` stands behind each git call.
+- Each command with `--json`, because an error is then one object on stderr. The object of `doctor --json` reports the old landing.
 - `store-guard --daily`, because it prints nothing where it finds nothing. The `.envrc` of a project can run `outdated` beside it, which prints the line.
 - `deny-scan`, because stderr names only what the scan skipped or could not read.
 
 #### Scenario: The host updates exobrain and not its skills
 
 - GIVEN a host landing that exobrain 4.0.0 wrote, and a host that now runs 4.1.0
-- WHEN a person runs `exobrain doctor --json`
-- THEN stderr holds the one line with both versions, stdout holds one JSON object, and the exit code is the one of the doctor
+- WHEN a person runs `exobrain doctor`
+- THEN stderr holds the one line with both versions, stdout holds the report, and the exit code is the one of the doctor
 
 Verify: `cargo nextest run -E 'test(skill_landing_names_an_old_host_landing)'`
 
