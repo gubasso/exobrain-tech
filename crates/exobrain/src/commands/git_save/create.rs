@@ -241,7 +241,12 @@ impl Work<'_> {
             forget,
             read,
             hidden,
-        } = self.unindexed(found, head)?;
+        } = {
+            // This git knows no filter of the project, and it compares no
+            // content where the size or the time of a file tells enough.
+            let changed = run(git().args(["diff-files", "-z", "--name-only"]))?;
+            self.unindexed(found, head, &changed)?
+        };
         if !forget.is_empty() {
             let from_stdin = ["update-index", "-z", "--stdin"];
             let drop = ["update-index", "-z", "--force-remove", "--stdin"];
@@ -270,7 +275,12 @@ impl Work<'_> {
     /// file, each file whose changes the index hides, and each file with a
     /// staged version, because its object is only in the project. And each
     /// file that a special file hides, because git cannot read it.
-    fn unindexed(&self, found: &Checkout, head: Option<&str>) -> Result<Unindexed, Failure> {
+    fn unindexed(
+        &self,
+        found: &Checkout,
+        head: Option<&str>,
+        changed: &[u8],
+    ) -> Result<Unindexed, Failure> {
         let top = &found.top;
         let exists = |file: &Path| place(top, file) == Place::File;
         let is_hidden = |file: &Path| matches!(place(top, file), Place::Special(_));
@@ -280,7 +290,6 @@ impl Work<'_> {
             "-v",
             "--cached",
             "--others",
-            "--modified",
             "--exclude-standard",
         ]))?;
         let mut files: BTreeSet<_> = fields(&listed)
@@ -290,8 +299,6 @@ impl Work<'_> {
                 // leaves a file with `S` out of the worktree.
                 b'?' => exists(file),
                 b'S' | b's' => exists(file) || is_hidden(file),
-                // A changed file has a second entry with this tag.
-                b'C' => is_hidden(file),
                 tag => tag.is_ascii_lowercase(),
             })
             .map(|(_, file)| file)
@@ -316,6 +323,7 @@ impl Work<'_> {
                 })
                 .map(|change| change.path),
         );
+        files.extend(fields(changed).map(path).filter(|file| is_hidden(file)));
         let mut found = Unindexed::default();
         for file in files {
             let mut name = file.as_os_str().as_bytes().to_vec();

@@ -19,6 +19,7 @@ use support::scratch::{
     Scratch, each, items, keys, read, set, states, stderr_of, stdout_of, text, twelve_digits,
     worktree, write,
 };
+use support::write_script;
 
 /// VERIFIES git-save:create-saves-all-work
 #[test]
@@ -277,6 +278,25 @@ fn git_save_create_saves_all_work_whatever_the_index_says() {
     assert_eq!(staged.permissions().mode() & 0o111, 0o111);
     let link = std::fs::read_link(repo.join("link")).unwrap();
     assert_eq!(link, Path::new("README.md"));
+}
+
+/// VERIFIES git-save:saves-live-outside-the-repository
+#[test]
+fn git_save_saves_live_outside_the_repository_and_run_no_filter() {
+    let scratch = Scratch::new();
+    let repo = scratch.repo("foo");
+    let log = scratch.root().join("filter.log");
+    let filter = scratch.root().join("filter");
+    let text = format!("#!/bin/sh\necho ran >> '{}'\ncat\n", log.display());
+    write_script(&filter, &text);
+    write(&repo.join(".gitattributes"), "*.md filter=own\n");
+    let clean = ["config", "filter.own.clean", filter.to_str().unwrap()];
+    scratch.git(&repo, &clean);
+    // The same size, so only the content shows the change.
+    write(&repo.join("README.md"), "FIRST\n");
+    let id = scratch.create(&repo);
+    assert_eq!(read(&log), "");
+    assert_eq!(scratch.saved_file(&repo, &id, "README.md"), "FIRST\n");
 }
 
 /// VERIFIES git-save:saves-live-outside-the-repository
