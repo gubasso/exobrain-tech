@@ -4,9 +4,10 @@
   rustPlatform,
   # The commit of the source and its day, which `--version` prints. The source
   # of a flake has no `.git`, so the build script reads them here. Without
-  # them, the line holds only the version.
-  commit ? "",
-  date ? "",
+  # them, the line holds only the version. callPackage fills an argument with
+  # the package of that name, and nixpkgs has one named `commit`.
+  buildCommit ? "",
+  buildDate ? "",
 }:
 
 let
@@ -36,8 +37,8 @@ rustPlatform.buildRustPackage {
   buildAndTestSubdir = "crates/exobrain";
   nativeBuildInputs = [ installShellFiles ];
   env = {
-    EXOBRAIN_BUILD_COMMIT = commit;
-    EXOBRAIN_BUILD_DATE = date;
+    EXOBRAIN_BUILD_COMMIT = buildCommit;
+    EXOBRAIN_BUILD_DATE = buildDate;
   };
 
   # The integration tests drive git and a stub nix in temporary folders,

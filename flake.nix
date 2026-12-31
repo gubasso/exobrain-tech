@@ -132,7 +132,8 @@
       # The `exobrain` binary, built under Nix from the committed lock with
       # the toolchain that rust-toolchain.toml pins.
       packages.${system}.default = pkgs.callPackage ./nix/package.nix {
-        inherit commit date;
+        buildCommit = commit;
+        buildDate = date;
         rustPlatform = pkgs.makeRustPlatform {
           cargo = toolchain;
           rustc = toolchain;
@@ -143,10 +144,10 @@
         # The built binary answers at all. nix flake check builds only the
         # checks output, so the package is named there as well.
         # It names the commit (`cli-program:the-version-names-the-commit`).
-        # The first line only evaluates the package with no argument, as
-        # another flake can call it, and builds nothing.
+        # The first line calls the package with no argument, as another flake
+        # can. It only evaluates that call, and builds nothing for it.
         smoke = pkgs.runCommand "exobrain-smoke" { } ''
-          echo "${builtins.unsafeDiscardStringContext (pkgs.callPackage ./nix/package.nix { }).drvPath}"
+          test -z "${(pkgs.callPackage ./nix/package.nix { }).EXOBRAIN_BUILD_COMMIT}"
           line="$(${pkgs.lib.getExe self.packages.${system}.default} --version)"
           echo "$line"
           test "$line" = "exobrain ${self.packages.${system}.default.version}${
