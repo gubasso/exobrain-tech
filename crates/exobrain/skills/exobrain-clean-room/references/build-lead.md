@@ -34,7 +34,7 @@ Run the part that the brief names. Each conversation is free: the operator asks,
 
 1. Read the overview of the bundle. Agree with the operator on a stack and a structure that serve its goals and add nothing that it names as a non-goal. Write them in `stack-sheet.md`, and commit that file by path in the workspace.
 2. Write the plan from the feature inventory and the specs: the slices, their order, and the rule IDs that each slice delivers. Write each rule ID as a list item that holds only the ID in backquotes. In each other line that states a behavior, name its rule ID too. State no behavior that has no rule ID, and take each choice of structure from the stack sheet. A fact of an outside program needs no rule ID.
-3. Make sure that every rule ID of the specs is in exactly one slice. The last slice is the closing slice, which adds the acceptance tests to the hooks and CI and has no rule ID.
+3. Make sure that every rule ID of the specs is in exactly one slice.
 4. Use only the words of the new project, in the plan and in its queue item. Say nothing of a source or of a migration.
 5. Correct each finding of the reviewer. Then ask the operator to approve the design and the plan. No code exists before that approval.
 
@@ -51,4 +51,4 @@ Run the part that the brief names. Each conversation is free: the operator asks,
 
 1. Let the operator try the whole program.
 2. Turn each wanted change into a new slice, by steps 3 and 4 of the build.
-3. When the operator accepts the program, report it. The closing slice then runs.
+3. When the operator accepts the program, report it. A reviewer then closes the build.

@@ -47,14 +47,14 @@ Judge the plan before the first slice and after each change of the plan. A findi
 
 Check out the slice head in the new repository, and run each check from the workspace. A failed check fails the slice. `$EXOBRAIN_TECH/programming/greenfield-migration/roles.md`, "Who fixes each finding", names the role that receives the finding.
 
-1. Make sure that the test folder did not change between the slice base and the slice head. The command prints nothing:
+1. Read the diff of the test folder between the slice base and the slice head. It adds no line, and each line that it removes belongs to the mark of a test of this slice. Any other change of a test fails the slice, and a wrong test goes to the test writer. The command:
 
    ```sh
-   git -C ../<new-project> diff --stat <slice-base>...<slice-head> -- <test-folder>
+   git -C ../<new-project> diff <slice-base>...<slice-head> -- <test-folder>
    ```
 
-2. Run the acceptance tests of the new repository on the slice head. Every test of this slice and of each merged slice passes. Name each test that still fails, with the later slice of the plan that owns its rule ID. A failure that no later slice owns fails the slice. In the closing slice, every test passes.
-3. Search the tests for a stub, a skip, and an ignored test, such as `#[ignore]`, `skip`, `todo!`, or `unimplemented!`. The search finds none. A test or a helper that touches a process, a file, or a service that the test did not start or create fails the slice.
+2. Run the acceptance tests of the new repository on the slice head. Every test of this slice and of each merged slice passes, and none of them has a mark. A mark on the test of a later slice is correct with its reason. Name each marked test, with the later slice of the plan that owns its rule ID. A mark that no later slice owns fails the slice, apart from the exception in `sdd method acceptance-tests`.
+3. Search the tests for a stub and for a test that skips itself, such as `todo!`, `unimplemented!`, or an early return. The search finds none. A test or a helper that touches a process, a file, or a service that the test did not start or create fails the slice.
 4. Make sure that no excluded file changed since its recorded commit. The list holds files that a tool rendered whole, and each license with its unchanged official text. The command prints nothing. If a tool rendered a listed file again, the command prints only files of that tool. Then run the check of the tool. If the slice replaced a license, the command prints only the license. Then compare it with the official text. Read the diff where `$EXOBRAIN_TECH/programming/greenfield-migration/contamination.md`, "The scan excludes", says so. The command:
 
    ```sh
@@ -72,7 +72,12 @@ Check out the slice head in the new repository, and run each check from the work
 8. Search the diff and the commits of the slice for a value of the host: a user name, a home path, a host name, or an e-mail address. The author of a commit, the line of a license, and a neutral example are allowed. Give the runner only the verdict.
 9. Read the code and the docs of the slice. They match the specs and the interface contracts, they do nothing that the overview names as a non-goal, and they follow the conventions of the stack sheet.
 
-After the closing slice is merged, run the scan of step 5 once more over the trunk of the new repository.
+### The close of the build
+
+Close the build after the operator accepts the program and before the workspace is deleted. Read the trunk of the new repository. A failed check starts another slice, and the close then runs again.
+
+1. Search the tests for the mark that the stack sheet names. The search finds none, apart from the exception in `sdd method acceptance-tests`.
+2. Run the scan of step 5 of a slice once more.
 
 ### A report of the builder
 

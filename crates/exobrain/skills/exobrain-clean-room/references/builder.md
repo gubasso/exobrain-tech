@@ -21,19 +21,17 @@ Build one slice of the plan in the new repository, with its tests as the TDD tar
 - `accepted-limits.md` and `source-comparison.md` of the workspace, where they exist.
 - `read-log-spec.md` of the workspace. It names the source.
 - The workspace, except `stack-sheet.md` and `read-log-build.md`.
-- The test folder of the new repository, except to restore it to the slice base.
+- The test folder of the new repository, except to remove the marks from the tests of the slice, or to restore a test.
 - The copied specs of the new repository, and the plan.
 
 ## Execution
 
 1. Take the slice that the brief names, and read its rules, the interface contracts that they link, and its tests. The merged rules of `SPEC-program.md` hold for the code of the slice too. Build nothing that the overview names as a non-goal. When the plan disagrees with the specs, follow the specs and report the difference to the build lead.
-2. Write code until the tests of the slice pass. Follow the idioms, the layout, and the tools of the new stack.
-3. Add no behavior that has no rule ID in the specs. The documentation of an outside program gives facts, never a behavior. Implement each behavior in full. Never stub a function, skip a test, or mark a test as ignored to pass.
+2. Remove the mark of unbuilt work from each test of the slice, and change nothing else in a test. Write code until these tests pass. Follow the idioms, the layout, and the tools of the new stack.
+3. Add no behavior that has no rule ID in the specs. The documentation of an outside program gives facts, never a behavior. Implement each behavior in full. Never stub a function, and never skip or mark a test to pass.
 4. Name each item by the specs and the idioms of the new stack.
 5. When a rule or a test looks wrong, or a fact of an outside program is missing, stop and report it to the reviewer, in the words of the specs. Never change it.
 6. After the fix reaches the trunk, bring the new trunk into the slice branch. Continue from the new rule and the new test.
 7. When a tool renders one of its files again, such as `flake.lock`, commit its output alone. Never edit such a file by hand.
 8. Record each choice of the new project in its own decision records, as a fresh project does.
-9. Run the check command of the new repository, and commit on the slice branch. A test of a later slice still fails, and the check command does not run it.
-
-The closing slice adds the command of the acceptance tests to the hooks and CI of the new repository. Take it only when the brief names it.
+9. Run the check command of the new repository, and commit on the slice branch. A test of a later slice keeps its mark, so it does not fail the check command.

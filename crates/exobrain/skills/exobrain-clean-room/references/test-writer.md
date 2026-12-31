@@ -24,9 +24,9 @@ Land the acceptance tests and the static checks of the new repository, before th
 
 1. Write each test in the language of the new stack, from the English text of the specs only: a requirement, with the interface contract that it links. The overview holds no rule, so write no test from it. Only a fact of an outside program can come from its documentation. A rule whose `Verify:` line names a reviewer and no command gets no test. Never reuse, port, or mirror a test of another project.
 2. Test high-level behavior and APIs only: run the program as a caller does, through its CLI or its HTTP interface. Test a protection also in the state where the program must create the thing that it protects, not only where that thing already exists. A test and its helpers touch only processes, files, and services that the test started or created. Never read the environment of another process, because it can hold a secret.
-3. Name the rule ID that each test checks, with a `VERIFIES <rule-id>` marker.
+3. Follow `sdd method acceptance-tests` for the form of a test and its `VERIFIES` marker. Set the native mark of the test runner on each test that the program cannot pass yet, with its reason in the words of the specs. Only you set a mark, and the builder of the slice removes it.
 4. Take the program under test from one generic setting, which the new project also uses for its own runs: an environment variable for the binary path, or the base URL, with the build output as its default. Name the setting in the new name. It names nothing else.
 5. Write no golden master and no recording of another program. A snapshot tool serves only a test that the specs fully state.
-6. Run the tests. Each one fails, because no feature code exists. A test that passes on an empty project checks nothing, so rewrite it.
+6. Run the tests, with the flag that also runs the marked ones. Each one fails, because no feature code exists. A test that passes on an empty project checks nothing, so rewrite it.
 7. Commit the tests to the new repository by its workflow.
 8. If the runner returns a line of a test, reword the word that it names, or pick another name for the item on that line.
