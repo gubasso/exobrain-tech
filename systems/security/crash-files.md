@@ -65,4 +65,5 @@ By default, systemd stores each crash file in `/var/lib/systemd/coredump/` and [
 ## What stays
 
 - The journal keeps an entry for each crash. Its field [`COREDUMP_ENVIRON`](https://www.freedesktop.org/software/systemd/man/latest/systemd-coredump.html) can hold the environment variables of the program, and `Storage=none` does not change that. A secret that the program [fetches at the time of use](../../infra/secrets-management/development-secrets.md#a-fetch-at-the-time-of-use) is in no variable.
+- Crash files from an earlier `Storage=journal` stay [in the journal](https://www.freedesktop.org/software/systemd/man/latest/coredump.conf.html), and step 5 does not delete them.
 - systemd still [writes the crash file to the disk for a short time](https://www.freedesktop.org/software/systemd/man/latest/coredump.conf.html), because it reads the stack trace from it. If you also set `ProcessSizeMax=0`, systemd keeps only the log entry, with no stack trace.
