@@ -64,6 +64,12 @@ struct DenyList {
     exceptions: AhoCorasick,
 }
 
+/// The form of a text that a match compares. The lowercase of a Greek sigma
+/// depends on the letters around it, so both of its forms are one here.
+fn folded(text: &str) -> String {
+    text.to_lowercase().replace('ς', "σ")
+}
+
 /// The form of a trimmed line of a deny list, and its text with no prefix.
 fn form(line: &str) -> (Form, &str) {
     for (prefix, form) in [(WORD, Form::Word), (ALLOW, Form::Allow)] {
@@ -100,7 +106,7 @@ impl DenyList {
                     index + 1
                 ));
             }
-            let folded = string.to_lowercase();
+            let folded = folded(string);
             if !seen.insert((form, folded.clone())) {
                 continue;
             }
@@ -130,7 +136,7 @@ impl DenyList {
     /// A match that lies completely inside one occurrence of an exception
     /// does not count. Both spans are of the lowercase line.
     fn hits(&self, line: &str) -> impl Iterator<Item = &Entry> {
-        let folded = line.to_lowercase();
+        let folded = folded(line);
         let mut matches = self
             .matcher
             .find_overlapping_iter(&folded)

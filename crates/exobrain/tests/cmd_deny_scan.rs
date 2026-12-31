@@ -115,6 +115,16 @@ fn deny_scan_reads_the_list_matches_without_case() {
     assert_channels(&out, &[&format!("notes.md:2: {}", entries()[0])], &[]);
 }
 
+/// The lowercase of a last sigma is another letter than that of any other one.
+#[test]
+fn deny_scan_reads_the_list_matches_a_greek_word_inside_a_longer_one() {
+    assert_report(
+        "ΟΔΟΣ\n",
+        "ΟΔΟΣΑ\nοδος\nοδοσα\n",
+        &["1: ΟΔΟΣ", "2: ΟΔΟΣ", "3: ΟΔΟΣ"],
+    );
+}
+
 #[test]
 fn deny_scan_reads_the_list_matches_a_phrase_inside_a_line() {
     let phrase = &entries()[1];
