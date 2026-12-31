@@ -619,6 +619,32 @@ fn automatic_save_run_becomes_git_past_each_copy_of_the_script() {
     assert_eq!(host.scratch.ids(&repo).len(), 1);
 }
 
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+fn automatic_save_run_becomes_git_with_no_second_save() {
+    let host = Host::new();
+    // A save itself runs each of these commands.
+    host.configure(
+        "folders = [\"~/\", \"/\"]\n\
+            commands = [\"fetch\", \"rev-parse\", \"worktree\", \"commit-tree\", \"gc\"]\n",
+    );
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let out = host.git(0, &repo, &["rev-parse", "HEAD"]);
+    assert_eq!(own_lines(&out).len(), 1, "{out:?}");
+    assert_eq!(host.scratch.ids(&repo).len(), 1);
+
+    write(&repo.join("README.md"), "again\n");
+    let out = host.exits(0, &repo, &["create"]);
+    assert_eq!(own_lines(&out), Vec::<String>::new());
+    assert_eq!(host.scratch.ids(&repo).len(), 2);
+    let saves = host.root().join("state/exobrain/git-save");
+    let stores = std::fs::read_dir(saves).unwrap().filter(|entry| {
+        let path = entry.as_ref().unwrap().path();
+        path.extension().is_some_and(|ext| ext == "git")
+    });
+    assert_eq!(stores.count(), 1, "a save got a save of its own");
+}
+
 /// A git that logs its `PATH`, and then becomes the real one.
 #[track_caller]
 fn logging_git(host: &Host, folder: &str) -> PathBuf {
@@ -683,6 +709,16 @@ fn automatic_save_run_becomes_git_that_the_setup_recorded() {
         expect(0, host.git_save(&repo, args).env("PATH", &small));
     }
     assert_eq!(read(repo.join("README.md")), before);
+
+    // A rule for a command of the save itself makes one save and no second.
+    host.configure("folders = [\"~/\", \"/\"]\ncommands = [\"rev-parse\", \"gc\", \"worktree\"]\n");
+    write(&repo.join("README.md"), "again\n");
+    let out = git(&repo, &["rev-parse", "HEAD"]);
+    assert_eq!(own_lines(&out).len(), 1, "{out:?}");
+    let saves = host.root().join("state/exobrain/git-save");
+    let saves = std::fs::read_dir(saves).unwrap().map(|e| e.unwrap().path());
+    let stores = saves.filter(|path| path.extension().is_some_and(|ext| ext == "git"));
+    assert_eq!(stores.count(), 1, "a save got a save of its own");
 }
 
 /// VERIFIES automatic-save:run-becomes-git
