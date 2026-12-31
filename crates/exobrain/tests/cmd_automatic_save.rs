@@ -175,8 +175,6 @@ impl Host {
     fn command(&self, program: &Path, dir: &Path, args: &[&str]) -> Command {
         let mut command = self.scratch.command(program, dir);
         command
-            .env("XDG_CONFIG_HOME", self.root().join("config"))
-            .env("XDG_DATA_HOME", self.root().join("data"))
             .env("PATH", self.path(&["data/exobrain/git-save/bin", "path"]))
             .stdin(Stdio::null())
             .args(args);

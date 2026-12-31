@@ -42,15 +42,16 @@ fn comment_word() -> String {
 }
 
 /// A `git` command that judges the folder it runs in, not the repository
-/// of a hook that runs the suite.
+/// of a hook that runs the suite, and that reads no home.
 fn git(dir: &Path, args: &[&str]) {
-    let mut command = std::process::Command::new("git");
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
-            command.env_remove(name);
-        }
-    }
-    let status = command.arg("-C").arg(dir).args(args).status().unwrap();
+    let status = std::process::Command::new("git")
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap())
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .status()
+        .unwrap();
     assert!(status.success(), "git {args:?}");
 }
 
@@ -67,11 +68,19 @@ fn repo(files: &[(&str, &str)]) -> TempDir {
     dir
 }
 
+/// An `exobrain` command in `dir` that has no home.
+fn exobrain(dir: &Path) -> Command {
+    let mut command = Command::cargo_bin("exobrain").unwrap();
+    command
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap())
+        .current_dir(dir);
+    command
+}
+
 /// Run the verb in `dir` with the fixture list and `args`.
 fn scan(dir: &Path, args: &[&str]) -> Output {
-    Command::cargo_bin("exobrain")
-        .unwrap()
-        .current_dir(dir)
+    exobrain(dir)
         .arg("deny-scan")
         .arg("--list")
         .arg(list())
@@ -128,9 +137,7 @@ fn deny_scan_reads_the_list_refuses_a_list_with_no_entry() {
     let dir = repo(&[("a.txt", "text\n")]);
     let empty = dir.path().join("empty.txt");
     std::fs::write(&empty, "# only a comment\n\n").unwrap();
-    let out = Command::cargo_bin("exobrain")
-        .unwrap()
-        .current_dir(dir.path())
+    let out = exobrain(dir.path())
         .args(["deny-scan", "--list"])
         .arg(&empty)
         .output()
@@ -144,9 +151,7 @@ fn deny_scan_reads_the_list_refuses_a_list_with_no_entry() {
 fn scan_text(list: &str, text: &str) -> Output {
     let dir = repo(&[("a.txt", text)]);
     let lists = plain(&[("list.txt", list)]);
-    Command::cargo_bin("exobrain")
-        .unwrap()
-        .current_dir(dir.path())
+    exobrain(dir.path())
         .args(["deny-scan", "--list"])
         .arg(lists.path().join("list.txt"))
         .output()
@@ -690,9 +695,7 @@ fn deny_scan_exit_codes_on_a_prefix_with_no_text() {
 #[test]
 fn deny_scan_exit_codes_on_a_missing_list() {
     let dir = repo(&[("a.txt", "text\n")]);
-    let out = Command::cargo_bin("exobrain")
-        .unwrap()
-        .current_dir(dir.path())
+    let out = exobrain(dir.path())
         .args(["deny-scan", "--list", "no-such-list.txt"])
         .output()
         .unwrap();
@@ -748,7 +751,7 @@ fn deny_scan_exit_codes_when_git_refuses_the_owner() {
         &stub,
         "#!/bin/sh\necho \"fatal: detected dubious ownership in repository at '/x'\" >&2\nexit 128\n",
     )
-    .unwrap();
+        .unwrap();
     std::fs::set_permissions(&stub, Permissions::from_mode(0o755)).unwrap();
     let out = scan_with_path(dir.path(), bin.path());
     assert_eq!(out.status.code(), Some(2));
@@ -806,9 +809,7 @@ fn plain(files: &[(&str, &str)]) -> TempDir {
 
 /// Scan `dir` whole with `bin` as the whole `PATH`.
 fn scan_with_path(dir: &Path, bin: &Path) -> Output {
-    Command::cargo_bin("exobrain")
-        .unwrap()
-        .current_dir(dir)
+    exobrain(dir)
         .env("PATH", bin)
         .arg("deny-scan")
         .arg("--list")

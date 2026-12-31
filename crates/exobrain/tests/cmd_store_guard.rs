@@ -558,18 +558,14 @@ fn weekly_prek_gc_during_a_hook_run_whose_config_moved_its_rev() {
     };
     std::fs::write(&config, pinned("v1")).unwrap();
     run_git(&project, &["add", "-A"]);
-    // The run keeps the host's PATH for its hook, and none of the variables
-    // that git or an outer hook run exports.
+    // The run keeps the host's PATH for its hook, and no other variable of
+    // the caller.
     let run = std::process::Command::new(&prek)
         .args(["run", "--all-files"])
         .current_dir(&project)
         .env_clear()
-        .envs(std::env::vars_os().filter(|(name, _)| {
-            let name = name.to_string_lossy();
-            !name.starts_with("GIT_")
-                && !name.starts_with("PREK_")
-                && !name.starts_with("PRE_COMMIT")
-        }))
+        .env("PATH", std::env::var_os("PATH").unwrap())
+        .env("HOME", world.root().join("home"))
         .env("PREK_HOME", world.prek_store())
         .env("PREK_COLOR", "never")
         .env("GIT_CONFIG_NOSYSTEM", "1")

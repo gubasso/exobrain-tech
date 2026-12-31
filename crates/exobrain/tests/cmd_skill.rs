@@ -8,9 +8,13 @@ use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
 
+/// Run `exobrain <args>` with an empty home.
 fn exobrain(args: &[&str]) -> std::process::Output {
+    let home = tempfile::tempdir().unwrap();
     Command::cargo_bin("exobrain")
         .unwrap()
+        .env_clear()
+        .env("HOME", home.path())
         .args(args)
         .output()
         .unwrap()

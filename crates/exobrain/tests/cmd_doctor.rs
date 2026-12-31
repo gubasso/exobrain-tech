@@ -89,20 +89,15 @@ impl Scratch {
 
     fn exobrain(&self, cwd: &Path, args: &[&str]) -> Output {
         let mut command = assert_cmd::Command::cargo_bin("exobrain").unwrap();
-        for name in std::env::vars_os().map(|(name, _)| name) {
-            if name.to_string_lossy().starts_with("GIT_") {
-                command.env_remove(name);
-            }
-        }
         command
+            .env_clear()
             .current_dir(cwd)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("PATH", self.root().join("path"))
             .env("HOME", self.home())
             .env("XDG_STATE_HOME", self.root().join("state"))
             .env("XDG_CONFIG_HOME", self.root().join("config"))
-            .env("XDG_CACHE_HOME", self.root().join("cache"))
-            .env_remove("EXOBRAIN_TECH");
+            .env("XDG_CACHE_HOME", self.root().join("cache"));
         if let Some(source) = &self.source {
             command.env("EXOBRAIN_TECH", source);
         }

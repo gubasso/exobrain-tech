@@ -24,16 +24,6 @@ use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
 
-/// The variables a CI runner exports, which switch `--daily` off.
-pub const CI_VARS: [&str; 6] = [
-    "CI",
-    "GITHUB_ACTIONS",
-    "GITLAB_CI",
-    "BUILDKITE",
-    "CIRCLECI",
-    "TF_BUILD",
-];
-
 /// A registration time the stub reports for every path.
 pub const REGISTERED: i64 = 1_790_000_000;
 
@@ -108,12 +98,9 @@ pub fn write_script(path: &Path, text: &str) {
 /// configuration and no hook variables.
 pub fn git(dir: &Path) -> std::process::Command {
     let mut command = std::process::Command::new("git");
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
-            command.env_remove(name);
-        }
-    }
     command
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap())
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .args(["-c", "user.name=t", "-c", "user.email=t@t"])
@@ -155,6 +142,7 @@ pub fn wait_for(path: &Path) {
 pub fn prek_version(prek: &Path) -> semver::Version {
     let output = std::process::Command::new(prek)
         .arg("--version")
+        .env_clear()
         .output()
         .unwrap();
     let text = String::from_utf8_lossy(&output.stdout);
@@ -352,21 +340,8 @@ impl World {
     /// The same invocation as a plain process, for a test that spawns it.
     pub fn guard_std(&self, cwd: &Path) -> std::process::Command {
         let mut command = std::process::Command::new(assert_cmd::cargo::cargo_bin!("exobrain"));
-        for (name, _) in std::env::vars_os() {
-            if name.to_string_lossy().starts_with("GIT_") {
-                command.env_remove(name);
-            }
-        }
-        for var in CI_VARS {
-            command.env_remove(var);
-        }
         command
-            .env_remove("EXOBRAIN_STORE_GUARD")
-            .env_remove("STUB_SLEEP")
-            .env_remove("STUB_FAIL")
-            .env_remove("STUB_PREK_SLEEP")
-            .env_remove("STUB_PREK_FAIL")
-            .env_remove("STUB_PREK_OUT")
+            .env_clear()
             .env("PATH", self.path_dir())
             .env("PREK_HOME", self.prek_store())
             .env("GIT_CONFIG_NOSYSTEM", "1")

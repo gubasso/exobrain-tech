@@ -99,10 +99,10 @@ impl World {
         );
         let mut cmd = Command::cargo_bin("exobrain").unwrap();
         cmd.current_dir(self.path("project"))
+            .env_clear()
             .env("PATH", path)
             .env("XDG_STATE_HOME", self.path("state"))
             .env("HOME", self.path("state"))
-            .env_remove("STUB_OFFLINE")
             .args(args);
         for (key, value) in env {
             cmd.env(key, value);
