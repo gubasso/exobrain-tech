@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0](https://github.com/gubasso/exobrain-tech/compare/v4.3.0...v5.0.0) - 2026-12-31
+
+### Added
+
+- *(exobrain)* [**breaking**] move git-save config to exobrain config
+
+### Fixed
+
+- *(exobrain/git-save)* leave out a special file
+
+### Other
+
+- *(exobrain/git-save)* run no filter in a search
+- *(exobrain/git-save)* name config at its new place
+- *(exobrain/git-save)* run setup after each update
+- *(exobrain/variables)* share one reader each
+
 ## [4.3.0](https://github.com/gubasso/exobrain-tech/compare/v4.2.0...v4.3.0) - 2026-12-31
 
 ### Added
