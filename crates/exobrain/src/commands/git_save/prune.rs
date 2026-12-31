@@ -79,7 +79,11 @@ pub(super) fn prune(args: &PruneArgs) -> Result<u8, Failure> {
 }
 
 /// Every save of the user, for `exobrain uninstall --delete-saves`.
-pub struct AllSaves(Vec<Entry>);
+pub struct AllSaves {
+    entries: Vec<Entry>,
+    /// What a stopped `prune` left.
+    rests: BTreeSet<PathBuf>,
+}
 
 impl AllSaves {
     /// Find the saves. It deletes nothing and reads no policy.
@@ -90,17 +94,18 @@ impl AllSaves {
                 entry.error = entry.plan_all(&store).err();
             }
         }
-        Ok(Self(entries))
+        let rests = ending_in(DELETED)?;
+        Ok(Self { entries, rests })
     }
 
-    pub const fn is_empty(&self) -> bool {
-        self.0.is_empty()
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty() && self.rests.is_empty()
     }
 
-    /// One line for each project, before the yes.
+    /// One line for each project and each rest, before the yes.
     pub fn plan(&self) -> String {
         let mut text = String::new();
-        for entry in &self.0 {
+        for entry in &self.entries {
             let _ = if entry.error.is_some() {
                 writeln!(text, "{}: an error, so its saves stay", entry.name())
             } else {
@@ -110,13 +115,17 @@ impl AllSaves {
                 text += "    these saves are possibly the only copy of that project\n";
             }
         }
+        for rest in &self.rests {
+            let rest = rest.display();
+            let _ = writeln!(text, "{rest}: will delete this rest of a stopped prune");
+        }
         text
     }
 
     /// Delete the saves of the plan, and then the folder if nothing else is in
     /// it. It returns whether each deletion worked.
     pub fn delete(self) -> Result<bool, Failure> {
-        let mut entries = self.0;
+        let mut entries = self.entries;
         entries.extend(sweep_deleted()?);
         for entry in entries.iter_mut().filter(|entry| entry.error.is_none()) {
             if let Some(store) = entry.at.clone() {

@@ -125,7 +125,7 @@ Verify: `cargo nextest run -E 'test(uninstall_the_output_names_what_stays)'`
 
 With `--delete-saves` and a yes, `exobrain uninstall` MUST delete each parallel repository of `git-save`, and nothing else in their folder.
 
-- Before the yes, and also with `--yes`, the output shows each project with its number of saves and their size. It marks each project whose folder is gone, because these saves are possibly the only copy.
+- Before the yes, and also with `--yes`, the output shows each project with its number of saves and their size. It marks each project whose folder is gone, because these saves are possibly the only copy. It also names what a stopped `prune` left, which goes too.
 - `--yes` alone deletes no save. Without a terminal and without `--yes`, the call is an error that names the option.
 - The saves go last, after the script `git`, so that no automatic save starts in between. If a removal before them fails, every save stays.
 - `keep`, `older_than`, and `gone` do not count, and an error in the user file stops nothing. The help says so.

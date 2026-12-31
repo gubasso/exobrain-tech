@@ -685,6 +685,16 @@ fn uninstall_delete_saves_takes_them_all_and_no_other_file() {
     host.saved("baz", 1);
     host.exits(0, &["uninstall", "--yes", "--delete-saves"]);
     assert!(!host.at(SAVES).exists() && moved.exists());
+    // The rest of a stopped `prune` alone counts too, and the plan names it.
+    let rest = host.at(SAVES).join("bar.deleted");
+    write(&rest.join("HEAD"), "a rest\n");
+    let out = host.exits(2, &["uninstall", "--delete-saves"]);
+    assert!(stdout_of(&out).contains(rest.to_str().unwrap()), "{out:?}");
+    assert!(rest.exists());
+    let out = stdout_of(&host.exits(0, &["uninstall", "--yes", "--delete-saves"]));
+    assert!(out.contains(rest.to_str().unwrap()), "{out}");
+    assert!(!out.contains("the saves stay"), "{out}");
+    assert!(!host.at(SAVES).exists());
     host.exits(0, &["uninstall", "--delete-saves"]);
 }
 
