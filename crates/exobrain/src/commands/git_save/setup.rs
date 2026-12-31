@@ -187,7 +187,7 @@ fn install(args: &SetupArgs, script: &Path, config: &Config) -> Result<u8, Failu
     }
     let program = on_path("exobrain").map_or_else(std::env::current_exe, Ok);
     let program = program.map_err(|e| Failure::folder(Path::new("exobrain"), &e))?;
-    if program.starts_with(crate::store::store_dir()) {
+    if program.starts_with(crate::variables::store_dir().value) {
         let message = "exobrain is on the PATH only by its path in the Nix store";
         return Err(Failure::new(Kind::BadUsage, message)
             .at(&program.display())

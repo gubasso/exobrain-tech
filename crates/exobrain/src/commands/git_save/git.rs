@@ -102,7 +102,7 @@ impl Places {
     /// wrapper that starts the script, and a clean-up of the Nix store can
     /// delete one there.
     pub(super) fn git_to_record(&self) -> Option<PathBuf> {
-        let store = crate::store::store_dir();
+        let store = crate::variables::store_dir().value;
         let is_git =
             |file: &PathBuf| is_program(file) && !is_script(file) && !file.starts_with(&store);
         let first = || self.on_path.iter().find(|file| is_git(file)).cloned();

@@ -6,7 +6,7 @@
 //! surface, `commands` the handlers and the embedded skills, `store` the
 //! store listing and the `nix path-info` query, `origin` the lookup of
 //! a checkout and the attribution of a copy, `stamp` the daily stamp and its
-//! lock, `switch` the off switches, `manifest` the parse of
+//! lock, `switch` the off switches, `variables` the variables of the program, `manifest` the parse of
 //! `host-requirements.toml`, `probe` the lookup of a host tool and the
 //! version cache of `host-check`, `landing` the landing of the embedded skills and its
 //! record, `created` the list of created files and the uninstall script,
@@ -27,3 +27,4 @@ pub mod release_cache;
 pub mod stamp;
 pub mod store;
 pub mod switch;
+pub mod variables;

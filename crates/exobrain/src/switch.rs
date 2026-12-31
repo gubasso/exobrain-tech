@@ -12,13 +12,10 @@ pub const CI_VARS: [&str; 6] = [
     "TF_BUILD",
 ];
 
-/// The operator's own off switch.
-pub const SWITCH_VAR: &str = "EXOBRAIN_STORE_GUARD";
-
 /// Whether the operator switched the guard off with `EXOBRAIN_STORE_GUARD=0`.
 #[must_use]
 pub fn switched_off() -> bool {
-    std::env::var(SWITCH_VAR).is_ok_and(|value| value.trim() == "0")
+    !crate::variables::store_guard().value
 }
 
 /// Whether a CI variable is set to anything but an explicit no.

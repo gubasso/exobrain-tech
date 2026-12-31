@@ -6,29 +6,13 @@
 //! one batched `nix path-info --json`, never from a walk of the copy.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::process::Command;
 
 use camino::Utf8PathBuf;
 use serde::Deserialize;
 
 use crate::error::Error;
-
-/// The store that `EXOBRAIN_STORE_DIR` names, or `/nix/store`.
-#[must_use]
-pub fn store_dir() -> PathBuf {
-    std::env::var_os("EXOBRAIN_STORE_DIR")
-        .filter(|value| !value.is_empty())
-        .map_or_else(|| PathBuf::from("/nix/store"), PathBuf::from)
-}
-
-/// The `nix` that `EXOBRAIN_NIX_BIN` names, or `nix` from `PATH`.
-#[must_use]
-pub fn nix_bin() -> PathBuf {
-    std::env::var_os("EXOBRAIN_NIX_BIN")
-        .filter(|value| !value.is_empty())
-        .map_or_else(|| PathBuf::from("nix"), PathBuf::from)
-}
+use crate::variables;
 
 /// What the `.git` of a store entry is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +38,7 @@ pub struct Candidate {
 ///
 /// [`Error::Io`] when the store cannot be listed.
 pub fn candidates() -> Result<Vec<Candidate>, Error> {
-    let dir = store_dir();
+    let dir = variables::store_dir().value;
     let entries = std::fs::read_dir(&dir).map_err(|source| Error::Io {
         what: format!("list {}", dir.display()),
         source,
@@ -99,7 +83,7 @@ pub fn path_info(paths: &[Utf8PathBuf]) -> Result<HashMap<Utf8PathBuf, PathInfo>
     if paths.is_empty() {
         return Ok(HashMap::new());
     }
-    let output = Command::new(nix_bin())
+    let output = Command::new(variables::nix_bin().value)
         .args(["path-info", "--json", "--json-format", "1"])
         .args(paths)
         .output()

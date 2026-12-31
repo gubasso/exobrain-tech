@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::Serialize;
 
@@ -19,13 +19,11 @@ use crate::error::Error;
 use crate::landing::{
     FileStatus, Inspection, Scope, SkillFile, Target, VERSION, in_both_scopes, inspect,
 };
+use crate::variables::{self, EXOBRAIN_TECH as VARIABLE};
 use crate::{origin, output, probe};
 
 /// The exit code when a check fails.
 pub const FAILED: u8 = 1;
-
-/// The variable that names the checkout of exobrain-tech.
-const VARIABLE: &str = "EXOBRAIN_TECH";
 
 /// The file that proves a checkout to be exobrain-tech, and the name of the
 /// package in it.
@@ -181,13 +179,6 @@ fn human(findings: &[Finding], failed: usize) -> String {
     out
 }
 
-/// The value of [`VARIABLE`]. An empty one counts as unset.
-fn variable() -> Option<PathBuf> {
-    std::env::var_os(VARIABLE)
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-}
-
 fn tools() -> Vec<Finding> {
     let present = |check: Check, name: &str, next: &str| match probe::tool(name) {
         Ok(path) => check.ok(path.display().to_string()),
@@ -195,7 +186,7 @@ fn tools() -> Vec<Finding> {
     };
     vec![
         present(GIT, "git", "install git on the host"),
-        if variable().is_some() {
+        if variables::checkout().value.is_some() {
             GH.note(format!(
                 "not needed to read the chapters, because {VARIABLE} is set"
             ))
@@ -210,7 +201,7 @@ fn tools() -> Vec<Finding> {
 }
 
 fn sources(has_git: bool) -> Vec<Finding> {
-    let Some(folder) = variable() else {
+    let Some(folder) = variables::checkout().value else {
         return vec![
             CHECKOUT.note(format!(
                 "{VARIABLE} is not set, so the skills read exobrain-tech from GitHub"

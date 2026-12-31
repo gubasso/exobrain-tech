@@ -15,7 +15,7 @@ use crate::cli::store_guard::StoreGuardArgs;
 use crate::error::Error;
 use crate::origin::{self, Attribution, Checkout};
 use crate::stamp::{self, Acquired};
-use crate::{output, store, switch};
+use crate::{output, store, switch, variables};
 
 /// One store copy of this checkout.
 #[derive(Debug, Clone, Serialize)]
@@ -135,19 +135,18 @@ fn daily(min_size: u64) {
     drop(lock);
 }
 
-/// The limit of a build folder: 10 GB, or the size that
-/// `EXOBRAIN_TARGET_LIMIT` names.
-const TARGET_LIMIT: u64 = 10_000_000_000;
-
 /// The daily build-folder check: one line when the build folder of the
 /// checkout holds more exclusive bytes than the limit, silent without a
 /// `Cargo.toml`, without `cargo` on `PATH`, or before the first build, and
 /// never a failure. It deletes nothing.
 fn target_size(root: &Path) {
-    let limit = match target_limit() {
-        Ok(limit) => limit,
+    let limit = match variables::target_limit() {
+        Ok(limit) => limit.value,
         Err(e) => {
-            output::note(&format!("exobrain store-guard: EXOBRAIN_TARGET_LIMIT: {e}"));
+            output::note(&format!(
+                "exobrain store-guard: {}: {e}",
+                variables::TARGET_LIMIT
+            ));
             return;
         }
     };
@@ -171,15 +170,6 @@ fn target_size(root: &Path) {
             "exobrain store-guard: cannot measure {} ({e})",
             folder.display()
         )),
-    }
-}
-
-/// The limit that `EXOBRAIN_TARGET_LIMIT` names, or [`TARGET_LIMIT`].
-fn target_limit() -> Result<u64, String> {
-    match std::env::var("EXOBRAIN_TARGET_LIMIT") {
-        Ok(text) if !text.is_empty() => crate::cli::store_guard::parse_size(&text),
-        Ok(_) | Err(std::env::VarError::NotPresent) => Ok(TARGET_LIMIT),
-        Err(std::env::VarError::NotUnicode(_)) => Err("not a size".to_owned()),
     }
 }
 
