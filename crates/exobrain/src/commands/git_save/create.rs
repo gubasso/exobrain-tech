@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::os::unix::ffi::OsStrExt as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::git::{Place, Temporary, feed, fields, git_in, line, path, place, run};
 use super::project::{Checkout, Project, Worktree, checkout};
@@ -156,6 +156,17 @@ struct Work<'a> {
     temporary: &'a Path,
 }
 
+/// The files whose entry in the index does not count.
+#[derive(Default)]
+struct Unindexed {
+    /// All of them, each name with a NUL after it.
+    forget: Vec<u8>,
+    /// Those that exist, in the same form.
+    read: Vec<u8>,
+    /// Those that a special file hides. The version of `HEAD` stands for them.
+    hidden: BTreeSet<PathBuf>,
+}
+
 impl Work<'_> {
     /// The commit of each worktree. The worktrees run side by side.
     fn commits(
@@ -226,7 +237,11 @@ impl Work<'_> {
             git.env("GIT_INDEX_FILE", &copy);
             git
         };
-        let (forget, read) = self.unindexed(found, head)?;
+        let Unindexed {
+            forget,
+            read,
+            hidden,
+        } = self.unindexed(found, head)?;
         if !forget.is_empty() {
             let from_stdin = ["update-index", "-z", "--stdin"];
             let drop = ["update-index", "-z", "--force-remove", "--stdin"];
@@ -235,27 +250,37 @@ impl Work<'_> {
             feed(git().args([update, z, "--add", "--replace", stdin]), &read)?;
         }
         run(git().args(["add", "-u"]))?;
+        if let (Some(head), false) = (head, hidden.is_empty()) {
+            let listed = run(git_in(&found.top).args(["ls-tree", "-r", "-z", head]))?;
+            let mut entries = Vec::new();
+            for entry in fields(&listed) {
+                let name = entry.splitn(2, |byte| *byte == b'\t').nth(1);
+                if name.is_some_and(|name| hidden.contains(&path(name))) {
+                    entries.extend_from_slice(entry);
+                    entries.push(0);
+                }
+            }
+            let put = ["update-index", "-z", "--add", "--replace", "--index-info"];
+            feed(git().args(put), &entries)?;
+        }
         line(git().arg("write-tree"), b"")
     }
 
     /// The files that git must read again, whatever the index says: each new
     /// file, each file whose changes the index hides, and each file with a
-    /// staged version, because its object is only in the project.
-    ///
-    /// The first list holds all of them, and the second one those that exist.
-    fn unindexed(
-        &self,
-        found: &Checkout,
-        head: Option<&str>,
-    ) -> Result<(Vec<u8>, Vec<u8>), Failure> {
+    /// staged version, because its object is only in the project. And each
+    /// file that a special file hides, because git cannot read it.
+    fn unindexed(&self, found: &Checkout, head: Option<&str>) -> Result<Unindexed, Failure> {
         let top = &found.top;
         let exists = |file: &Path| place(top, file) == Place::File;
+        let is_hidden = |file: &Path| matches!(place(top, file), Place::Special(_));
         let listed = run(git_in(top).args([
             "ls-files",
             "-z",
             "-v",
             "--cached",
             "--others",
+            "--modified",
             "--exclude-standard",
         ]))?;
         let mut files: BTreeSet<_> = fields(&listed)
@@ -263,7 +288,10 @@ impl Work<'_> {
             .filter(|(tag, file)| match tag {
                 // A new nested repository is a folder, and a sparse checkout
                 // leaves a file with `S` out of the worktree.
-                b'?' | b'S' | b's' => exists(file),
+                b'?' => exists(file),
+                b'S' | b's' => exists(file) || is_hidden(file),
+                // A changed file has a second entry with this tag.
+                b'C' => is_hidden(file),
                 tag => tag.is_ascii_lowercase(),
             })
             .map(|(_, file)| file)
@@ -283,19 +311,24 @@ impl Work<'_> {
                 .into_iter()
                 // A file that only left the index is new or ignored now, and
                 // the list above knows which.
-                .filter(|change| !change.submodule && change.status != b'D')
+                .filter(|change| {
+                    (!change.submodule && change.status != b'D') || is_hidden(&change.path)
+                })
                 .map(|change| change.path),
         );
-        let (mut forget, mut read) = (Vec::new(), Vec::new());
+        let mut found = Unindexed::default();
         for file in files {
             let mut name = file.as_os_str().as_bytes().to_vec();
             name.push(0);
             if exists(&file) {
-                read.extend_from_slice(&name);
+                found.read.extend_from_slice(&name);
             }
-            forget.append(&mut name);
+            found.forget.append(&mut name);
+            if is_hidden(&file) {
+                found.hidden.insert(file);
+            }
         }
-        Ok((forget, read))
+        Ok(found)
     }
 
     /// The message of a commit: the counts against `HEAD`, and the trailers.

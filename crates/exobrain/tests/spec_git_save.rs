@@ -9,7 +9,7 @@
 mod support;
 
 use std::collections::BTreeSet;
-use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _, symlink};
+use std::os::unix::fs::{FileTypeExt as _, MetadataExt as _, PermissionsExt as _, symlink};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -182,6 +182,57 @@ fn git_save_create_saves_all_work_without_an_absent_worktree() {
     assert!(stderr_of(&out).contains("gone"), "{out:?}");
     let view = scratch.json(&repo, &["view", "latest"]);
     assert_eq!(each(&view["worktrees"], "path").len(), 1, "{view}");
+}
+
+/// VERIFIES git-save:create-saves-all-work
+#[test]
+fn git_save_create_saves_all_work_without_a_special_file() {
+    let scratch = Scratch::new();
+    let repo = scratch.repo("foo");
+    for name in ["other.md", "left.md"] {
+        write(&repo.join(name), "first\n");
+    }
+    scratch.git(&repo, &["add", "."]);
+    scratch.git(&repo, &["commit", "-q", "-m", "more"]);
+    for name in ["README.md", "src/a.rs", "new.txt"] {
+        write(&repo.join(name), "work\n");
+    }
+    let full = scratch.create(&repo);
+
+    // A staged version, a staged new file, a file that left the index, and a
+    // whole folder, each one with a FIFO in its place now.
+    scratch.git(&repo, &["add", "README.md", "new.txt"]);
+    scratch.git(&repo, &["rm", "-q", "--cached", "left.md"]);
+    std::fs::remove_dir_all(repo.join("src")).unwrap();
+    let hidden = ["README.md", "new.txt", "left.md", "src"];
+    for name in hidden {
+        let _ = std::fs::remove_file(repo.join(name));
+        let made = Command::new("mkfifo").arg(repo.join(name)).status();
+        assert!(made.unwrap().success());
+    }
+    write(&repo.join("other.md"), "changed\n");
+    let before = scratch.project_state(&repo);
+    let id = scratch.create(&repo);
+    assert_eq!(scratch.project_state(&repo), before);
+    let view = scratch.json(&repo, &["view", &id]);
+    let files = states(&worktree(&view, &repo)["files"]);
+    assert_eq!(files, set(["changed other.md"]));
+    for name in ["README.md", "left.md", "src/a.rs"] {
+        assert_eq!(scratch.saved_file(&repo, &id, name), "first\n", "{name}");
+    }
+
+    // A restore leaves such a place as it is, and says so.
+    let out = scratch.exits(1, &repo, &["restore", &full, "--json"]);
+    let object: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let left_out = each(&object["left_out"], "name");
+    assert_eq!(left_out, set(["README.md", "new.txt", "src/a.rs"]));
+    for reason in each(&object["left_out"], "reason") {
+        assert!(reason.contains("special file"), "{reason}");
+    }
+    for name in hidden {
+        let found = std::fs::symlink_metadata(repo.join(name)).unwrap();
+        assert!(found.file_type().is_fifo(), "{name}");
+    }
 }
 
 /// VERIFIES git-save:create-saves-all-work

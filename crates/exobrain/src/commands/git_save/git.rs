@@ -279,6 +279,8 @@ pub(super) enum Place {
     File,
     /// Something that a file cannot replace, or a link on the way.
     Blocked(String),
+    /// A device, a FIFO, or a socket, there or on the way. It hides the file.
+    Special(String),
 }
 
 /// Look at `file` below `top`, and follow no link.
@@ -291,14 +293,17 @@ pub(super) fn place(top: &Path, file: &Path) -> Place {
             return Place::Absent;
         };
         let last = parts.peek().is_none();
+        let below = at.strip_prefix(top).unwrap_or(&at).display();
+        if !(found.is_file() || found.is_symlink() || found.is_dir()) {
+            return Place::Special(format!("a special file stands at {below}"));
+        }
         match (last, found.is_dir()) {
             (true, false) => return Place::File,
             (true, true) => return Place::Blocked("a folder stands there".to_owned()),
             (false, true) => {}
             (false, false) => {
                 let what = if found.is_symlink() { "link" } else { "file" };
-                let below = at.strip_prefix(top).unwrap_or(&at);
-                return Place::Blocked(format!("a {what} stands at {}", below.display()));
+                return Place::Blocked(format!("a {what} stands at {below}"));
             }
         }
     }

@@ -55,7 +55,7 @@ A save holds these parts:
 - each stash entry, each branch, and each tag
 - the commit of `HEAD` of each worktree, also where no branch names it
 
-It covers each worktree of the repository, and no option leaves a part out. A changed or new file is stored whole, and an unchanged one as git holds it. Two calls at the same time each end with a complete save.
+It covers each worktree of the repository, and no option leaves a part out. A changed or new file is stored whole, and an unchanged one as git holds it. A save holds no special file, such as a device or a FIFO, and where one hides files of the commit of `HEAD`, the save holds their committed version. Two calls at the same time each end with a complete save.
 
 Where git gives no list of the right folders, such as in a submodule or beside a separate git folder, the main checkout is the top folder that git names for the current worktree. In a bare repository with linked worktrees, the bare folder takes the place of the main checkout and holds no files. A call that cannot find the main checkout is an error, because the saves belong to that folder. A linked worktree whose folder is gone holds no files, so `create` leaves it out and names it on stderr.
 

@@ -287,7 +287,7 @@ fn stopped(top: &Path, change: &Change, source: &Store) -> Result<Verdict, Failu
         ));
     }
     Ok(match place(top, &change.path) {
-        Place::Blocked(reason) => Verdict::LeaveOut(reason),
+        Place::Blocked(reason) | Place::Special(reason) => Verdict::LeaveOut(reason),
         // The save before this one holds the file, unless it is new to it.
         Place::File if change.status == b'A' => {
             let file = top.join(&change.path);
