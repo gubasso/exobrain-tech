@@ -35,6 +35,16 @@ The Atlassian TWG CLI works this way: it writes its skills under the home, and C
 
 The record sits with the other state of the tool, in its XDG state folder, and not beside the skills. The package manager of the host moves the binary, so a landing after each upgrade is part of the upgrade. Until then, the record names an older version than the binary.
 
+## What keeps the installed skills current
+
+| Kind of program           | Where its skills are   | What keeps them current                                         |
+| ------------------------- | ---------------------- | --------------------------------------------------------------- |
+| With a background service | the home folder        | the service, at its start                                       |
+| Without a service         | the home folder        | the install command after an update, by the user or by a deploy |
+| Pinned by a project       | the project, committed | the upgrade command, in the same change as the new version      |
+
+No program gets a service only for its skills. A service or a command changes only unedited files that the user installed before.
+
 ## Land copies, not links
 
 The skills land as plain copies of the package bytes. A link fails where a root does not follow it. A relative link into a dependency folder also fails on a fresh clone, until an install runs again. [Skill distribution](./skill-distribution.md#one-source-many-agents) compares copies and links for every installer.

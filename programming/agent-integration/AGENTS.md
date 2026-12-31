@@ -59,6 +59,7 @@ How a project is built to be discovered, operated, and trusted by a coding agent
 - One authored package, linked or copied into each runtime's root; an embedding installer copies it with shared content, writes only what it declared, and removes only what its record claims.
 - Each file is written whole and the record is written last, so a failed install leaves files the record does not yet claim. Rerunning is the fix.
 - A tool's own skills land in the scope where the tool is installed, unstamped: a dev dependency in the project, committed, at the pinned version; a host tool at the host scope, at the host version. The caller names the scope, one name has one owner, and the record holds the version.
+- A background service moves the host skills at its start. Without one, the install command does after an update. The upgrade command moves the skills of a pinned tool with the pin. No program gets a service only for its skills.
 
 ### Evaluations
 
