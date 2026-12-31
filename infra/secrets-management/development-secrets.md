@@ -63,6 +63,8 @@ sops exec-env dev.secrets.env './deploy.sh'
 
 Its limit: the started command and all its children can read the secret. An editor or an agent that starts through the wrapper holds the secret too. Other processes of the same user can also [read the environment of the command](https://developer.1password.com/docs/cli/secrets-environment-variables/) while it runs. So a wrapper is no boundary against a process that can reach the decryption key or the unlocked store.
 
+If the command crashes, the system can store its memory and its variables. [Crash files](../../systems/security/crash-files.md) states how to turn the storage off, and what stays.
+
 ### A fetch at the time of use
 
 The application reads the secret when it needs it, and no environment variable holds the value. It calls [an SDK of the secret store](https://developer.1password.com/docs/sdks/load-secrets/), or it reads a file. `sops exec-file` passes the content through [a FIFO by default](https://getsops.io/docs/usage/advanced/), a pipe with a file name, so the plaintext never touches the disk.

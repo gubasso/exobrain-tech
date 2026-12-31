@@ -22,6 +22,7 @@ openssl rand -base64 128 | tr -d '\n' > /etc/restic/pw.txt
 
 ## Pages
 
+- [crash files](./crash-files.md): why a developer machine stores no core dump, how to turn the storage off with systemd, and what stays in the journal.
 - [kitty remote control](./kitty-remote-control.md): why a kitty password is no guard against an agent, and the `socket-only` guard with a denied socket.
 
 ## References
