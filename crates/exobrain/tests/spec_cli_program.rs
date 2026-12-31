@@ -16,7 +16,7 @@ mod support;
 use std::path::Path;
 use std::process::Output;
 
-use clap::CommandFactory as _;
+use clap::{CommandFactory as _, Parser as _};
 use serde_json::Value;
 
 use support::{World, git, run_git, write_script};
@@ -248,5 +248,43 @@ fn cli_program_completion_and_man_follow_the_commands_on_the_page() {
     for words in all_commands() {
         let name = format!("exobrain {}", words.join(" "));
         assert!(page.contains(&name), "{name}");
+    }
+}
+
+/// Each call of `exobrain` in a line, up to the end of the shell command.
+fn calls(line: &str) -> Vec<Vec<&str>> {
+    let ends = |word: &&str| !["&&", "|", ">"].contains(word);
+    line.match_indices("exobrain ")
+        .filter(|(at, _)| line[..*at].is_empty() || line[..*at].ends_with([' ', '(']))
+        .map(|(at, _)| line[at..].split(')').next().unwrap_or_default())
+        .map(|call| call.split_whitespace().take_while(ends).collect())
+        .collect()
+}
+
+/// VERIFIES cli-program:each-help-page-has-an-example
+#[test]
+#[ignore = "proves that each page has a call that the parser accepts; needs an example on each page"]
+fn cli_program_each_help_page_has_an_example_that_the_parser_accepts() {
+    let mut pages = all_commands();
+    for command in all_commands() {
+        pages.extend((0..command.len()).map(|end| command[..end].to_vec()));
+    }
+    pages.sort();
+    pages.dedup();
+    for words in pages {
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        let page = text_of(&[&words[..], &["--help"]].concat());
+        let example = page.split("\nExample:\n").nth(1).unwrap_or_default();
+        let lines = example.lines().take_while(|line| !line.is_empty());
+        let calls: Vec<Vec<&str>> = lines.flat_map(|line| calls(line.trim())).collect();
+        assert!(
+            calls.iter().any(|call| call[1..].starts_with(&words)),
+            "{words:?} has no example: {calls:?}"
+        );
+        for call in calls {
+            if let Err(error) = exobrain::cli::Cli::try_parse_from(&call) {
+                panic!("{words:?}: {call:?}: {error}");
+            }
+        }
     }
 }
