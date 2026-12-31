@@ -18,7 +18,7 @@ The library asks a command-line program for the exit codes of `sysexits`, a log 
 
 Chosen option: `three exit codes, no log file, and no color option` — the callers of `exobrain` need no more.
 
-- Exit codes: 0 is a success, 1 a finding or a part left undone, and 2 an error. Only `hooks sync` exits 1 on each error. The callers are git hooks, `.envrc`, and shell lines. With `--json`, the `kind` of an error names the cause.
+- Exit codes: 0 is a success, 1 a finding or a part left undone, and 2 an error. Only a `hooks sync` that fails exits 1. The callers are git hooks, `.envrc`, and shell lines. With `--json`, the `kind` of an error names the cause.
 - Log file: each run is short, and stderr holds its errors. A log adds a file with private paths to rotate and delete.
 - Color: the results and the errors of the commands are plain text. Only the argument parser styles its help and errors, on a terminal, and `NO_COLOR` turns that off.
 - Release archive: `exobrain completion` and `exobrain man` print the same text that the Nix package installs.
