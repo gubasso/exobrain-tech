@@ -106,6 +106,8 @@ The saves only grow. When the automatic save works, offer to delete the old ones
 
 No save is deleted. `exobrain git-save list` still shows them.
 
+If the user wants to remove exobrain itself, first do steps 2 and 3. Then the user runs `bash "${XDG_DATA_HOME:-$HOME/.local/share}/exobrain/uninstall.sh"` in a terminal. It shows its plan, asks once, and removes the script `git`, the skills, and the program. The saves stay there too. To delete the saves of every project for good, the user first runs `exobrain uninstall --delete-saves`. It also removes the script `git` and the skills. Never run it yourself.
+
 ## Report
 
 ```text

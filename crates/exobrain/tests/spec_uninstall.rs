@@ -739,3 +739,85 @@ fn uninstall_delete_saves_takes_them_all_but_no_save_that_is_new() {
     assert_eq!(git(&["rev-parse", "saves"]), new);
     assert!(!other.exists());
 }
+
+/// Run `just uninstall` with a yes on stdin, which is no terminal. Nix only
+/// starts its command. cargo owns the program in the home, and removes it.
+/// Another program stands in front on the `PATH`. Return the log of both too.
+fn run_recipe(host: &Host) -> (Output, String) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let front = host.scratch.root().join("front");
+    let log = host.scratch.root().join("log");
+    let program = host.at(".cargo/bin/exobrain");
+    write(&log, "");
+    write(&host.at(".cargo/.crates.toml"), "");
+    std::fs::create_dir_all(program.parent().unwrap()).unwrap();
+    symlink(assert_cmd::cargo::cargo_bin!("exobrain"), &program).unwrap();
+    let (at, bin) = (log.display(), program.display());
+    let stub = |name: &str, text: &str| {
+        support::write_script(&front.join(name), &format!("#!/usr/bin/env bash\n{text}"));
+    };
+    stub("exobrain", &format!("echo \"front $*\" >> '{at}'\n"));
+    stub(
+        "nix",
+        "[[ $* == 'develop --command '* ]] && exec \"${@:3}\"\n",
+    );
+    let cargo = format!(
+        "case $1 in\n\
+        install) printf 'exobrain v1:\\n    exobrain\\n' ;;\n\
+        uninstall) echo \"cargo $*\" >> '{at}' && rm '{bin}' ;;\n\
+        esac\n"
+    );
+    stub("cargo", &cargo);
+
+    let mut command = host.command(&support::which("just").unwrap());
+    let path = [front, host.scratch.root().join("tools")];
+    command
+        .env("PATH", std::env::join_paths(path).unwrap())
+        .env_remove("CARGO_HOME")
+        .env_remove("CARGO_INSTALL_ROOT")
+        .arg("--justfile")
+        .arg(root.join("justfile"))
+        .arg("uninstall")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = command.spawn().unwrap();
+    // A recipe that asks nothing can end before it reads the answer.
+    let _ = child.stdin.take().unwrap().write_all(b"y\n");
+    (child.wait_with_output().unwrap(), read(&log))
+}
+
+/// VERIFIES uninstall:the-recipe-calls-the-script
+#[test]
+fn uninstall_the_recipe_calls_the_script() {
+    let host = Host::whole();
+    let (out, log) = run_recipe(&host);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(log.starts_with("cargo uninstall --root "), "{log}");
+    assert_eq!(log.lines().count(), 1, "{log}");
+    assert_eq!(
+        host.left(),
+        BTreeSet::from([host.at(".cargo/.crates.toml")])
+    );
+}
+
+/// VERIFIES uninstall:the-recipe-calls-the-script
+#[test]
+fn uninstall_the_recipe_calls_the_script_or_the_command_of_an_old_landing() {
+    // Nothing is left to remove, so the command asks nothing.
+    let host = Host::new();
+    let (out, log) = run_recipe(&host);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert_eq!(log, "cargo uninstall exobrain\n");
+
+    // The command asks, and no yes comes from a terminal.
+    let host = Host::landed();
+    for path in [LIST, SCRIPT] {
+        std::fs::remove_file(host.at(path)).unwrap();
+    }
+    let (out, log) = run_recipe(&host);
+    assert!(!out.status.success(), "{out:?}");
+    assert!(stderr_of(&out).contains("--yes"), "{out:?}");
+    assert_eq!(log, "");
+    assert!(host.at(SKILL).exists() && host.at(".cargo/bin/exobrain").exists());
+}

@@ -16,6 +16,8 @@
     - [Scenario: The path of the saves has a space](#scenario-the-path-of-the-saves-has-a-space)
   - [`uninstall:delete-saves-takes-them-all` — Delete-saves takes them all](#uninstalldelete-saves-takes-them-all--delete-saves-takes-them-all)
     - [Scenario: One project is gone and one is broken](#scenario-one-project-is-gone-and-one-is-broken)
+  - [`uninstall:the-recipe-calls-the-script` — The recipe calls the script](#uninstallthe-recipe-calls-the-script--the-recipe-calls-the-script)
+    - [Scenario: A build stands in front on the PATH](#scenario-a-build-stands-in-front-on-the-path)
 
 <!--TOC-->
 
@@ -139,3 +141,19 @@ The folder of the saves goes when it is empty. The uninstall script never passes
 - THEN the output marks the second project, the saves of the first two are gone, the third one stays, and the exit code is 2
 
 Verify: `cargo nextest run -E 'test(uninstall_delete_saves_takes_them_all)'`
+
+### `uninstall:the-recipe-calls-the-script` — The recipe calls the script
+
+Where the uninstall script exists, `just uninstall` MUST run it with the bin folder of cargo first on the `PATH`.
+
+The script then calls the installed program. `.envrc` puts `target/debug` on the `PATH`, and that build can be another version.
+
+An earlier version wrote no script. Where the script is absent, the recipe runs `exobrain uninstall`, which asks, and then `cargo uninstall exobrain`. If the first command fails or gets no yes, the recipe stops there, so the program stays.
+
+#### Scenario: A build stands in front on the PATH
+
+- GIVEN a host landing, a program in the bin folder of cargo, and another one in a folder in front of it on the `PATH`
+- WHEN a user runs `just uninstall` and answers yes
+- THEN the skills and the installed program are gone, and nothing called the other program
+
+Verify: `cargo nextest run -E 'test(uninstall_the_recipe_calls_the_script)'`

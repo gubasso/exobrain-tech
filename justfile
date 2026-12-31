@@ -102,11 +102,24 @@ verify-instance:
 build:
     nix develop --command cargo build
 
-# Install the `exobrain` CLI into the cargo bin folder, and remove it again.
+# Install the `exobrain` CLI into the cargo bin folder.
 install:
     nix develop --command cargo install --path crates/exobrain --locked
 
+# Remove the `exobrain` CLI and the files that it created. The saves stay
+# (`uninstall:the-recipe-calls-the-script`).
+#
+# .envrc puts target/debug on the PATH, so the cargo bin folder goes in front of
+# it. A version that wrote no uninstall script still has the skills to remove.
 uninstall:
+    #!/usr/bin/env bash
+    set -eu
+    export PATH="${CARGO_INSTALL_ROOT:-${CARGO_HOME:-$HOME/.cargo}}/bin:$PATH"
+    script=${XDG_DATA_HOME:-$HOME/.local/share}/exobrain/uninstall.sh
+    if [[ -e $script ]]; then
+      exec nix develop --command bash "$script"
+    fi
+    nix develop --command exobrain uninstall
     nix develop --command cargo uninstall exobrain
 
 # Format the markdown tree with dprint, and the shipped shell scripts with
