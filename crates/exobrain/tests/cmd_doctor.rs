@@ -412,6 +412,14 @@ fn doctor_skills_fails_on_an_unreadable_record() {
     scratch
         .doctor()
         .assert_only_failure("skills-project", &["does not parse", RECORD, "repair"]);
+
+    let scratch = Scratch::new();
+    scratch.land(&["--scope", "host"]);
+    let record = "state/exobrain/skills.json";
+    std::fs::write(scratch.root().join(record), "{").unwrap();
+    scratch
+        .doctor()
+        .assert_only_failure("skills-host", &["does not parse", record, "repair"]);
 }
 
 #[test]
