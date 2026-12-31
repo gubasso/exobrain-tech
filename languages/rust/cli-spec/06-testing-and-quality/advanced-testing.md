@@ -422,6 +422,7 @@ pkgs.cargo-insta   # snapshot review workflow
 
 ```text
 tests/
+├── spec_widget.rs             # acceptance: tests that prove a rule of the spec
 ├── cmd_widget.rs              # integration: subcommand tests (assert_cmd)
 ├── cmd/                        # trycmd test cases (if using trycmd)
 │   ├── widget_help.toml

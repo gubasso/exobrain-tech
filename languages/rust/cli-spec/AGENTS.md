@@ -24,7 +24,7 @@ Rust-specific CLI implementation spec applying the general principles from `prog
 ### Directory Tree
 
 - `src/main.rs` (<=120 LOC), `cli/` (clap derive only), `commands/` (handlers), `domain/` (pure, no I/O), `adapters/` (traits + impls), `services/` (optional), `config/`, `context.rs`, `error.rs`, `logging.rs`, conditional `ui/` for human-facing CLIs or `output/`/`protocol/` for machine-facing CLIs, `util/`.
-- Every command has a test: an acceptance test in the file of its spec, or another test in `tests/cmd_<name>.rs`. Unit tests inline in `#[cfg(test)]`.
+- Every command has a test: an acceptance test in `tests/spec_<domain>.rs`, or another test in `tests/cmd_<name>.rs`. Unit tests inline in `#[cfg(test)]`.
 - Templates include a human-facing `main.rs.template` and a machine-facing `main.rs.machine.template`.
 
 ### Subcommand Pattern (Four-Edit Rule)

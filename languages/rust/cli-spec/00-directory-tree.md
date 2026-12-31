@@ -32,6 +32,7 @@ crate/
 │  ├─ ui/                      # human-facing terminal output only; machine-facing uses output/ or protocol/.
 │  └─ util/                    # truly generic helpers.
 ├─ tests/
+│  ├─ spec_<domain>.rs         # tests that prove a rule of the spec of that domain (assert_cmd)
 │  ├─ cmd_<name>.rs            # tests of one command that prove no rule of a spec (assert_cmd)
 │  ├─ fixtures/
 │  ├─ snapshots/
@@ -104,7 +105,7 @@ For each directory's _role_ and "does NOT belong here" rule, defer to the [gener
 
 ### `tests/`
 
-- A test runs the binary with `assert_cmd::Command::cargo_bin("<bin>")`. It stands in the file of its spec or in `tests/cmd_<name>.rs`, as [Testing](./06-testing-and-quality/testing.md#integration-tests) says. Pure unit tests stay inline under `#[cfg(test)] mod tests` in their owning module.
+- A test runs the binary with `assert_cmd::Command::cargo_bin("<bin>")`. It stands in `tests/spec_<domain>.rs` or in `tests/cmd_<name>.rs`, as [Testing](./06-testing-and-quality/testing.md#integration-tests) says. Pure unit tests stay inline under `#[cfg(test)] mod tests` in their owning module.
 
 ### `benches/`
 

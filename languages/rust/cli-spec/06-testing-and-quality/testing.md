@@ -22,6 +22,7 @@ src/
 └─ commands/widget.rs           [unit tests inline in #[cfg(test)] mod tests]
 
 tests/
+├─ spec_<domain>.rs             [tests that prove a rule of the spec of that domain]
 ├─ cmd_widget.rs                [tests of `widget` that prove no rule of a spec]
 ├─ fixtures/                    [test fixtures]
 ├─ snapshots/                   [insta snapshots]
@@ -52,7 +53,7 @@ Target: every CLI-args → domain-Request projection, every newtype constructor,
 
 ## Integration tests
 
-An acceptance test stands in the file of its spec, and [every command has a test](../../../../programming/cli-design/09-testing-and-quality/testing-strategy.md#integration-tests).
+`tests/spec_<domain>.rs` holds the tests that prove a rule of a spec, beside `tests/cmd_<name>.rs` for the rest. A project that already has another name does not rename its files for it. [Every command has a test](../../../../programming/cli-design/09-testing-and-quality/testing-strategy.md#integration-tests).
 
 ```rust
 // tests/cmd_widget.rs
