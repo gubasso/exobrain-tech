@@ -64,3 +64,19 @@ A changed file that no commit holds does not show in the line. A Nix build of su
 - THEN the line holds the version alone, and not the commit of the packaging repository
 
 Verify: `cargo nextest run -E 'test(cli_program_the_version_names_the_commit)'`
+
+### `cli-program:completion-and-man-follow-the-commands` — The completions and the man page follow the commands
+
+`exobrain completion <bash|zsh|fish>` MUST print the completion script of that shell, and `exobrain man` MUST print one man page that names every command. Both come from the definition of the command line at run time, so they hold each command and each option of the binary that prints them.
+
+The man page is roff text. It lists each command with its words, such as `exobrain git-save create`, and with one line about it. The help page of the command holds the rest. Both commands print their text as it stands, with no `--json`, and change nothing.
+
+The Nix package installs the three scripts and the page. A release archive holds none of them, because the shell installer places only the program, and the two commands print the same text.
+
+#### Scenario: A user of the release archive wants completions
+
+- GIVEN an exobrain that the shell installer placed, and a bash with no completion for it
+- WHEN the user runs `source <(exobrain completion bash)`
+- THEN bash completes `exobrain git-save cr` to `create`
+
+Verify: `cargo nextest run -E 'test(cli_program_completion_and_man_follow_the_commands)'` and `nix build .#checks.x86_64-linux.shells`

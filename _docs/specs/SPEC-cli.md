@@ -310,7 +310,7 @@ Verify: `cargo nextest run -E 'test(host_check_exit_codes)'`
 
 The binary MUST carry only verbs that fill a gap that `programming/project-bootstrap/COMPARISON-dev-tool-features.md` names in the exobrain column of its tables.
 
-A gap is a feature of a dev environment that no native tool covers, such as a check of the host tools or a warning about the age of a pin. Where a native command covers a feature, a project runs that command, and the binary adds no verb for it. Where a tool outside the managers covers a gap, such as `flake-edit` for the move of a flake tag pin, the document names that tool, and the binary adds no verb either. The test reads each subcommand of the binary and requires the text `exobrain <verb>` in a table row of the document.
+A gap is a feature of a dev environment that no native tool covers, such as a check of the host tools or a warning about the age of a pin. Where a native command covers a feature, a project runs that command, and the binary adds no verb for it. Where a tool outside the managers covers a gap, such as `flake-edit` for the move of a flake tag pin, the document names that tool, and the binary adds no verb either. The commands about the program itself, `completion` and `man`, fill no such gap, and `SPEC-cli-program.md` owns them. The test reads each other subcommand of the binary and requires the text `exobrain <verb>` in a table row of the document.
 
 #### Scenario: A verb repeats a native command
 

@@ -181,6 +181,7 @@ These commands print no line in any state:
 - Each command of `git-save`. `git-save run` stands behind each git call.
 - Each command with `--json`, because an error is then one object on stderr. `doctor --json` still reports each landed file that differs from the binary.
 - `store-guard --daily`, because it prints nothing where it finds nothing. The `.envrc` of a project can run `outdated` beside it, which prints the line.
+- `completion` and `man`, because a shell can load the script at each start.
 - `deny-scan`, because stderr names only what the scan skipped or could not read.
 
 #### Scenario: The host updates exobrain and not its skills
