@@ -10,6 +10,7 @@
     - [Scenario: The disk is full](#scenario-the-disk-is-full)
   - [`automatic-save:run-becomes-git` — run becomes git](#automatic-saverun-becomes-git--run-becomes-git)
     - [Scenario: The script stands on the PATH twice](#scenario-the-script-stands-on-the-path-twice)
+    - [Scenario: The script is the only git on the PATH](#scenario-the-script-is-the-only-git-on-the-path)
   - [`automatic-save:one-line-names-the-save` — One line names the save](#automatic-saveone-line-names-the-save--one-line-names-the-save)
     - [Scenario: An argument holds a token](#scenario-an-argument-holds-a-token)
   - [`automatic-save:rules-name-the-commands` — Rules name the commands that save](#automatic-saverules-name-the-commands--rules-name-the-commands-that-save)
@@ -73,8 +74,10 @@ After the save, and at once where no save is due, `run` MUST replace its own pro
 
 So the input, the terminal, the signals, the output, and the exit code are those of git. These rules hold too:
 
-- The real git is the first `git` on the `PATH` that is not the script. A copy of the script or a link to it counts as the script. Where no real git exists, `run` exits 2.
-- Each git process of `exobrain git-save` starts by the full path of the real git, with no folder of the script on its `PATH`. So a save starts no second save.
+- The real git is the first `git` on the `PATH` that is not the script. A copy of the script or a link to it counts as the script.
+- Where the `PATH` holds no such git, the real git is the one that `setup` recorded in the script, unless that file is gone or is the script itself by now. Each command of `git-save` reads that path from the scripts on the `PATH`, and then from the script where `setup` writes it. The first path that leads to a git counts.
+- Where neither exists, each command of `git-save` that needs git exits 2, starts no program, and names the `PATH` and each recorded path.
+- Each git process of `exobrain git-save` starts by the full path of the real git, with no folder of the script on its `PATH`. So a save starts no second save. Where the recorded git is in use, its folder is the last one on that `PATH`. That `PATH` is never empty and has no empty entry, because both mean the current folder, where a project can hold a program.
 - For a command that no rule of any level names, `run` reads only the arguments and the user file, and starts no other process.
 - `run` makes no check that the program makes at its start, and prints no line about it, because its caller is the caller of git.
 
@@ -84,7 +87,13 @@ So the input, the terminal, the signals, the output, and the exit code are those
 - WHEN a user runs `git status` and `git reset --hard`
 - THEN each one runs once with the exit code of git, and the second one makes one save
 
-Verify: `cargo nextest run -E 'test(automatic_save_run_becomes_git)'`
+#### Scenario: The script is the only git on the PATH
+
+- GIVEN a `PATH` of one folder with a link to the script, and a script that names a real git
+- WHEN a user runs `git init`, `git status`, and `git reset --hard`
+- THEN each one runs with the exit code of git, and the last one makes one save
+
+Verify: `cargo nextest run --run-ignored all -E 'test(automatic_save_run_becomes_git)'`
 
 ### `automatic-save:one-line-names-the-save` — One line names the save
 
@@ -194,7 +203,7 @@ Verify: `cargo nextest run -E 'test(automatic_save_config_shows_what_is_in_use)'
 
 `--folder <path>` names a folder of projects, and `setup` takes its real path. `--local` names the current project. With neither, `setup` asks for the folder. Without a terminal, a missing answer is an error that names the option. `--dry-run` only shows the changes. `setup` does this work:
 
-1. It writes the script to `${XDG_DATA_HOME:-$HOME/.local/share}/exobrain/git-save/bin/git`. The script calls `exobrain` by the full path that the `PATH` finds, with no link resolved, so a project with an older `exobrain` does not break git. If that path is directly in the Nix store, `setup` exits 2 and changes nothing, because a clean-up can delete the path. If `exobrain` is gone later, the script exits 127 and names itself as the file to delete.
+1. It writes the script to `${XDG_DATA_HOME:-$HOME/.local/share}/exobrain/git-save/bin/git`. The script calls `exobrain` by the full path that the `PATH` finds, with no link resolved, so a project with an older `exobrain` does not break git. If that path is directly in the Nix store, `setup` exits 2 and changes nothing, because a clean-up can delete the path. If `exobrain` is gone later, the script exits 127 and names itself as the file to delete. The script also records the first real git on the `PATH`, with no link resolved. A git directly in the Nix store does not count, and `setup` takes the next one. If it finds none, `setup` records none, says so in one line on stderr, and still does the rest.
 2. It writes the user file only where none exists.
 3. It writes the list of created files and the uninstall script, as [`SPEC-uninstall.md`](./SPEC-uninstall.md) states. If an edited uninstall script stays, `setup` exits 1.
 4. It prints the line that puts the folder of the script first on the `PATH`. It changes no profile of a shell.
@@ -207,7 +216,7 @@ Where the user file exists, `setup` leaves it as it is. If it already switches t
 - WHEN a program runs `exobrain git-save setup --folder <path> --yes` in each case
 - THEN the script is there, the user file has the same bytes, and the exit codes are 0 and 1
 
-Verify: `cargo nextest run -E 'test(automatic_save_setup_switches_it_on)'`
+Verify: `cargo nextest run --run-ignored all -E 'test(automatic_save_setup_switches_it_on)'`
 
 ### `automatic-save:remove-takes-back-only-its-own` — remove takes back only its own
 
@@ -229,7 +238,7 @@ When `setup` or `setup --remove` replaces or takes away an edited script, it MUS
 
 The script cannot stay in its place: once `exobrain` is gone, it stops each git call. The name is `edited-git`, or `edited-git-2` and so on where that one exists, and the file is not executable. The output names it. The program writes a copy and makes sure that the copy is complete. Only then does `setup --remove` delete the script, and `setup` replace it with a rename, so each call of git finds a script. If a step fails, the command exits 2, and the script stays as it is.
 
-A script is unedited if it equals a text that a release wrote for the path of `exobrain` that stands in it. So a script of an older release, or one with another path, goes with no copy. A file without the mark of `setup` belongs to another program. `setup` then stops. `setup --remove` leaves the file, names it, and exits 0.
+A script is unedited if it equals a text that a release wrote for the paths that stand in it. So a script of an older release, or one with another path of `exobrain` or of git, goes with no copy. A file without the mark of `setup` belongs to another program. `setup` then stops. `setup --remove` leaves the file, names it, and exits 0.
 
 #### Scenario: A host runs setup at each update
 
@@ -237,7 +246,7 @@ A script is unedited if it equals a text that a release wrote for the path of `e
 - WHEN `exobrain git-save setup` runs in each case
 - THEN each one is replaced, and only the second one leaves a copy with that line
 
-Verify: `cargo nextest run -E 'test(automatic_save_an_edited_script_moves)'`
+Verify: `cargo nextest run --run-ignored all -E 'test(automatic_save_an_edited_script_moves)'`
 
 ### `automatic-save:help-states-the-limits` — The help states what passes around the script
 

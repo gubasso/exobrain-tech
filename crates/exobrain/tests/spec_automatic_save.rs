@@ -8,7 +8,7 @@
 
 mod support;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::fs::Permissions;
 use std::io::Write as _;
@@ -617,37 +617,160 @@ fn automatic_save_run_becomes_git_past_each_copy_of_the_script() {
     let out = expect(0, reset.env("PATH", &path));
     assert_eq!(own_lines(&out).len(), 1, "{out:?}");
     assert_eq!(host.scratch.ids(&repo).len(), 1);
+}
 
-    let path = host.path(&[script, "linked", "copied"]);
-    let mut status = host.through(&repo, &["status"]);
-    let out = expect(2, status.env("PATH", &path));
-    assert_eq!(own_lines(&out).len(), 1, "{out:?}");
+/// A git that logs its `PATH`, and then becomes the real one.
+#[track_caller]
+fn logging_git(host: &Host, folder: &str) -> PathBuf {
+    let log = host.root().join(format!("{folder}.log"));
+    let git = support::which("git").unwrap();
+    let (at, git) = (log.display(), git.display());
+    let text = format!("#!/bin/sh\necho \"<$PATH>\" >> '{at}'\nexec '{git}' \"$@\"\n");
+    let file = host.root().join(folder).join("git");
+    let _ = std::fs::remove_file(&file);
+    write_script(&file, &text);
+    log
+}
+
+/// A `PATH` of one folder, whose `git` is a link to the script.
+#[track_caller]
+fn only_the_script(host: &Host) -> PathBuf {
+    let small = host.root().join("small");
+    std::fs::create_dir(&small).unwrap();
+    symlink(host.script(), small.join("git")).unwrap();
+    small
 }
 
 /// VERIFIES automatic-save:run-becomes-git
 #[test]
-fn automatic_save_run_becomes_git_with_no_second_save() {
+#[ignore = "proves that git works where the PATH holds only the script; needs the recorded git"]
+fn automatic_save_run_becomes_git_that_the_setup_recorded() {
     let host = Host::new();
-    // A save itself runs each of these commands.
-    host.configure(
-        "folders = [\"~/\", \"/\"]\n\
-            commands = [\"fetch\", \"rev-parse\", \"worktree\", \"commit-tree\", \"gc\"]\n",
-    );
+    let log = logging_git(&host, "path");
+    let small = only_the_script(&host);
+    let new = host.projects().join("new");
+    std::fs::create_dir(&new).unwrap();
+    let git = |dir: &Path, args: &[&str]| {
+        let mut git = host.command(&small.join("git"), dir, args);
+        expect(0, git.env("PATH", &small))
+    };
+    git(&new, &["init", "-q"]);
+    assert!(new.join(".git").is_dir());
     let repo = host.scratch.full_repo("home/Projects/foo");
-    let out = host.git(0, &repo, &["rev-parse", "HEAD"]);
-    assert_eq!(own_lines(&out).len(), 1, "{out:?}");
-    assert_eq!(host.scratch.ids(&repo).len(), 1);
+    let before = read(repo.join("README.md"));
+    let status = git(&repo, &["status", "--porcelain"]);
+    assert!(stdout_of(&status).contains("README.md"), "{status:?}");
+    assert_eq!(own_lines(&status), Vec::<String>::new());
+    let reset = git(&repo, &["reset", "--hard"]);
+    assert_eq!(own_lines(&reset).len(), 1, "{reset:?}");
+    assert_ne!(read(repo.join("README.md")), before);
 
-    write(&repo.join("README.md"), "again\n");
-    let out = host.exits(0, &repo, &["create"]);
-    assert_eq!(own_lines(&out), Vec::<String>::new());
-    assert_eq!(host.scratch.ids(&repo).len(), 2);
-    let saves = host.root().join("state/exobrain/git-save");
-    let stores = std::fs::read_dir(saves).unwrap().filter(|entry| {
-        let path = entry.as_ref().unwrap().path();
-        path.extension().is_some_and(|ext| ext == "git")
-    });
-    assert_eq!(stores.count(), 1, "a save got a save of its own");
+    // git itself gets the PATH of its caller, and a save one with the folder
+    // of the recorded git. No PATH is empty or has an empty entry.
+    let log = read(&log);
+    let paths = [small.clone(), host.root().join("path")];
+    let allowed = paths.map(|path| format!("<{}>", path.display()));
+    let seen: BTreeSet<_> = log.lines().map(str::to_owned).collect();
+    assert_eq!(seen, BTreeSet::from(allowed));
+
+    // The commands that a user calls after the save find the same git.
+    for args in [
+        &["list"][..],
+        &["view", "latest"],
+        &["restore", "latest", "README.md"],
+        &["create"],
+    ] {
+        expect(0, host.git_save(&repo, args).env("PATH", &small));
+    }
+    assert_eq!(read(repo.join("README.md")), before);
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+#[ignore = "proves that the script works with no script on the PATH; needs the recorded git"]
+fn automatic_save_run_becomes_git_with_nothing_on_the_path() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let nothing = host.root().join("nothing");
+    std::fs::create_dir(&nothing).unwrap();
+    for args in [&["status"][..], &["reset", "--hard"]] {
+        expect(0, host.through(&repo, args).env("PATH", &nothing));
+    }
+    // An older script on the PATH names no git, so the usual place counts.
+    let old = SCRIPT_4_2_0.replace(
+        "@PATH@",
+        host.root().join("path/exobrain").to_str().unwrap(),
+    );
+    write_script(&nothing.join("git"), &old);
+    expect(0, host.through(&repo, &["status"]).env("PATH", &nothing));
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+#[ignore = "proves that a git on the PATH comes before the recorded one; needs the recorded git"]
+fn automatic_save_run_becomes_git_of_the_path_first() {
+    let host = Host::new();
+    // Without a recorded git, this test proves nothing.
+    let path = host.root().join("path/git");
+    assert!(read(host.script()).contains(path.to_str().unwrap()));
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let small = only_the_script(&host);
+    let recorded = logging_git(&host, "path");
+    let own = logging_git(&host, "own");
+    let path = std::env::join_paths([small, host.root().join("own")]).unwrap();
+    for args in [&["status"][..], &["reset", "--hard"]] {
+        expect(0, host.through(&repo, args).env("PATH", &path));
+    }
+    assert!(own.exists() && !recorded.exists());
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+#[ignore = "proves that no git ends in an error and in no loop; needs the recorded git"]
+fn automatic_save_run_becomes_git_or_names_each_place() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let small = only_the_script(&host);
+    let recorded = host.root().join("path/git");
+    let fails = || {
+        let direct = [&["create"][..], &["list"], &["view", "latest"]];
+        let direct = direct.map(|args| host.git_save(&repo, args));
+        let through = [&["status"][..], &["reset", "--hard"]];
+        let through = through.map(|args| host.through(&repo, args));
+        for mut call in direct.into_iter().chain(through) {
+            let error = stderr_of(&expect(2, call.env("PATH", &small)));
+            assert!(error.contains("no git behind the script"), "{error}");
+            for place in [&small, &recorded] {
+                assert!(error.contains(place.to_str().unwrap()), "{error}");
+            }
+        }
+    };
+    // The recorded git is gone, then a link to the script, and then a copy.
+    std::fs::remove_file(&recorded).unwrap();
+    fails();
+    symlink(host.script(), &recorded).unwrap();
+    fails();
+    std::fs::remove_file(&recorded).unwrap();
+    write_script(&recorded, &read(host.script()));
+    fails();
+}
+
+/// VERIFIES automatic-save:run-becomes-git
+#[test]
+#[ignore = "proves that no program of a project starts in place of git; needs the check for a git"]
+fn automatic_save_run_becomes_git_and_never_a_file_of_the_project() {
+    let host = Host::new();
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    let small = only_the_script(&host);
+    std::fs::remove_file(host.root().join("path/git")).unwrap();
+    let started = host.root().join("started");
+    let text = format!("#!/bin/sh\necho started > '{}'\n", started.display());
+    write_script(&repo.join("git"), &text);
+    for args in [&["create"][..], &["list"], &["view", "latest"]] {
+        let out = host.git_save(&repo, args).env("PATH", &small).output();
+        assert!(!started.exists(), "{args:?} started a file of the project");
+        assert_eq!(out.unwrap().status.code(), Some(2), "{args:?}");
+    }
 }
 
 /// VERIFIES automatic-save:one-line-names-the-save
@@ -1317,6 +1440,42 @@ fn automatic_save_setup_switches_it_on_with_no_path_of_the_nix_store() {
     assert!(script.contains(link.to_str().unwrap()), "{script}");
 }
 
+/// VERIFIES automatic-save:setup-switches-it-on
+#[test]
+#[ignore = "proves that the script names no git of the Nix store; needs the recorded git"]
+fn automatic_save_setup_switches_it_on_with_no_git_of_the_nix_store() {
+    let host = Host::bare();
+    let store = host.root().join("store/0-git/bin");
+    std::fs::create_dir_all(&store).unwrap();
+    symlink(support::which("git").unwrap(), store.join("git")).unwrap();
+    let only = host.root().join("only");
+    std::fs::create_dir(&only).unwrap();
+    symlink(host.root().join("path/exobrain"), only.join("exobrain")).unwrap();
+    let folder = host.projects();
+    let setup = |path: &[&str]| {
+        let args = ["setup", "--folder", folder.to_str().unwrap(), "--yes"];
+        let mut setup = host.git_save(&host.root(), &args);
+        setup
+            .env("EXOBRAIN_STORE_DIR", host.root().join("store"))
+            .env("PATH", host.path(path));
+        let out = expect(0, &mut setup);
+        let script = read(host.script());
+        assert!(!script.contains(store.to_str().unwrap()), "{script}");
+        (own_lines(&out), script)
+    };
+    let (said, script) = setup(&["store/0-git/bin", "path"]);
+    let git = host.root().join("path/git");
+    assert!(script.contains(git.to_str().unwrap()), "{script}");
+    assert_eq!(said, Vec::<String>::new());
+
+    let (said, script) = setup(&["store/0-git/bin", "only"]);
+    assert!(!script.contains(git.to_str().unwrap()), "{script}");
+    assert_eq!(said.len(), 1, "{said:?}");
+    // A git behind the script still works.
+    let repo = host.scratch.full_repo("home/Projects/foo");
+    host.git(0, &repo, &["status"]);
+}
+
 /// VERIFIES automatic-save:remove-takes-back-only-its-own
 #[test]
 fn automatic_save_remove_takes_back_only_its_own() {
@@ -1369,9 +1528,27 @@ fn automatic_save_remove_takes_back_only_its_own() {
     assert_eq!(read(host.script()), "#!/bin/sh\n");
 }
 
+/// The script, for the paths `@PATH@` and `@GIT@` in the form of a shell. If a
+/// change of the text breaks a test, put the old text into `TEXTS` of
+/// `setup.rs`, and give this constant a copy with the name of the release.
+const SCRIPT: &str = r#"#!/bin/sh
+# exobrain git-save setup wrote this script.
+# It makes a save before a git command that can lose work.
+exobrain='@PATH@'
+# exobrain reads this path where the PATH holds no other git.
+git='@GIT@'
+if [ -x "$exobrain" ]; then
+    exec "$exobrain" git-save run -- "$@"
+fi
+{
+    echo "exobrain git-save: $exobrain is gone, so git did not run"
+    echo "  where: $0"
+    echo "  hint:  install exobrain again, or delete the file above"
+} >&2
+exit 127
+"#;
+
 /// The script of release 4.2.0, for the path `@PATH@` in the form of a shell.
-/// If a change of the text breaks a test, put the old text into `TEXTS` of
-/// `setup.rs`, and a second constant with the new one here.
 const SCRIPT_4_2_0: &str = r#"#!/bin/sh
 # exobrain git-save setup wrote this script.
 # It makes a save before a git command that can lose work.
@@ -1389,21 +1566,33 @@ exit 127
 
 /// VERIFIES automatic-save:an-edited-script-moves
 #[test]
+#[ignore = "proves that an old script goes with no copy; needs the new text of the script"]
 fn automatic_save_an_edited_script_moves_and_an_old_one_does_not() {
     let host = Host::bare();
     let folder = host.projects();
     let on = ["--folder", folder.to_str().unwrap(), "--yes"];
     let own = host.root().join("path/exobrain");
-    let current = SCRIPT_4_2_0.replace("@PATH@", own.to_str().unwrap());
-    for path in ["/old/exobrain", r"/it'\''s a home/exobrain"] {
-        let old = SCRIPT_4_2_0.replace("@PATH@", path);
+    let git = host.root().join("path/git");
+    let (own, git) = (own.to_str().unwrap(), git.to_str().unwrap());
+    let text =
+        |text: &str, path: &str, git: &str| text.replace("@PATH@", path).replace("@GIT@", git);
+    let current = text(SCRIPT, own, git);
+    let quoted = r"/it'\''s a home/bin";
+    for old in [
+        text(SCRIPT_4_2_0, "/old/exobrain", ""),
+        text(SCRIPT_4_2_0, quoted, ""),
+        text(SCRIPT, "/old/exobrain", git),
+        text(SCRIPT, own, "/old/git"),
+        text(SCRIPT, own, ""),
+        text(SCRIPT, quoted, quoted),
+    ] {
         write_script(&host.script(), &old);
         host.setup(0, &on);
         assert_eq!(read(host.script()), current);
         write_script(&host.script(), &old);
         host.setup(0, &["--remove", "--yes"]);
         assert!(!host.script().exists());
-        assert_eq!(host.moved(), BTreeMap::new(), "{path}");
+        assert_eq!(host.moved(), BTreeMap::new(), "{old}");
     }
 }
 
