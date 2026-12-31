@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0](https://github.com/gubasso/exobrain-tech/compare/v4.2.0...v4.3.0) - 2026-12-31
+
+### Added
+
+- *(exobrain)* let just uninstall take all files
+- *(exobrain)* delete all saves on request
+- *(exobrain)* remove the created files
+- *(exobrain/git-save)* keep an edited script
+- *(exobrain/skill)* list the files on the host
+- *(exobrain/skill)* name the print command view
+- *(exobrain)* give each help page an example
+- *(exobrain)* print shell completions and a man page
+- *(exobrain)* name the commit in --version
+- *(exobrain)* print each error with --json as one object
+
+### Fixed
+
+- *(exobrain/git-save)* skip an empty PATH entry
+- *(exobrain/git-save)* find a git for the script
+- *(exobrain)* delete the rest of a stopped prune
+- *(exobrain/git-save)* leave no gap without a save
+- *(exobrain/git-save)* name kept files in --json
+- *(exobrain/deny-scan)* find a Greek word in a longer one
+- *(exobrain)* keep the detail of a refused call with --json
+
+### Other
+
+- *(exobrain)* run behind the script git too
+- *(exobrain/git-save)* keep the check for one save
+- *(specs)* record a git for the script
+- *(exobrain)* set the data folder only once
+- *(exobrain)* try each parser with generated texts
+- *(exobrain)* prove an example on each help page
+- *(exobrain)* prove the completions and the man page
+
 ## [4.2.0](https://github.com/gubasso/exobrain-tech/compare/v4.1.0...v4.2.0) - 2026-12-31
 
 ### Added
