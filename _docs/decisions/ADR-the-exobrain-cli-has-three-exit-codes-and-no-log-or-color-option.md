@@ -2,7 +2,7 @@
 
 ## Context and Problem Statement
 
-The library asks a command-line program for the exit codes of `sysexits`, a log file, and a `--color` option. It also asks a release archive for completions and a man page. `exobrain` has none of these, and the library requires a written reason.
+`exobrain` is a human-facing program. The library asks such a program for the exit codes of `sysexits`, a log file, and a `--color` option. It also asks a release archive for completions and a man page. `exobrain` has none of these, and each gap needs a written reason.
 
 ## Considered Options
 
@@ -18,18 +18,18 @@ The library asks a command-line program for the exit codes of `sysexits`, a log 
 
 Chosen option: `three exit codes, no log file, and no color option` — the callers of `exobrain` need no more.
 
-- Exit codes: 0 is a success, 1 a finding or a part left undone, and 2 an error. Only a `hooks sync` that fails exits 1. The callers are git hooks, `.envrc`, and shell lines. With `--json`, the `kind` of an error names the cause.
+- Exit codes: 0 is a success, 1 a finding or a part left undone, and 2 an error. There are two exceptions. A `hooks sync` that fails exits 1. `git-save run` exits with the code of git once git starts, and with 2 on its own error. With `--json`, the `kind` of an error names the cause.
 - Log file: each run is short, and stderr holds its errors. A log adds a file with private paths to rotate and delete.
-- Color: the results and the errors of the commands are plain text. Only the argument parser styles its help and errors, on a terminal, and `NO_COLOR` turns that off.
+- Color: the commands print plain text. Only the argument parser styles its help and errors, on a terminal, and `NO_COLOR` turns that off.
 - Release archive: `exobrain completion` and `exobrain man` print the same text that the Nix package installs.
 
 Enforced by `git-save:exit-codes`, `cli:store-guard-exit-codes`, `cli:host-check-exit-codes`, `cli-program:an-error-with-json-is-one-object`, and `cli-program:completion-and-man-follow-the-commands`.
 
 ## Consequences
 
-- Good: a caller learns three numbers, and no log stays on the host.
+- Good: outside the two exceptions, a caller learns three numbers.
 - Bad: a script needs `--json` to tell two errors apart.
-- Bad: nobody can read later what an earlier run printed.
+- Bad: nobody can read what an earlier run printed.
 
 ## Status
 
